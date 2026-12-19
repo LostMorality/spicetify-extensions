@@ -322,6 +322,7 @@
 	class BoostBar {
 		constructor(container, original) {
 			this.container = container;
+			this.page = container.ownerDocument;
 			this.wheelSum = 0;
 			this.original = original;
 			this.frame = original.parentElement;
@@ -354,7 +355,7 @@
 				event.preventDefault();
 				event.stopPropagation();
 				this.hideTip(0);
-				if (!panel) openPanel();
+				if (!panel && this.page === document) openPanel();
 			});
 
 			container.dataset.volumeBoost = "";
@@ -411,7 +412,7 @@
 		showTip(hideAfter) {
 			this.muteOthers();
 			clearTimeout(this.tipTimer);
-			if (!this.tip.isConnected) document.body.append(this.tip);
+			if (!this.tip.isConnected) this.page.body.append(this.tip);
 			this.renderTip();
 			if (hideAfter) this.hideTip(hideAfter);
 		}
@@ -419,23 +420,24 @@
 		hideTip(delay) {
 			clearTimeout(this.tipTimer);
 			this.tipTimer = setTimeout(() => {
-				if (document.activeElement !== this.input) this.tip.remove();
+				if (this.page.activeElement !== this.input) this.tip.remove();
 			}, delay);
 		}
 
 		// Shows the level for a moment when it was changed by a key or another app.
 		flash() {
+			if (!this.track.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
 			if (!this.dragging && !this.track.matches(":hover") && !this.tip.matches(":hover")) this.showTip(1000);
 		}
 
 		renderTip() {
 			if (!this.tip.isConnected) return;
-			if (document.activeElement !== this.input) this.input.value = percent(level());
+			if (this.page.activeElement !== this.input) this.input.value = percent(level());
 			this.fitInput();
 			const box = this.track.getBoundingClientRect();
 			const width = this.tip.offsetWidth;
-			this.tip.style.left = `${clamp(box.left + box.width / 2 - width / 2, 4, innerWidth - width - 4)}px`;
-			this.tip.style.top = `${box.top - this.tip.offsetHeight - 8}px`;
+			this.tip.style.left = `${clamp(box.left + box.width / 2 - width / 2, 4, this.page.documentElement.clientWidth - width - 4)}px`;
+			this.tip.style.top = `${Math.max(4, box.top - this.tip.offsetHeight - 8)}px`;
 		}
 
 		// Tooltips other extensions put on the covered bar would show a second, capped number.
@@ -547,12 +549,13 @@
 	function syncBars() {
 		const wanted = settings.replaceBar && usable();
 		for (const [container, bar] of bars) {
-			if (wanted && container.isConnected && bar.attached()) continue;
+			if (wanted && container.isConnected && bar.page.defaultView && bar.attached()) continue;
 			bar.destroy();
 			bars.delete(container);
 		}
 		if (!wanted) return fitButton();
-		for (const container of document.querySelectorAll(BAR)) {
+		const pages = [document, globalThis.documentPictureInPicture?.window?.document].filter(Boolean);
+		for (const container of pages.flatMap((page) => [...page.querySelectorAll(BAR)])) {
 			if (bars.has(container)) continue;
 			const original = container.querySelector(ORIGINAL);
 			if (original?.querySelector(".progress-bar")) bars.set(container, new BoostBar(container, original));
@@ -561,12 +564,13 @@
 
 	// Spotify rebuilds its player bar now and then, for example when going full screen.
 	let syncTimer = 0;
-	const observer = new MutationObserver(() => {
+	const syncSoon = () => {
 		syncTimer ||= setTimeout(() => {
 			syncTimer = 0;
 			syncBars();
 		}, 100);
-	});
+	};
+	const observer = new MutationObserver(syncSoon);
 	cleanup.push(() => {
 		observer.disconnect();
 		clearTimeout(syncTimer);
@@ -681,7 +685,7 @@
 
 		function place() {
 			const hidden = button.element.style.display === "none";
-			const box = (hidden && bars.size ? [...bars.keys()][0] : button.element).getBoundingClientRect();
+			const box = ((hidden && [...bars.keys()].find((one) => one.ownerDocument === document)) || button.element).getBoundingClientRect();
 			node.style.left = `${clamp(box.left + box.width / 2 - node.offsetWidth / 2, 8, innerWidth - node.offsetWidth - 8)}px`;
 			node.style.bottom = `${Math.max(8, innerHeight - box.top + 12)}px`;
 		}
@@ -827,6 +831,27 @@
 `;
 	document.head.append(style);
 	cleanup.push(() => style.remove());
+
+	// Spotify's miniplayer is a window with a page and a volume bar of its own.
+	const miniplayer = globalThis.documentPictureInPicture;
+	let leaveMiniplayer = () => {};
+	function onMiniplayer({ window: mini }) {
+		const copy = mini.document.importNode(style, true);
+		mini.document.head.append(copy);
+		mini.addEventListener("pagehide", syncSoon);
+		leaveMiniplayer = () => {
+			copy.remove();
+			mini.removeEventListener("pagehide", syncSoon);
+		};
+		observer.observe(mini.document.body, { childList: true, subtree: true });
+		syncSoon();
+	}
+	miniplayer?.addEventListener("enter", onMiniplayer);
+	cleanup.push(() => {
+		miniplayer?.removeEventListener("enter", onMiniplayer);
+		leaveMiniplayer();
+	});
+	if (miniplayer?.window) onMiniplayer(miniplayer);
 
 	events.addListener("volume", onVolume);
 	cleanup.push(() => events.removeListener("volume", onVolume));
