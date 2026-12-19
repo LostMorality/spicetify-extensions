@@ -177,7 +177,13 @@ video.sf-media.sf-ready{opacity:1}
 	}
 
 	async function query(name, variables) {
-		const response = await Spicetify.GraphQL.Request(definition(name), variables);
+		// Without a connection Spotify leaves the request hanging, so it gets a time limit.
+		let timer;
+		const limit = new Promise((_, reject) => {
+			timer = setTimeout(() => reject(new Error(`${name} took too long`)), 12000);
+		});
+		const request = Spicetify.GraphQL.Request(definition(name), variables);
+		const response = await Promise.race([request, limit]).finally(() => clearTimeout(timer));
 		if (!response?.data) throw new Error(response?.errors?.[0]?.message ?? `${name} returned nothing`);
 		return response.data;
 	}
@@ -294,6 +300,17 @@ video.sf-media.sf-ready{opacity:1}
 
 	// Spotify repeats a hashtag's songs once its short list runs out. When a request brings
 	// nothing new, the page carries on with the hashtags its own songs mention most.
+	function nextSource(page) {
+		if (page.items.length >= MAX_PAGE_ITEMS) return false;
+		const [next] = [...page.related.values()]
+			.filter((t) => !page.usedSources.has(t.uri))
+			.sort((a, b) => b.count - a.count);
+		if (!next) return false;
+		page.usedSources.add(next.uri);
+		page.sources = [next.uri];
+		return true;
+	}
+
 	function loadMore(page) {
 		if (page.done) return Promise.resolve();
 		page.loading ??= (async () => {
@@ -319,20 +336,12 @@ video.sf-media.sf-ready{opacity:1}
 					}
 					added += fresh;
 					page.offset = result.next ?? 0;
-					if (source || !result.next || fresh < 5) {
-						const nextSource = [...page.related.values()]
-							.filter((t) => !page.usedSources.has(t.uri))
-							.sort((a, b) => b.count - a.count)[0];
-						if (nextSource && page.items.length < MAX_PAGE_ITEMS) {
-							page.usedSources.add(nextSource.uri);
-							page.sources = [nextSource.uri];
-						} else page.done = true;
-					}
+					if ((source || !result.next || fresh < 5) && !nextSource(page)) page.done = true;
 				}
 			} catch (error) {
 				console.error("[Swipe Feed]", error);
-				// A broken follow-up hashtag must not be asked for again forever.
-				if (page.sources.length && page.items.length) page.done = true;
+				// "Try again" moves past a broken follow-up hashtag when there is another one.
+				if (page.sources.length) nextSource(page);
 				page.error = error;
 			} finally {
 				page.loading = null;
@@ -570,7 +579,7 @@ video.sf-media.sf-ready{opacity:1}
 	/* ---------- feed view ---------- */
 
 	class FeedView {
-		constructor(pages) {
+		constructor(pages, resumeMusic = false) {
 			this.pages = pages;
 			this.pageIndex = 0;
 			this.slides = new Map();
@@ -582,7 +591,7 @@ video.sf-media.sf-ready{opacity:1}
 			this.visit = 0;
 			this.preview = new Preview();
 			this.preview.muted = Spicetify.LocalStorage.get(STORE_MUTED) === "true";
-			this.resumeMusic = Spicetify.Player.isPlaying();
+			this.resumeMusic = resumeMusic || Spicetify.Player.isPlaying();
 			this.build();
 			if (this.resumeMusic) Spicetify.Player.pause();
 			this.layout();
@@ -666,10 +675,10 @@ video.sf-media.sf-ready{opacity:1}
 
 			this.onPlayPause = () => {
 				// Pressing play on the normal player hands the sound over to it.
-				if (!this.closed && Spicetify.Player.isPlaying() && !this.paused) {
-					this.resumeMusic = false;
-					this.setPaused(true);
-				}
+				if (this.closed || this.paused || !Spicetify.Player.isPlaying()) return;
+				this.resumeMusic = false;
+				this.paused = true;
+				this.syncPlayback();
 			};
 			Spicetify.Player.addEventListener("onplaypause", this.onPlayPause);
 			this.cleanups.push(() => Spicetify.Player.removeEventListener("onplaypause", this.onPlayPause));
@@ -762,7 +771,7 @@ video.sf-media.sf-ready{opacity:1}
 					const key = `${page.uri}|${i}`;
 					wanted.add(key);
 					if (!this.slides.has(key)) {
-						const slide = this.createSlide(item);
+						const slide = this.createSlide(item, page);
 						slide.element.style.top = `${i * (this.cardHeight + GAP)}px`;
 						column.append(slide.element);
 						this.slides.set(key, slide);
@@ -828,7 +837,7 @@ video.sf-media.sf-ready{opacity:1}
 			this.rightButton.disabled = this.pageIndex >= count - 1;
 		}
 
-		createSlide(item) {
+		createSlide(item, page) {
 			const element = h("article", "sf-slide");
 			const slide = { element, item, video: null, bars: [] };
 			element.style.backgroundColor = item.canvas ? "#000" : item.colour;
@@ -875,8 +884,7 @@ video.sf-media.sf-ready{opacity:1}
 
 			const tagRow = h("div", "sf-row sf-tags");
 			const tagList = h("div", "sf-taglist");
-			const here = this.page?.uri;
-			for (const tag of item.tags.filter((t) => t.uri !== here).slice(0, 3)) {
+			for (const tag of item.tags.filter((t) => t.uri !== page.uri).slice(0, 3)) {
 				const button = h("button", "sf-tag", { type: "button", textContent: `#${tag.title}`, title: `#${tag.title}` });
 				button.addEventListener("click", () => this.openTag(tag));
 				tagList.append(button);
@@ -929,11 +937,13 @@ video.sf-media.sf-ready{opacity:1}
 		}
 
 		/* Runs each time a different card becomes the current one. */
-		activate() {
+		activate(paused = false) {
 			const visit = ++this.visit;
 			const { page, item, slide } = this;
 			this.closeMenu();
-			this.paused = false;
+			this.paused = paused;
+			this.shown = item;
+			if (item && !paused) this.takeOver();
 			for (const other of this.slides.values()) {
 				other.element.classList.toggle("sf-active", other === slide);
 				other.element.classList.remove("sf-is-paused");
@@ -960,17 +970,23 @@ video.sf-media.sf-ready{opacity:1}
 
 		async fill(page, force) {
 			if (page.done || page.loading || (page.error && !force && page.items.length)) return;
-			const wasAtEnd = page.index >= page.items.length;
 			const request = loadMore(page);
 			if (force) this.render();
 			await request;
 			if (this.closed || !this.pages.includes(page)) return;
 			this.render();
-			// A page that had nothing to show can start now.
-			if (page === this.page && wasAtEnd && this.item) {
+			// The loading card on screen may have just become a song.
+			if (page === this.page && this.item && this.item !== this.shown) {
 				this.place(false);
-				this.activate();
+				this.activate(this.paused);
 			}
+		}
+
+		// A preview never plays over the music.
+		takeOver() {
+			if (!Spicetify.Player.isPlaying()) return;
+			this.resumeMusic = true;
+			Spicetify.Player.pause();
 		}
 
 		syncPlayback() {
@@ -991,10 +1007,7 @@ video.sf-media.sf-ready{opacity:1}
 		setPaused(paused) {
 			if (!this.item) return;
 			this.paused = paused;
-			if (!paused && Spicetify.Player.isPlaying()) {
-				this.resumeMusic = true;
-				Spicetify.Player.pause();
-			}
+			if (!paused) this.takeOver();
 			this.syncPlayback();
 		}
 
@@ -1131,8 +1144,15 @@ video.sf-media.sf-ready{opacity:1}
 				return this.turn(Math.sign(existing - this.pageIndex));
 			}
 			this.pages.splice(this.pageIndex + 1, 0, makePage("tag", tag.uri, tag.title));
-			if (this.pages.length > MAX_PAGES) this.pages.pop();
+			if (this.pages.length > MAX_PAGES) {
+				if (this.pageIndex + 2 < this.pages.length) this.pages.pop();
+				else {
+					this.pages.shift();
+					this.pageIndex--;
+				}
+			}
 			this.render();
+			this.place(false);
 			void this.strip.offsetWidth;
 			this.turn(1);
 		}
@@ -1236,16 +1256,19 @@ video.sf-media.sf-ready{opacity:1}
 			else this.step(direction);
 		}
 
-		typing(event) {
+		// Keys meant for the rest of Spotify: text boxes, sliders, its buttons and its open menus.
+		elsewhere(event) {
 			const { target } = event;
-			return (
-				!this.root.contains(target) &&
-				(target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? ""))
+			if (this.root.contains(target)) return false;
+			if (target?.isContentEditable || target?.closest?.("input, textarea, select, [role=slider]")) return true;
+			if ((event.key === " " || event.key === "Enter") && target?.closest?.("button, a, [role=button]")) return true;
+			return [...document.querySelectorAll("[role=menu], [role=dialog]")].some(
+				(box) => !this.root.contains(box) && box.checkVisibility({ visibilityProperty: true })
 			);
 		}
 
 		key(event) {
-			if (event.ctrlKey || event.metaKey || event.altKey || this.typing(event)) return;
+			if (event.ctrlKey || event.metaKey || event.altKey || this.elsewhere(event)) return;
 			if (this.menu && event.key !== "Escape") {
 				const buttons = [...this.menu.querySelectorAll("button")];
 				const current = buttons.indexOf(document.activeElement);
@@ -1268,7 +1291,9 @@ video.sf-media.sf-ready{opacity:1}
 				l: () => this.slide && this.toggleSave(this.slide),
 				Escape: () => (this.menu ? this.closeMenu(true) : this.close()),
 			};
-			const action = actions[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+			// On keyboards with another alphabet the letters go by their place.
+			const letter = /^[ -~]$/.test(event.key) ? event.key : event.code.replace("Key", "");
+			const action = actions[event.key.length === 1 ? letter.toLowerCase() : event.key];
 			if (!action) return;
 			event.preventDefault();
 			event.stopImmediatePropagation();
@@ -1278,7 +1303,7 @@ video.sf-media.sf-ready{opacity:1}
 		}
 
 		keyUp(event) {
-			if (event.key === " " && !this.typing(event)) event.stopImmediatePropagation();
+			if (event.key === " " && !this.elsewhere(event)) event.stopImmediatePropagation();
 		}
 
 		/* ---------- actions ---------- */
@@ -1489,7 +1514,11 @@ video.sf-media.sf-ready{opacity:1}
 			});
 	}
 
+	// Only the latest request may open a feed.
+	let opens = 0;
+
 	async function openHome() {
+		const turn = ++opens;
 		if (view) return view.close();
 		const saved = readTags();
 		const fresh = refreshTags();
@@ -1501,23 +1530,29 @@ video.sf-media.sf-ready{opacity:1}
 		const limit = new Promise((resolve) => setTimeout(resolve, 6000, []));
 		const tags = await Promise.race([fresh, limit]);
 		topbarButton.disabled = false;
-		if (!view) view = new FeedView((tags.length ? tags : FALLBACK_TAGS).map((t) => makePage("tag", t.uri, t.title)));
+		if (turn === opens) view = new FeedView((tags.length ? tags : FALLBACK_TAGS).map((t) => makePage("tag", t.uri, t.title)));
 	}
 
 	async function openEntity([uri]) {
+		const turn = ++opens;
 		const [, type, id] = uri.split(":");
 		const page = makePage("entity", `spotify:watch-feed:${type}:${id}`, "");
 		await loadMore(page);
+		if (turn !== opens) return;
 		if (page.error) return notify("Couldn't load the feed, try again", true);
 		if (!page.items.length) return notify("No swipe feed for this one");
 		const [first] = page.items;
 		if (type === "artist") page.title = page.items.flatMap((i) => i.artists).find((a) => a.uri === uri)?.name ?? "";
 		else if (type === "album") page.title = first.albumName;
 		else page.title = (await P.PlaylistAPI.getMetadata(uri).catch(() => null))?.name ?? "";
+		if (turn !== opens) return;
 		page.title ||= "Swipe Feed";
 		const tags = new Map(page.items.flatMap((i) => i.tags).map((t) => [t.uri, t]));
+		// The music waits for the last feed to close, not for this one to take its place.
+		const resumeMusic = view?.resumeMusic;
+		if (view) view.resumeMusic = false;
 		view?.close();
-		view = new FeedView([page, ...[...tags.values()].slice(0, 6).map((t) => makePage("tag", t.uri, t.title))]);
+		view = new FeedView([page, ...[...tags.values()].slice(0, 6).map((t) => makePage("tag", t.uri, t.title))], resumeMusic);
 	}
 
 	const topbarButton = new Spicetify.Topbar.Button("Swipe Feed", svg("feed", 16, 16), () => openHome(), false);
@@ -1536,6 +1571,7 @@ video.sf-media.sf-ready{opacity:1}
 			return view;
 		},
 		destroy() {
+			opens++;
 			view?.close();
 			menuItem.deregister();
 			topbarButton.element.remove();

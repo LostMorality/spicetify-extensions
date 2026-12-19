@@ -20,7 +20,7 @@
 	// Reloading the script replaces the running copy instead of adding a second one.
 	globalThis.__volumeBoost?.destroy();
 
-	const HELPER = "http://127.0.0.1:47913/v1";
+	const PORTS = [47913, 47914, 47915]; // the helper takes the first free one
 	const HELPER_VERSION = "1.0.0";
 	const HELPER_URL =
 		"https://github.com/LostMorality/spicetify-extensions/releases/latest/download/VolumeBoost.exe";
@@ -76,7 +76,7 @@
 
 	/* ---------- volume: up to 100% is Spotify's own, the rest is the helper's ---------- */
 
-	const helper = { present: false, checked: false, version: "", misses: 0, sent: 1, busy: false, again: false };
+	const helper = { present: false, checked: false, port: PORTS[0], version: "", failures: 0, misses: 0, sent: 1, busy: false, again: false };
 	let base = 1;
 	let gain = 1;
 	let local = playback._isLocal !== false;
@@ -186,12 +186,20 @@
 
 	let pollTimer = 0;
 
-	async function ask(path, options) {
-		const response = await fetch(HELPER + path, { cache: "no-store", signal: AbortSignal.timeout(1500), ...options });
+	const address = (port, path) => `http://127.0.0.1:${port}/v1${path}`;
+
+	async function ask(path, options, port = helper.port) {
+		const response = await fetch(address(port, path), { cache: "no-store", signal: AbortSignal.timeout(1500), ...options });
 		const status = await response.json();
 		if (!response.ok || status?.app !== "volume-boost") throw new Error("unexpected answer");
+		helper.port = port;
 		return status;
 	}
+
+	const find = () =>
+		helper.present && !helper.misses
+			? ask("/status")
+			: Promise.any(PORTS.map((port) => ask("/status", undefined, port)));
 
 	function accept(status) {
 		helper.present = true;
@@ -199,6 +207,16 @@
 		helper.misses = 0;
 		helper.version = String(status.version ?? "");
 		helper.sent = Number(status.gain) || 1;
+	}
+
+	// The helper keeps trying by itself, so only a problem that lasts ends the boost.
+	function checkBoost(status) {
+		const failing = gain > 1 && !status.boosting && Number(status.error) !== 0;
+		helper.failures = failing ? helper.failures + 1 : 0;
+		if (helper.failures < 4) return;
+		helper.failures = 0;
+		gain = 1;
+		Spicetify.showNotification("Windows wouldn't let Volume Boost use this sound device, so the volume is back at 100%.", true);
 	}
 
 	function missed() {
@@ -241,13 +259,14 @@
 		clearTimeout(pollTimer);
 		if (destroyed || !IS_WINDOWS) return;
 		if (!helper.busy) {
-			const wasPresent = helper.present;
+			const first = !helper.checked;
 			try {
-				const status = await ask("/status");
+				const status = await find();
 				if (destroyed) return;
 				accept(status);
-				// After a reload the helper can still be boosting: carry on from there.
-				if (!wasPresent && gain === 1 && base >= 0.995 && usable()) gain = clamp(helper.sent, 1, limit());
+				// If the page crashed the helper can still be boosting: carry on from there.
+				if (first && gain === 1 && base >= 0.995 && usable()) gain = clamp(helper.sent, 1, limit());
+				checkBoost(status);
 				pushGain();
 			} catch {
 				if (destroyed) return;
@@ -393,7 +412,11 @@
 
 		// Tooltips other extensions put on the covered bar would show a second, capped number.
 		muteOthers() {
-			for (const node of [this.original, ...this.original.querySelectorAll("*")]) node._tippy?.disable();
+			for (const node of [this.original, ...this.original.querySelectorAll("*")]) {
+				if (!node._tippy?.state.isEnabled) continue;
+				node._tippy.disable();
+				node._tippy.unmount?.(); // one caught fading out would stay on screen
+			}
 		}
 
 		levelAt(event) {
@@ -655,10 +678,11 @@
 		true
 	);
 	listen(window, "resize", () => render());
-	listen(window, "focus", () => helper.present || poll());
+	listen(window, "focus", () => poll());
 	// Without the extension nothing could turn the boost down again.
 	const endBoost = () => {
-		if (gain > 1) fetch(`${HELPER}/gain?value=1`, { method: "POST", keepalive: true }).catch(() => {});
+		if (gain > 1 || helper.sent > 1 || helper.busy)
+			fetch(address(helper.port, "/gain?value=1"), { method: "POST", keepalive: true }).catch(() => {});
 	};
 	cleanup.push(endBoost);
 	listen(window, "pagehide", () => {

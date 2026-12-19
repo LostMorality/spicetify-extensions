@@ -5,9 +5,11 @@
 //   2. The helper listens to Spotify only (Windows process loopback) and undoes that.
 //   3. The requested boost and a look-ahead limiter are applied, and the result is played on
 //      the same output device.
-// At 100% or less nothing is touched and Spotify plays normally.
+// Back at 100% or less, Spotify gets its own output back at the next quiet moment, so the
+// switch is never heard. Until then the helper passes the sound on as it is.
 //
-// The extension talks to it over http://127.0.0.1:47913. Only Spotify's own page is answered.
+// The extension talks to it over http://127.0.0.1:47913 (or the next two ports if that one is
+// taken). Only Spotify's own page, in the same Windows session, is answered.
 //
 // Processes: "--background" is a guardian that starts "--worker" and puts Spotify's level back
 // if the worker ever dies. Run without arguments it installs itself for the current user.
@@ -17,6 +19,7 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
+#include <iphlpapi.h>
 #include <audioclient.h>
 #include <audiopolicy.h>
 #include <avrt.h>
@@ -42,6 +45,7 @@
 namespace {
 
 constexpr unsigned short kPort = 47913;
+constexpr unsigned short kPorts = 3;
 constexpr char kOrigin[] = "https://xpui.app.spotify.com";
 constexpr float kMaxGain = 2.0f;
 constexpr float kDuck = 1.0f / 4096.0f;
@@ -135,20 +139,27 @@ bool isSpotify(DWORD pid) {
     return _wcsicmp(name ? name + 1 : path, L"Spotify.exe") == 0;
 }
 
-// The first Spotify process of this Windows session; the others are its children.
-DWORD findSpotify() {
+// Several people can be signed in to one PC at a time.
+bool inThisSession(DWORD pid) {
+    DWORD own = 0, other = 0;
+    return ProcessIdToSessionId(GetCurrentProcessId(), &own) && ProcessIdToSessionId(pid, &other) && own == other;
+}
+
+// Spotify's first process; the others are its children. Given one of them, finds the first
+// process of that same family, as a crash can leave a stray Spotify process behind.
+DWORD findSpotify(DWORD member = 0) {
     Handle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
     if (!snapshot) return 0;
-    DWORD session = 0;
-    ProcessIdToSessionId(GetCurrentProcessId(), &session);
     std::map<DWORD, DWORD> parents;
     PROCESSENTRY32W entry{};
     entry.dwSize = sizeof entry;
     for (BOOL more = Process32FirstW(snapshot.get(), &entry); more; more = Process32NextW(snapshot.get(), &entry)) {
-        DWORD owner = 0;
-        if (_wcsicmp(entry.szExeFile, L"Spotify.exe") == 0 && ProcessIdToSessionId(entry.th32ProcessID, &owner) &&
-            owner == session)
+        if (_wcsicmp(entry.szExeFile, L"Spotify.exe") == 0 && inThisSession(entry.th32ProcessID))
             parents[entry.th32ProcessID] = entry.th32ParentProcessID;
+    }
+    if (parents.count(member)) {
+        for (std::size_t i = 0; i < parents.size() && parents.count(parents[member]); ++i) member = parents[member];
+        return member;
     }
     for (const auto& [pid, parent] : parents)
         if (!parents.count(parent)) return pid;
@@ -192,8 +203,12 @@ struct Session {
     std::wstring id;        // stays the same across restarts of Spotify
     std::wstring instance;  // unique to this one
     std::wstring device;
+    DWORD pid = 0;
     bool active = false;
 };
+
+// Whether a level is one the helper turned down. Anything else was set by the user.
+bool isDucked(float now, float original) { return now > 0.0f && std::fabs(now / kDuck - original) <= original * 0.5f; }
 
 class Mixer {
 public:
@@ -240,6 +255,7 @@ public:
                 if (FAILED(details->GetSessionInstanceIdentifier(&instance))) continue;
                 session.instance = takeString(instance);
                 session.device = deviceName;
+                session.pid = pid;
                 session.active = state == AudioSessionStateActive;
                 found.push_back(std::move(session));
             }
@@ -247,9 +263,9 @@ public:
         return found;
     }
 
-    // Turns every Spotify session down. Returns true if one had to be changed.
-    bool duck(const std::vector<Session>& sessions) {
-        bool changed = false;
+    // Turns every Spotify session down: S_OK if one had to be changed, S_FALSE if none had to.
+    HRESULT duck(const std::vector<Session>& sessions) {
+        HRESULT result = S_FALSE, failed = S_OK;
         for (const Session& session : sessions) {
             float now = 0;
             if (FAILED(session.volume->GetMasterVolume(&now))) continue;
@@ -259,15 +275,22 @@ public:
                 const float expected = known->second * kDuck;
                 if (std::fabs(now - expected) <= expected * 0.02f + 1e-7f) continue;
                 // Someone moved Spotify in the Windows mixer: take that as its new level.
-            } else if (float noted; records::read(session.id, noted) && now <= noted * kDuck * 1.5f) {
+            } else if (float noted; records::read(session.id, noted) && isDucked(now, noted)) {
                 original = noted;
             }
-            if (!records::write(session.id, original)) continue;
-            if (FAILED(session.volume->SetMasterVolume(original * kDuck, nullptr))) continue;
+            if (!records::write(session.id, original)) {
+                failed = E_ACCESSDENIED;
+                continue;
+            }
+            const HRESULT set = session.volume->SetMasterVolume(original * kDuck, nullptr);
+            if (FAILED(set)) {
+                failed = set;
+                continue;
+            }
             levels_[session.instance] = original;
-            changed = true;
+            result = S_OK;
         }
-        return changed;
+        return FAILED(failed) ? failed : result;
     }
 
     void restore() {
@@ -278,7 +301,7 @@ public:
             const auto known = levels_.find(session.instance);
             if (known != levels_.end()) original = known->second;
             else if (!records::read(session.id, original)) continue;
-            if (now <= original * kDuck * 1.5f && FAILED(session.volume->SetMasterVolume(original, nullptr))) continue;
+            if (isDucked(now, original) && FAILED(session.volume->SetMasterVolume(original, nullptr))) continue;
             restored_.push_back(session.id);
         }
         for (const std::wstring& id : restored_) records::erase(id);
@@ -473,15 +496,22 @@ private:
         SetEvent(ready_.get());
 
         HANDLE events[] = {stop_.get(), outputReady.get(), inputReady.get()};
+        ULONGLONG lastOutput = GetTickCount64();
         for (;;) {
-            const DWORD woke = WaitForMultipleObjects(3, events, FALSE, 1000);
+            const DWORD woke = WaitForMultipleObjects(3, events, FALSE, 500);
             if (woke == WAIT_OBJECT_0) break;
             if (woke == WAIT_FAILED) {
                 hr = HRESULT_FROM_WIN32(GetLastError());
                 break;
             }
             if (FAILED(hr = readInput(capture.get(), queue))) break;
-            if (woke != WAIT_OBJECT_0 + 1) continue;
+            if (woke != WAIT_OBJECT_0 + 1) {
+                // A device that stops asking for sound (a headset dropping out) may never report it.
+                if (GetTickCount64() - lastOutput < 1500) continue;
+                hr = AUDCLNT_E_DEVICE_INVALIDATED;
+                break;
+            }
+            lastOutput = GetTickCount64();
             UINT32 waiting = 0;
             if (FAILED(hr = output->GetCurrentPadding(&waiting))) break;
             const UINT32 frames = outputFrames - waiting;
@@ -651,6 +681,7 @@ public:
     DWORD interval() const { return stream_ ? 250 : 2000; }
 
     void tick() {
+        if (closing_) return;
         if (process_ && WaitForSingleObject(process_.get(), 0) == WAIT_OBJECT_0) {
             // Spotify closed. It comes back at its normal level, so the boost starts over.
             release();
@@ -658,17 +689,17 @@ public:
             pid_ = 0;
             gain = 1.0f;
         }
-        if (!process_) {
-            pid_ = findSpotify();
-            if (pid_) process_.reset(OpenProcess(SYNCHRONIZE, FALSE, pid_));
-        }
+        if (!process_) follow(findSpotify());
         spotify = static_cast<bool>(process_);
         if (!process_) return;
 
         const bool wanted = gain.load() > 1.0005f;
         if (!stream_) {
             if (wanted && GetTickCount64() >= retryAt_) engage();
-            else if (!wanted) mixer_.restore();
+            else if (!wanted) {
+                mixer_.restore();
+                error = S_OK;
+            }
             return;
         }
         reduction = stream_->reduction();
@@ -681,12 +712,12 @@ public:
         }
         const std::vector<Session> sessions = mixer_.scan();
         const std::wstring device = chooseDevice(sessions, stream_->device());
-        if (device != stream_->device()) {
+        if (device != stream_->device() || (source(sessions, device) && source(sessions, device) != pid_)) {
             release();
             if (wanted) engage();
             return;
         }
-        if (mixer_.duck(sessions)) stream_->flush();
+        if (mixer_.duck(sessions) != S_FALSE) stream_->flush();
         // Going back to Spotify's own output waits for a quiet moment, so it is never heard.
         if (!wanted && GetTickCount64() - stream_->silentSince() > 1500) release();
     }
@@ -702,11 +733,34 @@ public:
         reduction = 0;
     }
 
+    // Windows is signing out: put Spotify back and stay out of the way.
+    void close() {
+        closing_ = true;
+        release();
+    }
+
 private:
+    void follow(DWORD pid) {
+        pid_ = pid;
+        process_.reset(pid ? OpenProcess(SYNCHRONIZE, FALSE, pid) : nullptr);
+    }
+
+    // The Spotify that owns the sound on this device; a playing session says more than an idle one.
+    static DWORD source(const std::vector<Session>& sessions, const std::wstring& device) {
+        DWORD idle = 0;
+        for (const Session& session : sessions) {
+            if (session.device != device) continue;
+            if (session.active) return findSpotify(session.pid);
+            idle = session.pid;
+        }
+        return idle ? findSpotify(idle) : 0;
+    }
+
     void engage() {
         const std::vector<Session> sessions = mixer_.scan();
         if (sessions.empty()) return;
         const std::wstring device = chooseDevice(sessions, {});
+        if (const DWORD owner = source(sessions, device); owner && owner != pid_) follow(owner);
         stream_ = std::make_unique<Stream>(pid_, device, gain, resync.get());
         if (!stream_->waitReady()) {
             error = FAILED(stream_->error()) ? stream_->error() : HRESULT_FROM_WIN32(ERROR_TIMEOUT);
@@ -714,7 +768,17 @@ private:
             retryAt_ = GetTickCount64() + 5000;
             return;
         }
-        mixer_.duck(sessions);
+        // The volume may have gone back down while the stream was starting.
+        if (gain.load() <= 1.0005f) {
+            stream_.reset();
+            return;
+        }
+        if (const HRESULT turned = mixer_.duck(sessions); FAILED(turned)) {
+            release();
+            error = turned;
+            retryAt_ = GetTickCount64() + 5000;
+            return;
+        }
         stream_->flush();
         stream_->setOpen(true);
         error = S_OK;
@@ -742,6 +806,7 @@ private:
     Handle process_;
     DWORD pid_ = 0;
     ULONGLONG retryAt_ = 0;
+    bool closing_ = false;
 };
 
 /* ---------- local connection to the extension ---------- */
@@ -756,17 +821,9 @@ public:
     }
 
     bool start() {
-        listener_ = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+        for (port_ = kPort; port_ < kPort + kPorts; ++port_)
+            if (listen()) break;
         if (listener_ == INVALID_SOCKET) return false;
-        const BOOL exclusive = TRUE;
-        setsockopt(listener_, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, reinterpret_cast<const char*>(&exclusive),
-                   sizeof exclusive);
-        sockaddr_in address{};
-        address.sin_family = AF_INET;
-        address.sin_port = htons(kPort);
-        address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-        if (bind(listener_, reinterpret_cast<sockaddr*>(&address), sizeof address) || listen(listener_, 16))
-            return false;
         thread_ = std::thread([this] {
             while (!stopping_) {
                 const SOCKET client = accept(listener_, nullptr, nullptr);
@@ -775,7 +832,10 @@ public:
                     continue;
                 }
                 serve(client);
-                shutdown(client, SD_SEND);
+                // Letting the other side hang up first keeps the port free for a quick restart.
+                char rest[256];
+                const ULONGLONG deadline = GetTickCount64() + 1000;
+                while (recv(client, rest, sizeof rest, 0) > 0 && GetTickCount64() < deadline) {}
                 closesocket(client);
             }
         });
@@ -783,6 +843,47 @@ public:
     }
 
 private:
+    bool listen() {
+        listener_ = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+        if (listener_ == INVALID_SOCKET) return false;
+        const BOOL exclusive = TRUE;
+        setsockopt(listener_, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, reinterpret_cast<const char*>(&exclusive),
+                   sizeof exclusive);
+        sockaddr_in address{};
+        address.sin_family = AF_INET;
+        address.sin_port = htons(port_);
+        address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        if (!bind(listener_, reinterpret_cast<sockaddr*>(&address), sizeof address) && !::listen(listener_, 16))
+            return true;
+        closesocket(listener_);
+        listener_ = INVALID_SOCKET;
+        return false;
+    }
+
+    // Ports are shared by everyone signed in to the PC, so ask Windows whose connection this is.
+    static bool fromThisSession(SOCKET client) {
+        sockaddr_in here{}, there{};
+        int size = sizeof here;
+        if (getsockname(client, reinterpret_cast<sockaddr*>(&here), &size)) return false;
+        size = sizeof there;
+        if (getpeername(client, reinterpret_cast<sockaddr*>(&there), &size)) return false;
+        std::vector<BYTE> buffer(65536);
+        DWORD bytes = static_cast<DWORD>(buffer.size());
+        DWORD result;
+        while ((result = GetExtendedTcpTable(buffer.data(), &bytes, FALSE, AF_INET, TCP_TABLE_OWNER_PID_CONNECTIONS,
+                                             0)) == ERROR_INSUFFICIENT_BUFFER)
+            buffer.resize(bytes += 4096);
+        if (result != NO_ERROR) return false;
+        const auto* table = reinterpret_cast<const MIB_TCPTABLE_OWNER_PID*>(buffer.data());
+        for (DWORD i = 0; i < table->dwNumEntries; ++i) {
+            const MIB_TCPROW_OWNER_PID& row = table->table[i];
+            if (row.dwLocalAddr == there.sin_addr.s_addr && static_cast<u_short>(row.dwLocalPort) == there.sin_port &&
+                row.dwRemoteAddr == here.sin_addr.s_addr && static_cast<u_short>(row.dwRemotePort) == here.sin_port)
+                return inThisSession(row.dwOwningPid);
+        }
+        return false;
+    }
+
     static std::string header(const std::string& request, const char* name) {
         const std::size_t length = std::strlen(name);
         for (std::size_t at = request.find("\r\n"); at != std::string::npos; at = request.find("\r\n", at)) {
@@ -809,8 +910,9 @@ private:
             request.append(chunk, got);
         }
         // Other websites and other host names (DNS rebinding) get nothing.
-        const std::string host = "127.0.0.1:" + std::to_string(kPort);
-        if (header(request, "Origin") != kOrigin || header(request, "Host") != host)
+        const std::string host = "127.0.0.1:" + std::to_string(port_);
+        if (header(request, "Origin") != kOrigin || header(request, "Host") != host ||
+            !fromThisSession(client))
             return reply(client, "403 Forbidden", "{\"error\":\"forbidden\"}", false);
 
         const std::string line = request.substr(0, request.find("\r\n"));
@@ -858,6 +960,7 @@ private:
     Worker& worker_;
     std::atomic<SOCKET> listener_{INVALID_SOCKET};
     std::atomic<bool> stopping_{false};
+    unsigned short port_ = kPort;
     std::thread thread_;
 };
 
@@ -867,7 +970,7 @@ Worker* g_worker = nullptr;
 
 // Signing out or shutting down must not leave Spotify turned down.
 LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
-    if (message == WM_ENDSESSION && wparam && g_worker) g_worker->release();
+    if (message == WM_ENDSESSION && wparam && g_worker) g_worker->close();
     return DefWindowProcW(window, message, wparam, lparam);
 }
 
@@ -1005,7 +1108,21 @@ int removeFiles(bool quiet) {
     const std::wstring folder = installFolder(), target = folder + L"\\" + kExe;
     if (folder.empty() || !stopRunning())
         return say(quiet, L"The helper did not close. Restart the PC and try again.", MB_ICONERROR);
-    Mixer().restore();
+    // Windows only lets a program's level be changed while that program is open.
+    for (Mixer().restore(); records::any(); Mixer().restore()) {
+        const int answer =
+            quiet ? IDCANCEL
+                  : MessageBoxW(nullptr,
+                                L"Spotify's volume still has to be put back.\n\nOpen Spotify, play any song, then "
+                                L"choose Yes.\n\nYes: try again\nNo: remove anyway (Spotify can stay very quiet in "
+                                L"the Windows volume mixer)\nCancel: keep Volume Boost",
+                                kName, MB_YESNOCANCEL | MB_SETFOREGROUND | MB_ICONWARNING);
+        if (answer == IDNO) break;
+        if (answer != IDYES) {
+            launch(target, L"--background");
+            return 2;
+        }
+    }
     RegDeleteKeyValueW(HKEY_CURRENT_USER, kRunKey, kRunValue);
     BOOL gone = FALSE;
     for (int i = 0; i < 50 && !gone; ++i) {
@@ -1016,8 +1133,8 @@ int removeFiles(bool quiet) {
     if (!gone) return say(quiet, L"Could not delete:\n" + target, MB_ICONERROR);
     RemoveDirectoryW(folder.c_str());
     RegDeleteTreeW(HKEY_CURRENT_USER, kUninstallKey);
-    if (!records::any()) RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\VolumeBoost");
-    return say(quiet, L"Volume Boost was removed. Spotify is back to normal.", MB_ICONINFORMATION);
+    RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\VolumeBoost");
+    return say(quiet, L"Volume Boost was removed.", MB_ICONINFORMATION);
 }
 
 }  // namespace
