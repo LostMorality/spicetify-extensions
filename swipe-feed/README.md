@@ -27,7 +27,7 @@ Your own music pauses while a preview plays. Previews use the volume you have se
 | <kbd>↓</kbd> <kbd>↑</kbd> | Next or previous song |
 | <kbd>→</kbd> <kbd>←</kbd> | Next or previous hashtag |
 | <kbd>Space</kbd> | Pause or continue |
-| <kbd>L</kbd> | Save to Liked Songs |
+| <kbd>L</kbd> | Like or unlike the song |
 | <kbd>M</kbd> | Mute |
 | <kbd>Esc</kbd> | Close |
 
