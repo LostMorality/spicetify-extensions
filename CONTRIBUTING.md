@@ -4,7 +4,7 @@ Bug reports and fixes are welcome. For a new feature, open an issue first so we 
 
 ## Working on an extension
 
-Each extension is one plain JavaScript file with no build step. Copy it to Spicetify's `Extensions` folder, enable it and run `spicetify apply`. `spicetify watch -e` reloads Spotify when the file changes.
+Each extension is one plain JavaScript file with no build step. Copy it to Spicetify's `Extensions` folder, enable it and run `spicetify apply`. After that, edit the copy in that folder while `spicetify watch -e` is running: Spotify reloads each time you save. Copy your changes back here before you commit.
 
 The Volume Boost helper is C++20. Building it is covered in its [README](volume-boost/README.md#building-the-helper).
 
