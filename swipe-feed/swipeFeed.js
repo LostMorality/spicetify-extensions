@@ -156,6 +156,7 @@ video.sf-media.sf-ready{opacity:1}
 
 	const P = Spicetify.Platform;
 	let view = null;
+	let resuming = 0; // the music was told to go on, but Spotify may not report it as playing yet
 	const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 	const h = (tag, className, props) => Object.assign(document.createElement(tag), className && { className }, props);
 	// Spotify draws its own notifications underneath the feed, so an open feed shows them itself.
@@ -319,7 +320,7 @@ video.sf-media.sf-ready{opacity:1}
 				for (let attempt = 0, added = 0; attempt < 4 && added < 5 && !page.done; attempt++) {
 					const source = page.sources[0];
 					const result =
-						page.kind === "entity" && !source
+						page.kind === "entity"
 							? await fetchEntity(page.uri, page.offset)
 							: await fetchTag(source ?? page.uri, source ? 0 : page.offset, source ? [] : page.items.map((i) => i.uri));
 					if (!source && result.title) page.title = result.title;
@@ -335,8 +336,11 @@ video.sf-media.sf-ready{opacity:1}
 						}
 					}
 					added += fresh;
+					const more = result.next > page.offset;
 					page.offset = result.next ?? 0;
-					if ((source || !result.next || fresh < 5) && !nextSource(page)) page.done = true;
+					// An artist, album or playlist ends with its own songs.
+					if (page.kind === "entity") page.done = !more;
+					else if ((source || !result.next || fresh < 5) && !nextSource(page)) page.done = true;
 				}
 			} catch (error) {
 				console.error("[Swipe Feed]", error);
@@ -586,13 +590,16 @@ video.sf-media.sf-ready{opacity:1}
 			this.slides = new Map();
 			this.columns = new Map();
 			this.saved = new Map();
+			this.saving = new Set(); // still being sent; the same artist can be on several cards
 			this.cleanups = [];
 			this.paused = false;
 			this.closed = false;
 			this.visit = 0;
 			this.preview = new Preview();
 			this.preview.muted = Spicetify.LocalStorage.get(STORE_MUTED) === "true";
-			this.resumeMusic = resumeMusic || Spicetify.Player.isPlaying();
+			const late = performance.now() < resuming;
+			this.resumeMusic = resumeMusic || late || Spicetify.Player.isPlaying();
+			this.settled = late ? resuming : 0;
 			this.build();
 			if (this.resumeMusic) Spicetify.Player.pause();
 			this.layout();
@@ -677,6 +684,8 @@ video.sf-media.sf-ready{opacity:1}
 			this.onPlayPause = () => {
 				// Pressing play on the normal player hands the sound over to it.
 				if (this.closed || !Spicetify.Player.isPlaying()) return;
+				// Unless it is only the last feed's music coming back late.
+				if (performance.now() < this.settled) return void Spicetify.Player.pause();
 				this.resumeMusic = false;
 				if (this.paused) return;
 				this.paused = true;
@@ -1042,8 +1051,17 @@ video.sf-media.sf-ready{opacity:1}
 			slide.video = video;
 			slide.element.querySelector(".sf-shade").before(video);
 			video.addEventListener("playing", () => video.classList.add("sf-ready"));
+			let url;
 			try {
-				const url = await canvasSource(canvas.fileId);
+				url = await canvasSource(canvas.fileId);
+			} catch (error) {
+				console.warn("[Swipe Feed] canvas:", error.message);
+				video.remove();
+				// Coming back to this song tries again.
+				if (slide.video === video) slide.video = null;
+				return;
+			}
+			try {
 				if (slide.video !== video) return;
 				video.src = url;
 				if (slide === this.slide && !this.paused && !document.hidden) await video.play();
@@ -1278,14 +1296,31 @@ video.sf-media.sf-ready{opacity:1}
 			);
 		}
 
+		// Tab goes round inside the feed instead of on to the buttons hidden under it.
+		tab(event) {
+			const active = document.activeElement;
+			const lost = !active || active === document.body; // the focused button left with its song
+			if (!lost && !this.root.contains(active)) return;
+			const buttons = [...(this.menu ?? this.root).querySelectorAll("button:not(:disabled), a[href]")].filter(
+				(button) => button.tabIndex >= 0 && !button.closest("[inert]") && button.checkVisibility({ visibilityProperty: true })
+			);
+			const current = buttons.indexOf(active);
+			if (!buttons.length) event.preventDefault();
+			else if (lost || (event.shiftKey ? current <= 0 : current === buttons.length - 1)) {
+				event.preventDefault();
+				buttons.at(event.shiftKey ? -1 : 0).focus({ preventScroll: true });
+			}
+		}
+
 		key(event) {
 			if (event.ctrlKey || event.metaKey || event.altKey || this.elsewhere(event)) return;
+			if (event.key === "Tab") return void this.tab(event);
 			if (this.menu && event.key !== "Escape") {
 				const buttons = [...this.menu.querySelectorAll("button")];
 				const current = buttons.indexOf(document.activeElement);
 				if (event.key === "ArrowDown") buttons[(current + 1) % buttons.length]?.focus();
 				else if (event.key === "ArrowUp") buttons[(current - 1 + buttons.length) % buttons.length]?.focus();
-				else if (event.key !== "Enter" && event.key !== " " && event.key !== "Tab") return;
+				else if (event.key !== "Enter" && event.key !== " ") return;
 				event.stopImmediatePropagation();
 				if (event.key.startsWith("Arrow")) event.preventDefault();
 				return;
@@ -1336,6 +1371,7 @@ video.sf-media.sf-ready{opacity:1}
 
 		async setSaved(uris, value, done) {
 			const before = uris.map((uri) => [uri, this.saved.get(uri)]);
+			for (const uri of uris) this.saving.add(uri);
 			for (const uri of uris) this.saved.set(uri, value);
 			this.paintAll();
 			try {
@@ -1349,26 +1385,24 @@ video.sf-media.sf-ready{opacity:1}
 				}
 				if (!this.closed) this.paintAll();
 				notify("That didn't work, try again", true);
+			} finally {
+				for (const uri of uris) this.saving.delete(uri);
 			}
 		}
 
-		async toggleSave({ item, save }) {
-			if (save.disabled) return;
-			save.disabled = true;
+		async toggleSave({ item }) {
+			if (this.saving.has(item.uri)) return;
 			const value = this.saved.get(item.uri) !== true;
 			await this.setSaved([item.uri], value, value ? "Added to Liked Songs" : "Removed from Liked Songs");
-			save.disabled = false;
 		}
 
-		async toggleFollow({ item, follow }) {
-			if (follow.disabled) return;
-			follow.disabled = true;
+		async toggleFollow({ item }) {
 			const all = item.artists.map((a) => a.uri);
+			if (all.some((uri) => this.saving.has(uri))) return;
 			const missing = all.filter((uri) => this.saved.get(uri) !== true);
 			const names = item.artists.map((a) => a.name).join(", ");
 			if (missing.length) await this.setSaved(missing, true, `Following ${names}`);
 			else await this.setSaved(all, false, `Unfollowed ${names}`);
-			follow.disabled = false;
 		}
 
 		async copy(text) {
@@ -1397,12 +1431,14 @@ video.sf-media.sf-ready{opacity:1}
 		}
 
 		async playFull(item) {
+			const { resumeMusic } = this;
 			this.resumeMusic = false;
 			this.close();
 			try {
 				await Spicetify.Player.playUri(item.uri);
 			} catch (error) {
 				console.error("[Swipe Feed]", error);
+				if (resumeMusic && !view) Spicetify.Player.play();
 				notify("Couldn't play that song", true);
 			}
 		}
@@ -1434,6 +1470,9 @@ video.sf-media.sf-ready{opacity:1}
 
 		openMenu(item) {
 			if (this.menu) return this.closeMenu(true);
+			// Someone on the keyboard goes back to the same button afterwards.
+			const { activeElement } = document;
+			this.opener = this.root.contains(activeElement) && activeElement.matches(":focus-visible") ? activeElement : null;
 			const then = (action) => () => {
 				this.closeMenu(true);
 				action();
@@ -1493,7 +1532,7 @@ video.sf-media.sf-ready{opacity:1}
 			if (!this.menu) return;
 			this.menu.remove();
 			this.menu = null;
-			if (returnFocus) this.root.focus({ preventScroll: true });
+			if (returnFocus) (this.opener?.isConnected ? this.opener : this.root).focus({ preventScroll: true });
 		}
 
 		close() {
@@ -1509,7 +1548,10 @@ video.sf-media.sf-ready{opacity:1}
 			this.root.inert = true;
 			setTimeout(() => this.root.remove(), 200);
 			if (this.previousFocus?.isConnected) this.previousFocus.focus?.({ preventScroll: true });
-			if (this.resumeMusic) Spicetify.Player.play();
+			if (this.resumeMusic) {
+				resuming = performance.now() + 1500;
+				Spicetify.Player.play();
+			}
 			if (view === this) view = null;
 		}
 	}
@@ -1530,6 +1572,11 @@ video.sf-media.sf-ready{opacity:1}
 
 	// Only the latest request may open a feed.
 	let opens = 0;
+	const stopListening = P.History.listen(() => {
+		// Whoever moved on to another page doesn't want it to pop up there.
+		opens++;
+		topbarButton.disabled = false;
+	});
 
 	async function openHome() {
 		const turn = ++opens;
@@ -1588,6 +1635,11 @@ video.sf-media.sf-ready{opacity:1}
 			opens++;
 			view?.close();
 			menuItem.deregister();
+			stopListening?.();
+			// Spicetify puts every top bar button back after each page change, so it also has to stay hidden.
+			topbarButton.tippy?.destroy();
+			topbarButton.onClick = () => {};
+			topbarButton.element.style.display = "none";
 			topbarButton.element.remove();
 		},
 	};
