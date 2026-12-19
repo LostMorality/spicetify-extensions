@@ -235,6 +235,7 @@ struct Session {
     std::wstring instance;  // unique to this one
     std::wstring device;
     DWORD pid = 0;
+    DWORD root = 0;  // Spotify's first process, see findSpotify
     bool active = false;
 };
 
@@ -245,6 +246,7 @@ class Mixer {
 public:
     std::vector<Session> scan() {
         std::vector<Session> found;
+        std::map<DWORD, DWORD> roots;
         others_.clear();
         if (!enumerator_ && FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
                                                     __uuidof(IMMDeviceEnumerator), enumerator_.putVoid())))
@@ -293,6 +295,8 @@ public:
                 session.instance = takeString(instance);
                 session.device = deviceName;
                 session.pid = pid;
+                if (!roots.count(pid)) roots[pid] = findSpotify(pid);
+                session.root = roots[pid];
                 session.active = state == AudioSessionStateActive;
                 found.push_back(std::move(session));
             }
@@ -303,6 +307,8 @@ public:
     // Windows hands over the sound of a program together with everything that program started, so a
     // browser opened from Spotify would be boosted too. True while such a program is playing.
     bool mixedWithOthers(DWORD spotify) {
+        if (spotify != relatedTo_) related_.clear();
+        relatedTo_ = spotify;
         std::map<DWORD, bool> checked;
         bool mixed = false;
         for (const DWORD pid : others_) {
@@ -314,12 +320,17 @@ public:
         return mixed;
     }
 
-    // Turns every Spotify session down: S_OK if one had to be changed, S_FALSE if none had to.
-    HRESULT duck(const std::vector<Session>& sessions) {
+    // Turns every session of this Spotify down: S_OK if one had to be changed, S_FALSE if none had to.
+    // A second Spotify that is open keeps its level, as its sound is not being boosted.
+    HRESULT duck(const std::vector<Session>& sessions, DWORD spotify) {
         HRESULT result = S_FALSE, failed = S_OK;
         for (const Session& session : sessions) {
+            if (session.root != spotify) continue;
             float now = 0;
-            if (FAILED(session.volume->GetMasterVolume(&now))) continue;
+            if (const HRESULT got = session.volume->GetMasterVolume(&now); FAILED(got)) {
+                failed = got;
+                continue;
+            }
             const auto known = levels_.find(session.instance);
             float original = now;
             if (known != levels_.end()) {
@@ -397,6 +408,7 @@ private:
     std::vector<std::wstring> restored_;
     std::vector<DWORD> others_;      // other programs playing sound at the last scan
     std::map<DWORD, bool> related_;  // which of those Spotify started
+    DWORD relatedTo_ = 0;
 };
 
 /* ---------- listening to Spotify only ---------- */
@@ -793,9 +805,19 @@ public:
             if (wanted) engage();
             return;
         }
-        if (mixer_.duck(sessions) != S_FALSE) stream_->flush();
+        const HRESULT turned = mixer_.duck(sessions, pid_);
+        if (turned != S_FALSE) stream_->flush();
+        // One miss can be a session that was just closing. A mixer that keeps refusing ends the boost for now.
+        misses_ = FAILED(turned) ? misses_ + 1 : 0;
+        if (misses_ >= 4) {
+            release();
+            error = turned;
+            retryAt_ = GetTickCount64() + 5000;
+            return;
+        }
         // Going back to Spotify's own output waits for a quiet moment, so it is never heard.
-        const ULONGLONG silent = GetTickCount64() - stream_->silentSince();
+        const ULONGLONG since = stream_->silentSince();  // before the clock, as it can move on in between
+        const ULONGLONG silent = GetTickCount64() - since;
         if (!wanted && silent > 1500) release();
         // An open stream keeps the PC awake, so after a long pause it waits for the music to return.
         else if (silent > kRestAfter && !playing(sessions)) {
@@ -836,10 +858,10 @@ private:
         DWORD idle = 0;
         for (const Session& session : sessions) {
             if (session.device != device) continue;
-            if (session.active) return findSpotify(session.pid);
-            idle = session.pid;
+            if (session.active) return session.root;
+            idle = session.root;
         }
-        return idle ? findSpotify(idle) : 0;
+        return idle;
     }
 
     void engage() {
@@ -864,12 +886,14 @@ private:
             stream_.reset();
             return;
         }
-        if (const HRESULT turned = mixer_.duck(sessions); FAILED(turned)) {
+        // Sessions may have come and gone as well, so this looks again.
+        if (const HRESULT turned = mixer_.duck(mixer_.scan(), pid_); FAILED(turned)) {
             release();
             error = turned;
             retryAt_ = GetTickCount64() + 5000;
             return;
         }
+        misses_ = 0;
         stream_->flush();
         stream_->setOpen(true);
         error = S_OK;
@@ -897,6 +921,7 @@ private:
     Handle process_;
     DWORD pid_ = 0;
     ULONGLONG retryAt_ = 0;
+    int misses_ = 0;
     bool closing_ = false, resting_ = false;
 };
 
@@ -1155,7 +1180,20 @@ int say(bool quiet, const std::wstring& text, UINT icon) {
     return icon == MB_ICONERROR ? 1 : 0;
 }
 
+// Listening to one program only came with Windows 10 version 2004.
+bool windowsTooOld() {
+    const HMODULE module = GetModuleHandleW(L"ntdll.dll");
+    const auto version = module ? reinterpret_cast<LONG(WINAPI*)(OSVERSIONINFOW*)>(
+                                      reinterpret_cast<void*>(GetProcAddress(module, "RtlGetVersion")))
+                                : nullptr;
+    OSVERSIONINFOW info{};
+    info.dwOSVersionInfoSize = sizeof info;
+    return version && version(&info) == 0 && info.dwBuildNumber < 19041;
+}
+
 int install(bool quiet) {
+    if (windowsTooOld())
+        return say(quiet, L"Volume Boost needs Windows 10 version 2004 or newer.\n\nNothing was installed.", MB_ICONERROR);
     const std::wstring folder = installFolder(), target = folder + L"\\" + kExe;
     if (folder.empty()) return say(quiet, L"Windows did not give a folder to install to.", MB_ICONERROR);
     if (!stopRunning())
