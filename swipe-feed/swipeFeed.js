@@ -78,7 +78,7 @@
 .sf-root button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .sf-root button[disabled]{opacity:.25;cursor:default}
 .sf-backdrop{position:absolute;inset:0;transition:background-color .5s ease;opacity:.32}
-.sf-stage{position:relative;width:var(--sf-w);height:100%;overflow:hidden;touch-action:none;cursor:grab;font-size:calc(var(--sf-u)*1px)}
+.sf-stage{position:relative;width:var(--sf-w);height:100%;overflow:clip;touch-action:none;cursor:grab;font-size:calc(var(--sf-u)*1px)}
 .sf-stage.sf-dragging{cursor:grabbing}
 .sf-strip,.sf-column{position:absolute;inset:0;will-change:transform}
 .sf-column{width:100%}
@@ -517,6 +517,7 @@ video.sf-media.sf-ready{opacity:1}
 			this.wanted = true;
 			if (this.context.state !== "running") this.context.resume().catch(() => {});
 			this.applyLevel(0.09);
+			if (this.audio.error) this.audio.load(); // a failed download is only retried on request
 			try {
 				await this.audio.play();
 			} catch (error) {
@@ -675,8 +676,9 @@ video.sf-media.sf-ready{opacity:1}
 
 			this.onPlayPause = () => {
 				// Pressing play on the normal player hands the sound over to it.
-				if (this.closed || this.paused || !Spicetify.Player.isPlaying()) return;
+				if (this.closed || !Spicetify.Player.isPlaying()) return;
 				this.resumeMusic = false;
+				if (this.paused) return;
 				this.paused = true;
 				this.syncPlayback();
 			};
@@ -735,6 +737,10 @@ video.sf-media.sf-ready{opacity:1}
 			for (const [key, slide] of this.slides) slide.element.style.top = `${Number(key.split("|")[1]) * (this.cardHeight + GAP)}px`;
 			this.columns.forEach((column, page) => {
 				column.style.left = `${this.pages.indexOf(page) * (this.width + GAP)}px`;
+				column.style.transition = "none";
+				column.style.transform = `translate3d(0,${-page.index * (this.cardHeight + GAP)}px,0)`;
+				const state = column.querySelector(":scope > .sf-state");
+				if (state) state.style.top = `${page.items.length * (this.cardHeight + GAP)}px`;
 			});
 			this.place(false);
 		}
@@ -790,6 +796,8 @@ video.sf-media.sf-ready{opacity:1}
 					column.remove();
 					this.columns.delete(page);
 				}
+			// Only the card on screen can be reached with the keyboard.
+			for (const slide of this.slides.values()) slide.element.inert = slide !== this.slide;
 			this.renderHead();
 		}
 
@@ -799,6 +807,7 @@ video.sf-media.sf-ready{opacity:1}
 			if (page.index < page.items.length - 2 && page.items.length) return;
 			const box = h("div", "sf-state");
 			box.style.top = `${page.items.length * (this.cardHeight + GAP)}px`;
+			box.inert = page !== this.page || page.index < page.items.length;
 			if (page.error) {
 				box.append(
 					h("p", "", { textContent: "Couldn't load songs" }),
@@ -980,6 +989,8 @@ video.sf-media.sf-ready{opacity:1}
 				this.place(false);
 				this.activate(this.paused);
 			}
+			// Several requests in a row can bring only known songs. Someone waiting here needs the next ones.
+			if (page === this.page && !this.item && !page.error) return this.fill(page);
 		}
 
 		// A preview never plays over the music.
@@ -1332,7 +1343,10 @@ video.sf-media.sf-ready{opacity:1}
 				notify(done);
 			} catch (error) {
 				console.error("[Swipe Feed]", error);
-				for (const [uri, old] of before) this.saved.set(uri, old);
+				for (const [uri, old] of before) {
+					if (old === undefined) this.saved.delete(uri);
+					else this.saved.set(uri, old);
+				}
 				if (!this.closed) this.paintAll();
 				notify("That didn't work, try again", true);
 			}
@@ -1495,7 +1509,7 @@ video.sf-media.sf-ready{opacity:1}
 			this.root.inert = true;
 			setTimeout(() => this.root.remove(), 200);
 			if (this.previousFocus?.isConnected) this.previousFocus.focus?.({ preventScroll: true });
-			if (this.resumeMusic && !Spicetify.Player.isPlaying()) Spicetify.Player.play();
+			if (this.resumeMusic) Spicetify.Player.play();
 			if (view === this) view = null;
 		}
 	}
@@ -1539,7 +1553,7 @@ video.sf-media.sf-ready{opacity:1}
 		const page = makePage("entity", `spotify:watch-feed:${type}:${id}`, "");
 		await loadMore(page);
 		if (turn !== opens) return;
-		if (page.error) return notify("Couldn't load the feed, try again", true);
+		if (page.error && !page.items.length) return notify("Couldn't load the feed, try again", true);
 		if (!page.items.length) return notify("No swipe feed for this one");
 		const [first] = page.items;
 		if (type === "artist") page.title = page.items.flatMap((i) => i.artists).find((a) => a.uri === uri)?.name ?? "";

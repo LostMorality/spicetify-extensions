@@ -16,7 +16,7 @@ The helper isn't code-signed, so Windows may warn you the first time. If you'd r
 
 Drag the volume bar, scroll on it, use the arrow keys, or click the number and type a percentage. There is a mark at 100%, and the bar catches there so you don't go over by accident.
 
-The **Volume Boost** menu has the rest:
+The **Volume Boost** menu has the rest. You can also open it by right-clicking the volume bar, which helps in a narrow window, where the button hides to leave room for the bar:
 
 | Setting | Does |
 | --- | --- |

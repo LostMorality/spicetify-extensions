@@ -166,6 +166,33 @@ DWORD findSpotify(DWORD member = 0) {
     return 0;
 }
 
+ULONGLONG startTime(DWORD pid) {
+    Handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid));
+    FILETIME created{}, exited, kernel, user;
+    if (!process || !GetProcessTimes(process.get(), &created, &exited, &kernel, &user)) return 0;
+    return static_cast<ULONGLONG>(created.dwHighDateTime) << 32 | created.dwLowDateTime;
+}
+
+// Whether a program was started by another one, directly or through others in between.
+bool startedBy(DWORD pid, DWORD ancestor) {
+    Handle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
+    if (!snapshot) return false;
+    std::map<DWORD, DWORD> parents;
+    PROCESSENTRY32W entry{};
+    entry.dwSize = sizeof entry;
+    for (BOOL more = Process32FirstW(snapshot.get(), &entry); more; more = Process32NextW(snapshot.get(), &entry))
+        parents[entry.th32ProcessID] = entry.th32ParentProcessID;
+    for (int depth = 0; depth < 32; ++depth) {
+        const auto found = parents.find(pid);
+        if (found == parents.end() || !found->second) return false;
+        // Windows reuses process numbers: a parent younger than its child is somebody else.
+        if (startTime(found->second) > startTime(pid)) return false;
+        pid = found->second;
+        if (pid == ancestor) return true;
+    }
+    return false;
+}
+
 /* ---------- Spotify's level in the Windows mixer ---------- */
 
 // The level to go back to is written down before it is changed, so a crash or a power cut
@@ -186,14 +213,18 @@ bool write(const std::wstring& id, float level) {
 
 void erase(const std::wstring& id) { RegDeleteKeyValueW(HKEY_CURRENT_USER, kRecordKey, id.c_str()); }
 
-bool any() {
-    DWORD count = 0;
+std::vector<std::wstring> all() {
+    std::vector<std::wstring> ids;
     HKEY key = nullptr;
-    if (RegOpenKeyExW(HKEY_CURRENT_USER, kRecordKey, 0, KEY_READ, &key) != ERROR_SUCCESS) return false;
-    RegQueryInfoKeyW(key, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, &count, nullptr, nullptr, nullptr,
-                     nullptr);
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kRecordKey, 0, KEY_READ, &key) != ERROR_SUCCESS) return ids;
+    std::wstring name(16384, L'\0');
+    for (DWORD i = 0;; ++i) {
+        DWORD length = static_cast<DWORD>(name.size());
+        if (RegEnumValueW(key, i, name.data(), &length, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
+        ids.push_back(name.substr(0, length));
+    }
     RegCloseKey(key);
-    return count > 0;
+    return ids;
 }
 
 }  // namespace records
@@ -214,6 +245,7 @@ class Mixer {
 public:
     std::vector<Session> scan() {
         std::vector<Session> found;
+        others_.clear();
         if (!enumerator_ && FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
                                                     __uuidof(IMMDeviceEnumerator), enumerator_.putVoid())))
             return found;
@@ -242,9 +274,14 @@ public:
                 AudioSessionState state = AudioSessionStateInactive;
                 if (FAILED(sessions->GetSession(s, control.put())) ||
                     FAILED(control->QueryInterface(__uuidof(IAudioSessionControl2), details.putVoid())) ||
-                    FAILED(details->GetProcessId(&pid)) || !pid || (pid != GetCurrentProcessId() && !isSpotify(pid)) ||
-                    FAILED(control->GetState(&state)) || state == AudioSessionStateExpired ||
-                    FAILED(control->QueryInterface(__uuidof(ISimpleAudioVolume), session.volume.putVoid())) ||
+                    FAILED(details->GetProcessId(&pid)) || !pid || FAILED(control->GetState(&state)) ||
+                    state == AudioSessionStateExpired)
+                    continue;
+                if (pid != GetCurrentProcessId() && !isSpotify(pid)) {
+                    if (state == AudioSessionStateActive) others_.push_back(pid);
+                    continue;
+                }
+                if (FAILED(control->QueryInterface(__uuidof(ISimpleAudioVolume), session.volume.putVoid())) ||
                     FAILED(details->GetSessionIdentifier(&id)))
                     continue;
                 session.id = takeString(id);
@@ -261,6 +298,20 @@ public:
             }
         }
         return found;
+    }
+
+    // Windows hands over the sound of a program together with everything that program started, so a
+    // browser opened from Spotify would be boosted too. True while such a program is playing.
+    bool mixedWithOthers(DWORD spotify) {
+        std::map<DWORD, bool> checked;
+        bool mixed = false;
+        for (const DWORD pid : others_) {
+            const auto known = related_.find(pid);
+            checked[pid] = known != related_.end() ? known->second : startedBy(pid, spotify);
+            mixed = mixed || checked[pid];
+        }
+        related_ = std::move(checked);
+        return mixed;
     }
 
     // Turns every Spotify session down: S_OK if one had to be changed, S_FALSE if none had to.
@@ -294,7 +345,7 @@ public:
     }
 
     void restore() {
-        if (levels_.empty() && !records::any()) return;
+        if (levels_.empty() && records::all().empty()) return;
         for (const Session& session : scan()) {
             float now = 0, original = 0;
             if (FAILED(session.volume->GetMasterVolume(&now))) continue;
@@ -307,6 +358,19 @@ public:
         for (const std::wstring& id : restored_) records::erase(id);
         restored_.clear();
         levels_.clear();
+    }
+
+    // Notes about a device that is unplugged or switched off; only that device can clear them.
+    bool onlyMissingDevices(const std::vector<std::wstring>& notes) {
+        for (const std::wstring& note : notes) {
+            Com<IMMDevice> device;
+            DWORD state = 0;
+            const std::wstring id = note.substr(0, note.find(L'|'));
+            if (!enumerator_ || (SUCCEEDED(enumerator_->GetDevice(id.c_str(), device.put())) &&
+                                 SUCCEEDED(device->GetState(&state)) && state == DEVICE_STATE_ACTIVE))
+                return false;
+        }
+        return true;
     }
 
     std::wstring defaultDevice() {
@@ -331,6 +395,8 @@ private:
     Com<IMMDeviceEnumerator> enumerator_;
     std::map<std::wstring, float> levels_;
     std::vector<std::wstring> restored_;
+    std::vector<DWORD> others_;      // other programs playing sound at the last scan
+    std::map<DWORD, bool> related_;  // which of those Spotify started
 };
 
 /* ---------- listening to Spotify only ---------- */
@@ -338,9 +404,9 @@ private:
 // From audioclientactivationparams.h, which MinGW does not ship.
 constexpr wchar_t kProcessLoopback[] = L"VAD\\Process_Loopback";
 struct LoopbackParams {
-    int activationType;  // 1 = process loopback
-    DWORD targetProcessId;
-    int mode;  // 0 = the process and its children
+    int activationType = 0;  // 1 = process loopback
+    DWORD targetProcessId = 0;
+    int mode = 0;  // 0 = the process and its children
 };
 
 class Activation final : public IActivateAudioInterfaceCompletionHandler, public IAgileObject {
@@ -670,6 +736,10 @@ private:
 /* ---------- worker: decides when to boost ---------- */
 
 class Worker {
+    static constexpr ULONGLONG kRestAfter = 60000;
+    // Reported while a program that Spotify started is playing sound of its own.
+    static constexpr HRESULT kMixed = static_cast<HRESULT>(0x800700AA);  // ERROR_BUSY
+
 public:
     std::atomic<float> gain{1.0f};
     std::atomic<bool> boosting{false}, spotify{false};
@@ -678,7 +748,7 @@ public:
     Handle wake{CreateEventW(nullptr, FALSE, FALSE, nullptr)};
     Handle resync{CreateEventW(nullptr, FALSE, FALSE, nullptr)};
 
-    DWORD interval() const { return stream_ ? 250 : 2000; }
+    DWORD interval() const { return stream_ || (process_ && gain.load() > 1.0005f) ? 250 : 2000; }
 
     void tick() {
         if (closing_) return;
@@ -698,6 +768,7 @@ public:
             if (wanted && GetTickCount64() >= retryAt_) engage();
             else if (!wanted) {
                 mixer_.restore();
+                resting_ = false;
                 error = S_OK;
             }
             return;
@@ -707,19 +778,30 @@ public:
             error = stream_->error();
             release();
             retryAt_ = GetTickCount64() + 500;
-            SetEvent(wake.get());
             return;
         }
         const std::vector<Session> sessions = mixer_.scan();
+        if (mixer_.mixedWithOthers(pid_)) {
+            release();
+            error = kMixed;
+            return;
+        }
         const std::wstring device = chooseDevice(sessions, stream_->device());
-        if (device != stream_->device() || (source(sessions, device) && source(sessions, device) != pid_)) {
+        const DWORD owner = source(sessions, device);
+        if (device != stream_->device() || (owner && owner != pid_)) {
             release();
             if (wanted) engage();
             return;
         }
         if (mixer_.duck(sessions) != S_FALSE) stream_->flush();
         // Going back to Spotify's own output waits for a quiet moment, so it is never heard.
-        if (!wanted && GetTickCount64() - stream_->silentSince() > 1500) release();
+        const ULONGLONG silent = GetTickCount64() - stream_->silentSince();
+        if (!wanted && silent > 1500) release();
+        // An open stream keeps the PC awake, so after a long pause it waits for the music to return.
+        else if (silent > kRestAfter && !playing(sessions)) {
+            release();
+            resting_ = true;
+        }
     }
 
     void release() {
@@ -745,6 +827,10 @@ private:
         process_.reset(pid ? OpenProcess(SYNCHRONIZE, FALSE, pid) : nullptr);
     }
 
+    static bool playing(const std::vector<Session>& sessions) {
+        return std::any_of(sessions.begin(), sessions.end(), [](const Session& session) { return session.active; });
+    }
+
     // The Spotify that owns the sound on this device; a playing session says more than an idle one.
     static DWORD source(const std::vector<Session>& sessions, const std::wstring& device) {
         DWORD idle = 0;
@@ -758,9 +844,14 @@ private:
 
     void engage() {
         const std::vector<Session> sessions = mixer_.scan();
-        if (sessions.empty()) return;
+        if (sessions.empty() || (resting_ && !playing(sessions))) return;
+        resting_ = false;
         const std::wstring device = chooseDevice(sessions, {});
         if (const DWORD owner = source(sessions, device); owner && owner != pid_) follow(owner);
+        if (mixer_.mixedWithOthers(pid_)) {
+            error = kMixed;
+            return;
+        }
         stream_ = std::make_unique<Stream>(pid_, device, gain, resync.get());
         if (!stream_->waitReady()) {
             error = FAILED(stream_->error()) ? stream_->error() : HRESULT_FROM_WIN32(ERROR_TIMEOUT);
@@ -806,7 +897,7 @@ private:
     Handle process_;
     DWORD pid_ = 0;
     ULONGLONG retryAt_ = 0;
-    bool closing_ = false;
+    bool closing_ = false, resting_ = false;
 };
 
 /* ---------- local connection to the extension ---------- */
@@ -817,14 +908,15 @@ public:
     ~Server() {
         stopping_ = true;
         if (listener_ != INVALID_SOCKET) closesocket(listener_);
-        if (thread_.joinable()) thread_.join();
+        for (std::thread& thread : threads_) thread.join();
     }
 
     bool start() {
         for (port_ = kPort; port_ < kPort + kPorts; ++port_)
             if (listen()) break;
         if (listener_ == INVALID_SOCKET) return false;
-        thread_ = std::thread([this] {
+        // Browsers open connections ahead of time and leave them idle, so one must not hold up the rest.
+        for (int i = 0; i < 4; ++i) threads_.emplace_back([this] {
             while (!stopping_) {
                 const SOCKET client = accept(listener_, nullptr, nullptr);
                 if (client == INVALID_SOCKET) {
@@ -961,7 +1053,7 @@ private:
     std::atomic<SOCKET> listener_{INVALID_SOCKET};
     std::atomic<bool> stopping_{false};
     unsigned short port_ = kPort;
-    std::thread thread_;
+    std::vector<std::thread> threads_;
 };
 
 /* ---------- process roles ---------- */
@@ -1109,13 +1201,23 @@ int removeFiles(bool quiet) {
     if (folder.empty() || !stopRunning())
         return say(quiet, L"The helper did not close. Restart the PC and try again.", MB_ICONERROR);
     // Windows only lets a program's level be changed while that program is open.
-    for (Mixer().restore(); records::any(); Mixer().restore()) {
+    for (;;) {
+        Mixer mixer;
+        mixer.restore();
+        const std::vector<std::wstring> notes = records::all();
+        if (notes.empty()) break;
+        const bool missing = mixer.onlyMissingDevices(notes);
+        if (quiet && missing) break;  // nobody is there to plug it in
+        const std::wstring steps =
+            missing ? L"Spotify's volume still has to be put back on a sound device that is not connected.\n\n"
+                      L"Connect it, play any song in Spotify on it, then choose Yes."
+                    : L"Spotify's volume still has to be put back.\n\nOpen Spotify, play any song, then choose Yes.";
         const int answer =
             quiet ? IDCANCEL
                   : MessageBoxW(nullptr,
-                                L"Spotify's volume still has to be put back.\n\nOpen Spotify, play any song, then "
-                                L"choose Yes.\n\nYes: try again\nNo: remove anyway (Spotify can stay very quiet in "
-                                L"the Windows volume mixer)\nCancel: keep Volume Boost",
+                                (steps + L"\n\nYes: try again\nNo: remove anyway (Spotify can stay very quiet "
+                                         L"there in the Windows volume mixer)\nCancel: keep Volume Boost")
+                                    .c_str(),
                                 kName, MB_YESNOCANCEL | MB_SETFOREGROUND | MB_ICONWARNING);
         if (answer == IDNO) break;
         if (answer != IDYES) {
@@ -1141,6 +1243,9 @@ int removeFiles(bool quiet) {
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+    // Staying in the folder it was started from would keep that folder from being deleted.
+    wchar_t system[MAX_PATH];
+    if (GetSystemDirectoryW(system, MAX_PATH)) SetCurrentDirectoryW(system);
     int count = 0;
     LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &count);
     if (!arguments) return 1;
