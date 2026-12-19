@@ -78,6 +78,8 @@ spicetify apply
 
 ## Issues
 
+**Spotify says "Something went wrong" when it starts?** Press **Reload page**.
+
 **All your extensions and the Marketplace are gone after starting Spotify?** Close Spotify and open it again. Spicetify 2.46.7 sometimes fails to start with Spotify 1.3, and that happens without these extensions too.
 
 [Open an issue](https://github.com/LostMorality/spicetify-extensions/issues) with your Spotify version, your Spicetify version and what you did. Spotify updates can break extensions, so the version matters.
