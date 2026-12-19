@@ -141,8 +141,10 @@
 				// Changed somewhere else. Muting keeps the boost, turning it down ends it.
 				pending = [];
 				const before = level();
+				const turnedOff = volume === 0 && base > 0 && now - mutePressed > 3000;
 				base = volume;
-				if (volume > 0 && volume < 0.995) gain = 1;
+				if (turnedOff || (volume > 0 && volume < 0.995)) gain = 1;
+				if (volume === 0 && mutePressed !== Infinity) mutePressed = -Infinity; // one press, one mute
 				if (Math.abs(level() - before) > 0.004) for (const bar of bars.values()) bar.flash();
 			}
 		}
@@ -151,9 +153,37 @@
 		render();
 	}
 
+	// Muted from 100% the boost waits for the unmute. A volume that was turned down to 0 has ended it.
+	// Spotify's "muted" event says the same for both and comes late, so the mute itself is noted.
+	let mutePressed = Infinity; // can't tell, so the boost stays
+	const muter = playback._muteHelper;
+
+	function watchMute() {
+		if (typeof muter?.mute !== "function") return;
+		mutePressed = -Infinity;
+		const original = muter.mute;
+		const own = Object.hasOwn(muter, "mute");
+		const mute = function (...args) {
+			mutePressed = performance.now();
+			// A change still waiting goes out first, or it would land on top of the mute.
+			if (volumeNext !== null) {
+				clearTimeout(volumeTimer);
+				flushVolume();
+			}
+			return original.apply(this, args);
+		};
+		muter.mute = mute;
+		cleanup.push(() => {
+			if (muter.mute !== mute) return;
+			if (own) muter.mute = original;
+			else delete muter.mute;
+		});
+	}
+
 	function onDevices() {
 		if (local === isHere()) return;
 		local = isHere();
+		volumeNext = null; // meant for the device before
 		if (!usable()) gain = 1;
 		pushGain();
 		render();
@@ -197,6 +227,7 @@
 
 	let pollTimer = 0;
 
+	const reset = () => void fetch(address(helper.port, "/gain?value=1"), { method: "POST", keepalive: true }).catch(() => {});
 	const address = (port, path) => `http://127.0.0.1:${port}/v1${path}`;
 
 	async function ask(path, options, port = helper.port) {
@@ -262,7 +293,8 @@
 			})
 			.finally(() => {
 				helper.busy = false;
-				if (destroyed) return;
+				// This one may have reached the helper after the reset.
+				if (destroyed) return reset();
 				if (helper.again) {
 					helper.again = false;
 					pushGain();
@@ -734,8 +766,7 @@
 	listen(window, "focus", () => poll());
 	// Without the extension nothing could turn the boost down again.
 	const endBoost = () => {
-		if (gain > 1 || helper.sent > 1 || helper.busy)
-			fetch(address(helper.port, "/gain?value=1"), { method: "POST", keepalive: true }).catch(() => {});
+		if (gain > 1 || helper.sent > 1 || helper.busy) reset();
 	};
 	cleanup.push(endBoost);
 	listen(window, "pagehide", () => {
@@ -769,6 +800,7 @@
 [data-volume-boost] ${ORIGINAL} { visibility: hidden; pointer-events: none; }
 .vb-bar.playback-progressbar { position: absolute; inset: 0; }
 .vb-bar .progress-bar { outline: none; }
+.vb-bar .progress-bar:focus-visible { border-radius: 2px; outline: 2px solid var(--spice-text); outline-offset: 4px; }
 .vb-tick {
 	position: absolute; top: 50%; width: 2px; height: 8px; margin-left: -1px; border-radius: 1px;
 	background: var(--spice-text); opacity: .75; transform: translateY(-50%); pointer-events: none;
@@ -855,6 +887,7 @@
 
 	events.addListener("volume", onVolume);
 	cleanup.push(() => events.removeListener("volume", onVolume));
+	watchMute();
 	const devices = connect?.getEvents?.();
 	devices?.addListener?.("update", onDevices);
 	cleanup.push(() => devices?.removeListener?.("update", onDevices));
