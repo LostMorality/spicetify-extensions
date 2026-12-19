@@ -1,0 +1,29 @@
+#include <windows.h>
+#include "version.h"
+1 ICON "app.ico"
+1 RT_MANIFEST "app.manifest"
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION VB_VERSION_NUMBERS
+PRODUCTVERSION VB_VERSION_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Pops"
+      VALUE "FileDescription", "Volume Boost for Spotify"
+      VALUE "FileVersion", VB_VERSION
+      VALUE "InternalName", "VolumeBoost"
+      VALUE "LegalCopyright", "MIT License"
+      VALUE "OriginalFilename", "VolumeBoost.exe"
+      VALUE "ProductName", "Volume Boost"
+      VALUE "ProductVersion", VB_VERSION
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

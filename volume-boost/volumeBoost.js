@@ -1,0 +1,785 @@
+// NAME: Volume Boost
+// AUTHOR: Pops
+// DESCRIPTION: Turns Spotify's volume bar up to 200% without crackling. Windows only, uses a small helper.
+
+(async function volumeBoost() {
+	"use strict";
+
+	while (
+		!(
+			globalThis.Spicetify?.Platform?.PlaybackAPI?.getEvents &&
+			Spicetify.Playbar?.Button &&
+			Spicetify.LocalStorage &&
+			Spicetify.showNotification &&
+			document.body
+		)
+	) {
+		await new Promise((resolve) => setTimeout(resolve, 100));
+	}
+
+	// Reloading the script replaces the running copy instead of adding a second one.
+	globalThis.__volumeBoost?.destroy();
+
+	const HELPER = "http://127.0.0.1:47913/v1";
+	const HELPER_VERSION = "1.0.0";
+	const HELPER_URL =
+		"https://github.com/LostMorality/spicetify-extensions/releases/latest/download/VolumeBoost.exe";
+	const STORE = "volume-boost:settings";
+	const LIMITS = [1.25, 1.5, 2];
+	const KEY_STEP = 1 / 16; // the step Spotify's own volume keys use
+	const ARROW_STEP = 0.05;
+	const SNAP = 0.02; // how close to 100% a drag has to be to land on it
+	const IS_WINDOWS = /Windows/i.test(navigator.userAgent);
+
+	const playback = Spicetify.Platform.PlaybackAPI;
+	const events = playback.getEvents();
+	const cleanup = [];
+	const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+	const percent = (value) => Math.round(value * 100);
+
+	function el(tag, className, props = {}, ...children) {
+		const node = document.createElement(tag);
+		if (className) node.className = className;
+		for (const [key, value] of Object.entries(props)) {
+			if (key === "on") for (const [type, handler] of Object.entries(value)) node.addEventListener(type, handler);
+			else if (key in node && key !== "role") node[key] = value;
+			else node.setAttribute(key, value);
+		}
+		node.append(...children);
+		return node;
+	}
+
+	function listen(target, type, handler, options) {
+		target.addEventListener(type, handler, options);
+		cleanup.push(() => target.removeEventListener(type, handler, options));
+	}
+
+	/* ---------- settings ---------- */
+
+	const settings = { enabled: true, replaceBar: true, max: 1.5, welcomed: false };
+	try {
+		const saved = JSON.parse(Spicetify.LocalStorage.get(STORE) ?? "{}");
+		for (const key of ["enabled", "replaceBar", "welcomed"]) if (typeof saved[key] === "boolean") settings[key] = saved[key];
+		if (LIMITS.includes(saved.max)) settings.max = saved.max;
+	} catch {
+		// Unreadable settings fall back to the defaults.
+	}
+
+	function saveSettings(change) {
+		Object.assign(settings, change);
+		Spicetify.LocalStorage.set(STORE, JSON.stringify(settings));
+		if (!usable()) gain = 1;
+		gain = Math.min(gain, limit());
+		pushGain();
+		render();
+	}
+
+	/* ---------- volume: up to 100% is Spotify's own, the rest is the helper's ---------- */
+
+	const helper = { present: false, checked: false, version: "", misses: 0, sent: 1, busy: false, again: false };
+	let base = 1;
+	let gain = 1;
+	let local = playback._isLocal !== false;
+	let adjustable = playback._isVolumeAdjustable !== false;
+	let destroyed = false;
+
+	const usable = () => settings.enabled && helper.present && local && adjustable;
+	const limit = () => (usable() ? settings.max : 1);
+	const level = () => (base > 0 && gain > 1 ? gain : base);
+
+	// Volume events arrive late, so each change of ours waits here until its event has come in.
+	let pending = [];
+	let confirmed = -1;
+	let volumeTimer = 0;
+	let volumeNext = null;
+
+	function flushVolume() {
+		volumeTimer = 0;
+		if (volumeNext === null) return;
+		const value = volumeNext;
+		volumeNext = null;
+		pending.push({ value, until: performance.now() + 1500 });
+		playback.setVolume(value);
+		volumeTimer = setTimeout(flushVolume, 40);
+	}
+
+	function sendVolume(value) {
+		volumeNext = value;
+		if (!volumeTimer) flushVolume();
+	}
+
+	function setLevel(value) {
+		if (!Number.isFinite(value)) return;
+		let next = Math.round(clamp(value, 0, limit()) * 1000) / 1000;
+		if (Math.abs(next - 1) < 0.005) next = 1; // what reads as 100% is exactly 100%
+		const nextBase = Math.min(1, next);
+		gain = Math.max(1, next);
+		if (nextBase !== base || volumeNext !== null) {
+			base = nextBase;
+			sendVolume(nextBase);
+		}
+		pushGain();
+		render();
+	}
+
+	function onVolume(event) {
+		const { volume, isLocal } = event.data ?? {};
+		adjustable = playback._isVolumeAdjustable !== false;
+		if (typeof isLocal === "boolean") local = isLocal;
+		if (typeof volume === "number" && volume >= 0) {
+			const now = performance.now();
+			const same = (value) => Math.abs(value - volume) < 0.004;
+			pending = pending.filter((change) => change.until > now);
+			const mine = pending.findIndex((change) => same(change.value));
+			if (mine >= 0) {
+				pending.splice(0, mine + 1);
+				confirmed = volume;
+			} else if (!pending.length || !same(confirmed)) {
+				// Changed somewhere else. Muting keeps the boost, turning it down ends it.
+				pending = [];
+				const before = level();
+				base = volume;
+				if (volume > 0 && volume < 0.995) gain = 1;
+				if (Math.abs(level() - before) > 0.004) for (const bar of bars.values()) bar.flash();
+			}
+		}
+		if (!usable()) gain = 1;
+		pushGain();
+		render();
+	}
+
+	// Ctrl+Up and Ctrl+Down carry on past 100%.
+	const ownRaise = Object.getOwnPropertyDescriptor(playback, "raiseVolume");
+	const ownLower = Object.getOwnPropertyDescriptor(playback, "lowerVolume");
+	const raise = playback.raiseVolume;
+	const lower = playback.lowerVolume;
+
+	function step(value) {
+		setLevel(value);
+		for (const bar of bars.values()) bar.flash();
+	}
+
+	async function raiseVolume(...args) {
+		if (usable() && base >= 0.995) return step(level() + KEY_STEP);
+		return raise.apply(playback, args);
+	}
+
+	async function lowerVolume(...args) {
+		if (base > 0 && gain > 1) return step(Math.max(1, level() - KEY_STEP));
+		return lower.apply(playback, args);
+	}
+
+	playback.raiseVolume = raiseVolume;
+	playback.lowerVolume = lowerVolume;
+	cleanup.push(() => {
+		for (const [name, patched, own] of [
+			["raiseVolume", raiseVolume, ownRaise],
+			["lowerVolume", lowerVolume, ownLower],
+		]) {
+			if (playback[name] !== patched) continue;
+			if (own) Object.defineProperty(playback, name, own);
+			else delete playback[name];
+		}
+	});
+
+	/* ---------- helper ---------- */
+
+	let pollTimer = 0;
+
+	async function ask(path, options) {
+		const response = await fetch(HELPER + path, { cache: "no-store", signal: AbortSignal.timeout(1500), ...options });
+		const status = await response.json();
+		if (!response.ok || status?.app !== "volume-boost") throw new Error("unexpected answer");
+		return status;
+	}
+
+	function accept(status) {
+		helper.present = true;
+		helper.checked = true;
+		helper.misses = 0;
+		helper.version = String(status.version ?? "");
+		helper.sent = Number(status.gain) || 1;
+	}
+
+	function missed() {
+		helper.checked = true;
+		helper.misses++;
+		// It restarts by itself within seconds after a crash, so a boost gets a short grace period.
+		if (gain > 1 && helper.misses < 6) return;
+		if (gain > 1) Spicetify.showNotification("The Volume Boost helper stopped, so the volume is back at 100%.", true);
+		helper.present = false;
+		helper.sent = 1;
+		gain = 1;
+	}
+
+	function pushGain() {
+		if (!helper.present) return;
+		if (helper.busy) {
+			helper.again = true;
+			return;
+		}
+		if (Math.abs(helper.sent - gain) < 0.0005) return;
+		helper.busy = true;
+		ask(`/gain?value=${gain.toFixed(3)}`, { method: "POST" })
+			.then(accept, () => {
+				missed();
+				helper.again = false;
+			})
+			.finally(() => {
+				helper.busy = false;
+				if (destroyed) return;
+				if (helper.again) {
+					helper.again = false;
+					pushGain();
+				}
+				schedule();
+				render();
+			});
+	}
+
+	async function poll() {
+		clearTimeout(pollTimer);
+		if (destroyed || !IS_WINDOWS) return;
+		if (!helper.busy) {
+			const wasPresent = helper.present;
+			try {
+				const status = await ask("/status");
+				if (destroyed) return;
+				accept(status);
+				// After a reload the helper can still be boosting: carry on from there.
+				if (!wasPresent && gain === 1 && base >= 0.995 && usable()) gain = clamp(helper.sent, 1, limit());
+				pushGain();
+			} catch {
+				if (destroyed) return;
+				missed();
+			}
+			render();
+		}
+		schedule();
+	}
+
+	// Only checks back while there is something to wait for.
+	function schedule() {
+		clearTimeout(pollTimer);
+		if (destroyed || !IS_WINDOWS) return;
+		if (helper.misses && helper.present) pollTimer = setTimeout(poll, 1000);
+		else if (panel || gain > 1) pollTimer = setTimeout(poll, 2000);
+		else if (!helper.present) pollTimer = setTimeout(poll, 30000);
+	}
+
+	const outdated = () => {
+		const have = helper.version.split(".").map(Number);
+		const need = HELPER_VERSION.split(".").map(Number);
+		for (let i = 0; i < need.length; i++) if ((have[i] || 0) !== need[i]) return (have[i] || 0) < need[i];
+		return false;
+	};
+
+	/* ---------- volume bar ---------- */
+
+	const BAR = '[data-testid="volume-bar"], .main-nowPlayingBar-volumeBar';
+	const ORIGINAL = ".playback-progressbar:not(.vb-bar)";
+	const bars = new Map();
+
+	// A copy of Spotify's own bar laid exactly over it, so themes style it like the original.
+	class BoostBar {
+		constructor(container, original) {
+			this.container = container;
+			this.original = original;
+			this.frame = original.parentElement;
+			this.node = original.cloneNode(true);
+			this.node.classList.add("vb-bar");
+			this.node.querySelector("label")?.remove();
+			for (const node of [this.node, ...this.node.querySelectorAll("*")]) {
+				for (const { name } of [...node.attributes]) if (name !== "class" && name !== "style") node.removeAttribute(name);
+			}
+			this.track = this.node.querySelector(".progress-bar");
+			this.track.tabIndex = 0;
+			this.track.setAttribute("role", "slider");
+			this.track.setAttribute("aria-label", "Volume");
+			this.track.setAttribute("aria-valuemin", "0");
+			this.track.style.setProperty("--hover-bar-transform", "0%");
+			this.tick = el("div", "vb-tick");
+			this.track.append(this.tick);
+			this.buildTip();
+
+			this.track.addEventListener("pointerdown", (event) => this.onDown(event));
+			this.track.addEventListener("pointermove", (event) => this.onMove(event));
+			for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+				this.track.addEventListener(type, () => this.onUp());
+			this.track.addEventListener("pointerenter", () => this.showTip());
+			this.track.addEventListener("pointerleave", () => this.dragging || this.hideTip(250));
+			this.wheelListener = (event) => this.onWheel(event);
+			container.addEventListener("wheel", this.wheelListener, { passive: false });
+			this.track.addEventListener("keydown", (event) => this.onKey(event));
+
+			container.dataset.volumeBoost = "";
+			this.frame.classList.add("vb-frame");
+			original.after(this.node);
+			this.render();
+		}
+
+		attached() {
+			return this.node.isConnected && this.original.isConnected && this.node.parentElement === this.original.parentElement;
+		}
+
+		buildTip() {
+			this.input = el("input", "", {
+				type: "text",
+				inputMode: "numeric",
+				maxLength: 3,
+				"aria-label": "Volume in percent",
+				on: {
+					keydown: (event) => {
+						event.stopPropagation();
+						if (event.key === "Enter") this.input.blur();
+						else if (event.key === "Escape") {
+							this.input.value = percent(level());
+							this.input.blur();
+						} else if (event.key.length === 1 && !/\d/.test(event.key) && !event.ctrlKey) event.preventDefault();
+					},
+					change: () => {
+						if (/^\d+$/.test(this.input.value)) setLevel(Number(this.input.value) / 100);
+						this.input.value = percent(level());
+					},
+					blur: () => {
+						this.renderTip();
+						if (!this.tip.matches(":hover")) this.hideTip(600);
+					},
+					input: () => this.fitInput(),
+				},
+			});
+			this.tip = el(
+				"div",
+				"vb-tip",
+				{ on: { pointerenter: () => this.showTip(), pointerleave: () => this.hideTip(250) } },
+				this.input,
+				"%"
+			);
+		}
+
+		fitInput() {
+			this.input.style.width = `${Math.max(1, this.input.value.length)}ch`;
+		}
+
+		showTip(hideAfter) {
+			this.muteOthers();
+			clearTimeout(this.tipTimer);
+			if (!this.tip.isConnected) document.body.append(this.tip);
+			this.renderTip();
+			if (hideAfter) this.hideTip(hideAfter);
+		}
+
+		hideTip(delay) {
+			clearTimeout(this.tipTimer);
+			this.tipTimer = setTimeout(() => {
+				if (document.activeElement !== this.input) this.tip.remove();
+			}, delay);
+		}
+
+		// Shows the level for a moment when it was changed by a key or another app.
+		flash() {
+			if (!this.dragging && !this.track.matches(":hover") && !this.tip.matches(":hover")) this.showTip(1000);
+		}
+
+		renderTip() {
+			if (!this.tip.isConnected) return;
+			if (document.activeElement !== this.input) this.input.value = percent(level());
+			this.fitInput();
+			const box = this.track.getBoundingClientRect();
+			const width = this.tip.offsetWidth;
+			this.tip.style.left = `${clamp(box.left + box.width / 2 - width / 2, 4, innerWidth - width - 4)}px`;
+			this.tip.style.top = `${box.top - this.tip.offsetHeight - 8}px`;
+		}
+
+		// Tooltips other extensions put on the covered bar would show a second, capped number.
+		muteOthers() {
+			for (const node of [this.original, ...this.original.querySelectorAll("*")]) node._tippy?.disable();
+		}
+
+		levelAt(event) {
+			const box = this.track.getBoundingClientRect();
+			const value = clamp((event.clientX - box.left) / box.width, 0, 1) * limit();
+			return limit() > 1 && Math.abs(value - 1) < limit() * SNAP ? 1 : value;
+		}
+
+		onDown(event) {
+			if (event.button !== 0 || !event.isPrimary) return;
+			event.preventDefault();
+			this.dragging = true;
+			this.track.setPointerCapture(event.pointerId);
+			setLevel(this.levelAt(event));
+			this.showTip();
+		}
+
+		onMove(event) {
+			const box = this.track.getBoundingClientRect();
+			const at = clamp((event.clientX - box.left) / box.width, 0, 1) * 100;
+			this.track.style.setProperty("--hover-bar-transform", `${at}%`);
+			if (this.dragging) setLevel(this.levelAt(event));
+		}
+
+		onUp() {
+			if (!this.dragging) return;
+			this.dragging = false;
+			if (!this.track.matches(":hover")) this.hideTip(250);
+		}
+
+		// Same distance per notch as Spotify, whose own handler would otherwise move the volume again.
+		onWheel(event) {
+			event.preventDefault();
+			event.stopPropagation();
+			const delta = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+			const from = level();
+			const to = from + clamp(event.wheelDelta || -delta, -120, 120) / 1200;
+			setLevel((from < 1 && to > 1) || (from > 1 && to < 1) ? 1 : to);
+			this.showTip(1200);
+		}
+
+		onKey(event) {
+			const moves = {
+				ArrowUp: level() + ARROW_STEP,
+				ArrowRight: level() + ARROW_STEP,
+				ArrowDown: level() - ARROW_STEP,
+				ArrowLeft: level() - ARROW_STEP,
+				Home: 0,
+				End: limit(),
+			};
+			if (!(event.key in moves) || event.ctrlKey || event.altKey || event.metaKey) return;
+			event.preventDefault();
+			event.stopPropagation();
+			setLevel(moves[event.key]);
+			this.showTip(1000);
+		}
+
+		render() {
+			const top = limit();
+			this.track.style.setProperty("--progress-bar-transform", `${(level() / top) * 100}%`);
+			this.track.setAttribute("aria-valuemax", percent(top));
+			this.track.setAttribute("aria-valuenow", percent(level()));
+			this.track.setAttribute("aria-valuetext", `${percent(level())}%`);
+			this.tick.style.left = `${100 / top}%`;
+			this.muteOthers();
+			this.renderTip();
+		}
+
+		destroy() {
+			clearTimeout(this.tipTimer);
+			this.dragging = false;
+			this.tip.remove();
+			this.node.remove();
+			this.frame.classList.remove("vb-frame");
+			this.container.removeEventListener("wheel", this.wheelListener);
+			delete this.container.dataset.volumeBoost;
+			for (const node of [this.original, ...this.original.querySelectorAll("*")]) node._tippy?.enable();
+		}
+	}
+
+	function syncBars() {
+		const wanted = settings.replaceBar && usable();
+		for (const [container, bar] of bars) {
+			if (wanted && container.isConnected && bar.attached()) continue;
+			bar.destroy();
+			bars.delete(container);
+		}
+		if (!wanted) return;
+		for (const container of document.querySelectorAll(BAR)) {
+			if (bars.has(container)) continue;
+			const original = container.querySelector(ORIGINAL);
+			if (original?.querySelector(".progress-bar")) bars.set(container, new BoostBar(container, original));
+		}
+	}
+
+	// Spotify rebuilds its player bar now and then, for example when going full screen.
+	let syncTimer = 0;
+	const observer = new MutationObserver(() => {
+		syncTimer ||= setTimeout(() => {
+			syncTimer = 0;
+			syncBars();
+		}, 100);
+	});
+	cleanup.push(() => {
+		observer.disconnect();
+		clearTimeout(syncTimer);
+	});
+
+	/* ---------- panel ---------- */
+
+	let panel = null;
+
+	const ICON = `<svg role="img" height="16" width="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8.2 1.6a.75.75 0 0 1 .4.67v11.46a.75.75 0 0 1-1.16.63L3.2 11.5H1.75A1.75 1.75 0 0 1 0 9.75v-3.5C0 5.28.78 4.5 1.75 4.5H3.2l4.24-2.86a.75.75 0 0 1 .76-.04zM7.1 3.66 3.85 5.87A.75.75 0 0 1 3.43 6H1.75a.25.25 0 0 0-.25.25v3.5c0 .14.11.25.25.25h1.68c.15 0 .3.05.42.13L7.1 12.34z"/><path d="M12.25 4.5a.75.75 0 0 1 .75.75v2h2a.75.75 0 0 1 0 1.5h-2v2a.75.75 0 0 1-1.5 0v-2h-2a.75.75 0 0 1 0-1.5h2v-2a.75.75 0 0 1 .75-.75z"/></svg>`;
+
+	function toggle(label, hint, key) {
+		const button = el("button", "vb-switch", {
+			type: "button",
+			role: "switch",
+			title: hint,
+			"aria-label": label,
+			on: { click: () => saveSettings({ [key]: !settings[key] }) },
+		});
+		return {
+			row: el("div", "vb-row", { title: hint }, el("span", "", {}, label), button),
+			render: () => button.setAttribute("aria-checked", settings[key]),
+		};
+	}
+
+	function openPanel() {
+		const status = el("span", "vb-status");
+		const enabled = toggle("Boost past 100%", "Turns the boost on or off.", "enabled");
+		const replace = toggle("Boosted volume bar", "Makes Spotify's volume bar go past 100%.", "replaceBar");
+		const choices = LIMITS.map((value) =>
+			el(
+				"button",
+				"vb-choice",
+				{ type: "button", role: "radio", on: { click: () => saveSettings({ max: value }) } },
+				`${percent(value)}%`
+			)
+		);
+		const maximum = el(
+			"div",
+			"vb-row",
+			{ title: "How far the volume can go." },
+			el("span", "", {}, "Maximum"),
+			el("div", "vb-choices", { role: "radiogroup", "aria-label": "Maximum volume" }, ...choices)
+		);
+		const slider = el("input", "", {
+			type: "range",
+			min: 0,
+			step: 1,
+			"aria-label": "Volume",
+			on: { input: () => setLevel(Number(slider.value) / 100) },
+		});
+		const sliderValue = el("output");
+		const sliderRow = el("div", "vb-row vb-slider", {}, slider, sliderValue);
+		const missingText = el("p");
+		const getButton = el("button", "vb-get", {
+			type: "button",
+			on: { click: () => window.open(HELPER_URL, "_blank", "noopener") },
+		});
+		const missing = el("div", "vb-missing", {}, missingText, getButton);
+		const hint = el("p", "vb-hint", {}, "Loud songs are held just under the limit, so they get fuller instead of crackling.");
+
+		const node = el(
+			"div",
+			"vb-panel",
+			{ role: "dialog", "aria-label": "Volume Boost" },
+			el("header", "", {}, el("h2", "", {}, "Volume Boost"), status),
+			missing,
+			sliderRow,
+			enabled.row,
+			replace.row,
+			maximum,
+			hint
+		);
+
+		panel = {
+			node,
+			render() {
+				const ready = helper.present && IS_WINDOWS;
+				const old = ready && outdated();
+				status.textContent = !IS_WINDOWS
+					? "Windows only"
+					: !helper.checked
+						? "Checking"
+						: !helper.present
+							? "Helper missing"
+							: !local
+								? "On another device"
+								: !settings.enabled
+									? "Off"
+									: `${percent(level())}%`;
+				status.classList.toggle("vb-on", ready && gain > 1 && base > 0);
+				enabled.render();
+				replace.render();
+				for (const [i, choice] of choices.entries()) choice.setAttribute("aria-checked", LIMITS[i] === settings.max);
+				missing.hidden = IS_WINDOWS && (!helper.checked || (ready && !old));
+				getButton.hidden = !IS_WINDOWS;
+				missingText.textContent = !IS_WINDOWS
+					? "Spotify can't go past 100% by itself, and the helper that does it only runs on Windows."
+					: old
+						? "There is a newer helper. Download it and open it once."
+						: "Spotify can't go past 100% by itself. Download the small helper and open it once. It starts with Windows after that.";
+				getButton.textContent = old ? "Update the helper" : "Get the helper";
+				sliderRow.hidden = !usable() || settings.replaceBar;
+				slider.max = percent(limit());
+				slider.value = percent(level());
+				slider.style.setProperty("--fill", `${(level() / limit()) * 100}%`);
+				sliderValue.textContent = `${percent(level())}%`;
+				for (const row of [enabled.row, replace.row, maximum, hint]) row.classList.toggle("vb-dim", !ready);
+				place();
+			},
+		};
+
+		function place() {
+			const box = button.element.getBoundingClientRect();
+			node.style.left = `${clamp(box.left + box.width / 2 - node.offsetWidth / 2, 8, innerWidth - node.offsetWidth - 8)}px`;
+			node.style.bottom = `${Math.max(8, innerHeight - box.top + 12)}px`;
+		}
+
+		document.body.append(node);
+		button.element.setAttribute("aria-expanded", "true");
+		panel.render();
+		poll();
+	}
+
+	function closePanel() {
+		if (!panel) return;
+		const hadFocus = panel.node.contains(document.activeElement);
+		panel.node.remove();
+		panel = null;
+		button.element.setAttribute("aria-expanded", "false");
+		if (hadFocus) button.element.focus();
+		schedule();
+	}
+
+	listen(
+		document,
+		"pointerdown",
+		(event) => {
+			if (panel && !panel.node.contains(event.target) && !button.element.contains(event.target)) closePanel();
+		},
+		true
+	);
+	listen(
+		document,
+		"keydown",
+		(event) => {
+			if (!panel) return;
+			if (event.key === "Escape") {
+				event.stopPropagation();
+				closePanel();
+			} else if (panel.node.contains(event.target)) {
+				// Keeps space and the arrows from also controlling playback.
+				event.stopPropagation();
+			}
+		},
+		true
+	);
+	listen(window, "resize", () => render());
+	listen(window, "focus", () => helper.present || poll());
+	// Without the extension nothing could turn the boost down again.
+	const endBoost = () => {
+		if (gain > 1) fetch(`${HELPER}/gain?value=1`, { method: "POST", keepalive: true }).catch(() => {});
+	};
+	cleanup.push(endBoost);
+	listen(window, "pagehide", () => {
+		endBoost();
+	});
+
+	/* ---------- start ---------- */
+
+	const button = new Spicetify.Playbar.Button("Volume Boost", ICON, () => (panel ? closePanel() : openPanel()), false, false);
+	button.element.setAttribute("aria-label", "Volume Boost");
+	button.element.setAttribute("aria-haspopup", "dialog");
+	button.element.setAttribute("aria-expanded", "false");
+	cleanup.push(() => {
+		button.tippy?.destroy();
+		button.deregister();
+	});
+
+	function render() {
+		if (destroyed) return;
+		syncBars();
+		for (const bar of bars.values()) bar.render();
+		const boosting = gain > 1 && base > 0;
+		if (button.active !== boosting) button.active = boosting;
+		panel?.render();
+	}
+
+	const style = el("style");
+	style.textContent = `
+.vb-frame { position: relative; }
+[data-volume-boost] > button { position: relative; z-index: 2; }
+[data-volume-boost] ${ORIGINAL} { visibility: hidden; pointer-events: none; }
+.vb-bar.playback-progressbar { position: absolute; inset: 0; }
+.vb-bar .progress-bar { outline: none; }
+.vb-tick {
+	position: absolute; top: 50%; width: 2px; height: 8px; margin-left: -1px; border-radius: 1px;
+	background: var(--spice-text); opacity: .75; transform: translateY(-50%); pointer-events: none;
+}
+.vb-tip {
+	position: fixed; z-index: 10001; display: flex; align-items: center; padding: 6px 9px; border-radius: 4px;
+	background: var(--spice-card); color: var(--spice-text); font-size: .8125rem; line-height: 1.2;
+	font-variant-numeric: tabular-nums; box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+}
+.vb-tip input {
+	min-width: 1ch; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: right; outline: none;
+}
+.vb-tip input:focus { border-radius: 2px; box-shadow: 0 1px 0 var(--spice-text); }
+.vb-panel {
+	position: fixed; z-index: 10000; box-sizing: border-box; width: min(304px, calc(100vw - 16px)); padding: 16px;
+	border-radius: 8px; background: var(--spice-card); color: var(--spice-text); font-size: .875rem; line-height: 1.4;
+	box-shadow: 0 16px 24px rgba(0, 0, 0, .35), 0 6px 8px rgba(0, 0, 0, .25); user-select: none;
+}
+.vb-panel [hidden] { display: none !important; }
+.vb-panel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.vb-panel h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+.vb-panel p { margin: 0; color: var(--spice-subtext); font-size: .8125rem; }
+.vb-status { color: var(--spice-subtext); font-size: .8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vb-status.vb-on { color: var(--spice-button-active); font-weight: 700; }
+.vb-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+.vb-dim { opacity: .45; }
+.vb-panel .vb-hint { margin-top: 6px; }
+.vb-panel button { border: 0; font: inherit; cursor: pointer; }
+.vb-panel :focus-visible { outline: 2px solid var(--spice-text); outline-offset: 2px; }
+.vb-switch {
+	position: relative; flex: none; width: 40px; height: 22px; padding: 0; border-radius: 11px;
+	background: rgba(var(--spice-rgb-text), .3); transition: background .15s;
+}
+.vb-switch::after {
+	content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+	background: #fff; transition: transform .15s;
+}
+.vb-switch[aria-checked="true"] { background: var(--spice-button-active); }
+.vb-switch[aria-checked="true"]::after { transform: translateX(18px); }
+.vb-choices { display: flex; gap: 2px; padding: 2px; border-radius: 6px; background: rgba(var(--spice-rgb-text), .1); }
+.vb-choice { padding: 4px 10px; border-radius: 4px; background: none; color: var(--spice-subtext); font-size: .8125rem !important; }
+.vb-choice:hover { color: var(--spice-text); }
+.vb-choice[aria-checked="true"] { background: var(--spice-text); color: var(--spice-card); font-weight: 700; }
+.vb-slider output { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
+.vb-slider input {
+	flex: 1; min-width: 0; height: 4px; margin: 0; border-radius: 2px; appearance: none; cursor: pointer;
+	background: linear-gradient(to right, var(--spice-text) var(--fill), rgba(var(--spice-rgb-text), .3) var(--fill));
+}
+.vb-slider input::-webkit-slider-thumb {
+	appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--spice-text);
+	box-shadow: 0 2px 4px rgba(0, 0, 0, .5);
+}
+.vb-missing { margin-bottom: 8px; padding: 12px; border-radius: 6px; background: rgba(var(--spice-rgb-text), .07); }
+.vb-get {
+	display: block; width: 100%; margin-top: 10px; padding: 8px 16px; border-radius: 20px;
+	background: var(--spice-text); color: var(--spice-card); font-weight: 700 !important;
+}
+.vb-get:hover { transform: scale(1.02); }
+@media (prefers-reduced-motion: reduce) { .vb-panel * { transition: none !important; } }
+`;
+	document.head.append(style);
+	cleanup.push(() => style.remove());
+
+	events.addListener("volume", onVolume);
+	cleanup.push(() => events.removeListener("volume", onVolume));
+
+	function destroy() {
+		if (destroyed) return;
+		closePanel();
+		destroyed = true;
+		clearTimeout(pollTimer);
+		clearTimeout(volumeTimer);
+		for (const bar of bars.values()) bar.destroy();
+		bars.clear();
+		for (const undo of cleanup.splice(0).reverse()) undo();
+		if (globalThis.__volumeBoost?.destroy === destroy) delete globalThis.__volumeBoost;
+	}
+
+	globalThis.__volumeBoost = { destroy, setLevel, level, settings, helper };
+
+	const volume = await playback.getVolume();
+	if (destroyed) return;
+	if (typeof volume === "number" && volume >= 0) base = volume;
+	observer.observe(document.body, { childList: true, subtree: true });
+	await poll();
+	render();
+	if (IS_WINDOWS && !helper.present && !settings.welcomed && !destroyed) {
+		saveSettings({ welcomed: true });
+		Spicetify.showNotification("Volume Boost needs its small helper. Click the new speaker button by the volume bar.");
+	}
+})();
