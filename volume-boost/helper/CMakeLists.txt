@@ -21,7 +21,9 @@ target_link_libraries(VolumeBoost PRIVATE ole32 uuid mmdevapi avrt iphlpapi ws2_
 if(MSVC)
   target_link_options(VolumeBoost PRIVATE /MANIFEST:NO) # app.rc brings it
 else()
-  target_link_options(VolumeBoost PRIVATE -municode -s)
+  # Some MinGW builds add a manifest of their own. An empty one in its place leaves only ours.
+  file(WRITE "${CMAKE_BINARY_DIR}/manifest/default-manifest.o" "/* empty */\n")
+  target_link_options(VolumeBoost PRIVATE -municode -s "-B${CMAKE_BINARY_DIR}/manifest")
 endif()
 
 enable_testing()

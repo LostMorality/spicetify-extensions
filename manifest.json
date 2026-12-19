@@ -1,0 +1,20 @@
+[
+  {
+    "name": "Swipe Feed",
+    "description": "The swipeable hashtag feed from the Spotify mobile app, on desktop.",
+    "preview": "screenshots/swipe-feed.png",
+    "main": "swipe-feed/swipeFeed.js",
+    "readme": "swipe-feed/README.md",
+    "authors": [{ "name": "Pops", "url": "https://github.com/LostMorality" }],
+    "tags": ["discover", "feed", "preview", "hashtags", "canvas"]
+  },
+  {
+    "name": "Volume Boost",
+    "description": "Takes Spotify's own volume bar past 100%, up to 200%, without crackling. Windows only.",
+    "preview": "screenshots/volume-boost.png",
+    "main": "volume-boost/volumeBoost.js",
+    "readme": "volume-boost/README.md",
+    "authors": [{ "name": "Pops", "url": "https://github.com/LostMorality" }],
+    "tags": ["volume", "booster", "loudness", "windows"]
+  }
+]
