@@ -26,7 +26,7 @@ The hashtag feed from your phone, on your computer. You hear a short preview of 
 - **Find it:** press the **Swipe Feed** button at the top of Spotify. Or right-click an artist, album or playlist and pick **Open Swipe Feed**.
 - **Next song:** scroll, or press <kbd>↓</kbd>.
 - **Next hashtag:** press <kbd>→</kbd>.
-- **Keep a song:** press the **+**, or <kbd>L</kbd>.
+- **Like a song:** press the **+**, or <kbd>L</kbd>. Press it again to unlike it.
 
 [All keys and buttons](swipe-feed/README.md)
 
@@ -73,7 +73,7 @@ spicetify apply
 |---|---|
 | **Update** | Nothing, if you used the Marketplace. Installed by hand? Download the file again and run `spicetify apply`. |
 | **Update the helper** | The Volume Boost menu tells you when there is a new one. Press **Update the helper** and open the file. |
-| **Remove** | Remove the extension in the Marketplace. |
+| **Remove** | Remove the extension in the Marketplace. Installed by hand? Run `spicetify config extensions swipeFeed.js-` (with the minus at the end), then `spicetify apply`. |
 | **Remove the helper** | Windows Settings → Apps → **Volume Boost for Spotify (helper)** → Uninstall. |
 
 ## Issues
