@@ -55,14 +55,25 @@ Short on time? Press a **preset** and everything is set up for you. **Back to mi
 | --- | --- |
 | Static | Your picture, with nothing moving |
 | Animated | Your pictures drift slowly behind twinkling stars and change by themselves |
-| Dynamic | The cover and colors of whatever plays |
-| Visualizer | Bars in the colors of the album that dance to the music |
 | Slideshow | A new picture with every song |
-| Aura | The soft colors of the album with a gentle wave |
 | Rainy | Rain over a darker, calmer picture |
-| Halo | The cover with a ring that moves with the music |
 
-<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-presets.png" alt="Spotify with each of the eight presets" width="760"></p>
+**Album presets** take the cover or its colors from whatever plays, so they change with your music:
+
+| Album preset | What you get |
+| --- | --- |
+| Cover Art | The cover across the whole window |
+| Dynamic | A soft version of the cover with a glow |
+| Album Colors | Only the colors of the cover, nice and calm |
+| Aura | The colors of the album with a gentle wave |
+| Tinted | Your own picture, with Spotify in the colors of the album |
+| Visualizer | Bars in the colors of the album that dance to the music |
+| Halo | The cover with a ring that moves with the music |
+| Concert | The cover with bars on all four sides and a glow on the beat |
+| Embers | Sparks in the colors of the album on a dark background |
+| Old Film | The cover in black and white, with film grain and dark edges |
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-presets.png" alt="Spotify with each of the presets" width="760"></p>
 
 Then change what you like.
 
@@ -96,7 +107,7 @@ Know CSS? Write your own under **Your own CSS**. If it breaks something, <kbd>Ct
 
 <p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-visualizer.png" alt="Rainbow bars moving behind Spotify" width="760"></p>
 
-Pick **Bars**, **Blocks**, **Wave**, **Ring** or **Sparks**, then set the place, size, color and strength.
+Pick **Bars**, **Blocks**, **Wave**, **Ring**, **Frame** or **Sparks**, then set the place, size, color and strength.
 
 <p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-music.png" alt="The visualizer settings" width="760"></p>
 
@@ -108,9 +119,9 @@ Pick **Bars**, **Blocks**, **Wave**, **Ring** or **Sparks**, then set the place,
 | Pulse, Edge glow | The picture jumps and the edges light up with the beat |
 | Falling or flying | Snow, rain, stars, petals, confetti, fireworks, bats or spores over the picture |
 
-**Full view** hides everything but the song. Press <kbd>Esc</kbd> to go back.
+**Full view** hides everything but the song. **Ring** and **Frame** go right around the cover there. Press <kbd>Esc</kbd> to go back.
 
-<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-full.png" alt="Full view with three songs: a ring, bars and a wave, each in the colors of the album" width="760"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-full.png" alt="Full view with three songs: bars around the cover, a ring and a wave, each in the colors of the album" width="760"></p>
 
 Themes can't hear the sound. The shapes follow the beats and notes Spotify knows for each song, so podcasts and local files get calm waves.
 

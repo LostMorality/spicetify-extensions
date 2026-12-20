@@ -79,7 +79,7 @@ A theme you make yourself. Add a picture, GIF or WebM video, and the rest of Spo
 
 - **Find it:** press the **Wallpaper Studio** button at the top of Spotify.
 - **Add a picture:** press **Add pictures**, or drop one on the open menu. It's fitted to your window for you.
-- **Make it yours:** eight presets set everything up in one click, then there are sliders for blur, frosted glass, corners and more.
+- **Make it yours:** fourteen presets set everything up in one click, ten of them made from the album cover and its colors, then there are sliders for blur, frosted glass, corners and more.
 - **Colors of the album:** Spotify changes color with every song.
 - **Visualizers:** bars, blocks, a wave, a ring or sparks that move with the beat.
 - **Easter eggs and holidays:** a lightsaber as your song bar, snow at Christmas, fireworks at New Year.

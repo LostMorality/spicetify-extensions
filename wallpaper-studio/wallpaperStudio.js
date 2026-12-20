@@ -895,7 +895,7 @@ void main() {
 	const CHOICES = {
 		sharpen: ["auto", "best", "fast", "off"], effects: ["auto", "full", "light"], source: ["pictures", "cover", "colors"], rotate: ["off", "song", "time"],
 		colors: ["picture", "album", "own"], change: ["fade", "zoom", "slide", "none"],
-		viz: ["off", "bars", "blocks", "wave", "ring", "sparks"], vizPlace: ["bottom", "middle", "top"], vizColor: ["theme", "album", "rainbow", "own"],
+		viz: ["off", "bars", "blocks", "wave", "ring", "frame", "sparks"], vizPlace: ["bottom", "middle", "top"], vizColor: ["theme", "album", "rainbow", "own"],
 		weather: ["off", "snow", "rain", "stars", "petals", "confetti", "fireworks", "bats", "spores"],
 		bar: ["off", "saber", "candy", "pumpkin", "sparkler", "cat", "torch"], saber: ["blue", "green", "red", "purple", "yellow", "white"],
 		lights: ["off", "colorful", "warm", "spooky"], holiday: ["off", "christmas", "halloween", "newyear", "may4", "upside"],
@@ -924,15 +924,22 @@ void main() {
 		"viz", "vizPlace", "vizFront", "vizColor", "vizPower", "vizSize", "vizSolid", "vizBars", "vizSoft", "vizMirror", "pulse", "glow", "weather", "weatherAmount",
 	];
 	const scene = (hint, change) => ({ hint, values: { ...Object.fromEntries(READY_KEYS.map((key) => [key, DEFAULTS[key]])), ...change } });
+	const albumScene = (hint, change) => ({ ...scene(hint, { colors: "album", frost: 0, ...change }), album: true });
 	const READY_MADE = {
 		Static: scene("Your picture, nothing extra", { dim: 0.2, solid: 0.5 }),
 		Animated: scene("Drifting, with stars", { drift: true, rotate: "time", fade: 2.5, frost: 8, solid: 0.35, weather: "stars" }),
-		Dynamic: scene("Follows every album", { source: "cover", colors: "album", fade: 1.5, frost: 0, solid: 0.35, glow: 0.3 }),
-		Visualizer: scene("Bars that move along", { dim: 0.4, frost: 0, solid: 0.25, viz: "bars", vizColor: "album", vizMirror: true, vizSize: 0.6, pulse: 0.25 }),
 		Slideshow: scene("New picture each song", { rotate: "song", change: "zoom", fade: 1.2, frost: 12, solid: 0.4 }),
-		Aura: scene("Soft album lights", { source: "colors", colors: "album", fade: 2, dim: 0.15, frost: 0, solid: 0.25, viz: "wave", vizSolid: 0.5, vizSoft: 0.8 }),
 		Rainy: scene("Dark, calm, rain", { dim: 0.45, blur: 3, color: 0.75, vignette: 0.5, frost: 0, solid: 0.45, weather: "rain", weatherAmount: 0.6 }),
-		Halo: scene("A ring on the cover", { source: "cover", colors: "album", frost: 0, solid: 0.2, viz: "ring", vizColor: "album", vizPlace: "middle", vizSize: 0.6, pulse: 0.15 }),
+		"Cover Art": albumScene("The cover, big and clear", { source: "cover", coverBlur: 0, change: "zoom", fade: 1.2, dim: 0.3, solid: 0.3 }),
+		Dynamic: albumScene("Soft cover with a glow", { source: "cover", fade: 1.5, solid: 0.35, glow: 0.3 }),
+		"Album Colors": albumScene("Only its colors, calm", { source: "colors", fade: 2, dim: 0, color: 1.4, solid: 0.2, tinge: 1.5 }),
+		Aura: albumScene("Its colors and a wave", { source: "colors", fade: 2, dim: 0.15, solid: 0.25, viz: "wave", vizSolid: 0.5, vizSoft: 0.8 }),
+		Tinted: albumScene("Your picture, its colors", { dim: 0.2, solid: 0.45, tinge: 3 }),
+		Visualizer: albumScene("Bars in its colors", { colors: "picture", dim: 0.4, solid: 0.25, viz: "bars", vizColor: "album", vizMirror: true, vizSize: 0.6, pulse: 0.25 }),
+		Halo: albumScene("A ring on the cover", { source: "cover", solid: 0.2, viz: "ring", vizColor: "album", vizPlace: "middle", vizSize: 0.6, pulse: 0.15 }),
+		Concert: albumScene("Beats on all four sides", { source: "cover", coverBlur: 10, dim: 0.5, color: 1.6, solid: 0.15, viz: "frame", vizColor: "album", vizSize: 0.5, vizSolid: 1, vizPower: 1.3, pulse: 0.35, glow: 0.7 }),
+		Embers: albumScene("Sparks in its colors", { source: "colors", fade: 2, dim: 0.5, color: 1.3, solid: 0.15, viz: "sparks", vizColor: "album", vizSize: 1, vizSolid: 1, vizPower: 2, vizBars: 160, glow: 0.5, vignette: 0.4 }),
+		"Old Film": albumScene("Black and white, grainy", { source: "cover", coverBlur: 2, dim: 0.35, color: 0.1, solid: 0.3, vignette: 0.8, grain: 0.6, drift: true, fade: 2 }),
 	};
 
 	// A holiday goes over everything else while it lasts, and changes no settings. Days are month * 100 + day.
@@ -2333,6 +2340,7 @@ void main() {
 		const front = live.vizFront && live.viz !== "off" && !fullView;
 		canvas.classList.toggle("ws-front", front);
 		fullView?.node.classList.toggle("ws-ringed", live.viz === "ring");
+		fullView?.node.classList.toggle("ws-framed", live.viz === "frame");
 		const home = front ? document.body : stage;
 		if (!wantsCanvas()) canvas.remove();
 		else if (canvas.parentNode !== home) home.append(canvas);
@@ -2530,9 +2538,10 @@ void main() {
 			}
 		},
 		ring({ width, height, size, count, time, bottom, top, unit }) {
-			const x = width / 2;
-			const y = fullView ? fullView.middle() * unit : bottom ? height * 0.66 : top ? height * 0.34 : height / 2;
-			const inner = fullView ? fullView.radius() * unit * (1 + beatNow * 0.03) : size * 0.45 * (1 + beatNow * 0.06);
+			const cover = fullView?.cover();
+			const x = cover ? cover.x * unit : width / 2;
+			const y = cover ? cover.y * unit : bottom ? height * 0.66 : top ? height * 0.34 : height / 2;
+			const inner = cover ? cover.size * 0.75 * unit * (1 + beatNow * 0.03) : size * 0.45 * (1 + beatNow * 0.06);
 			// In full view the names are right below it.
 			const reach = fullView ? Math.min(size * 0.5, height * 0.11) : size * 0.5;
 			ink.lineWidth = Math.max(1, ((Math.PI * inner) / count) * 0.62);
@@ -2549,6 +2558,39 @@ void main() {
 				ink.lineTo(x + dx * (inner + tall), y + dy * (inner + tall));
 				ink.stroke();
 			}
+		},
+		// Bars on all four sides: out of the cover in full view, else in from the edges of the window.
+		frame({ width, height, size, count, unit }) {
+			const cover = fullView?.cover();
+			const half = cover && (cover.size / 2 + 8 + beatNow * 5) * unit;
+			const box = cover
+				? { left: cover.x * unit - half, top: cover.y * unit - half, wide: half * 2, tall: half * 2 }
+				: { left: 0, top: 0, wide: width, tall: live.vizFront ? playerTop() * unit : height };
+			const reach = cover ? Math.min(size * 0.5, height * 0.11) : size * 0.4;
+			const away = cover ? -1 : 1;
+			const across = cover ? Math.max(6, Math.round(count / 2.5)) : count;
+			const step = box.wide / across;
+			const thick = Math.max(1, step * 0.6);
+			const side = (bars, long, place) => {
+				const gap = long / bars;
+				for (let n = 0; n < bars; n++) {
+					// Low tones in the middle of every side, so the corners stay calm.
+					const part = Math.abs(n * 2 - bars + 1) / Math.max(1, bars - 1);
+					const bar = Math.round(part * (count - 1));
+					const tall = heights[bar] * reach + 3 * unit;
+					const round = Math.min(thick, tall) / 2;
+					ink.fillStyle = toneAt(part);
+					ink.beginPath();
+					place((n + 0.5) * gap - thick / 2, tall, round);
+					ink.fill();
+				}
+			};
+			const down = Math.max(4, Math.round(box.tall / step));
+			const [right, bottom] = [box.left + box.wide, box.top + box.tall];
+			side(across, box.wide, (at, tall, round) => ink.roundRect(box.left + at, away > 0 ? box.top : box.top - tall, thick, tall, round));
+			side(across, box.wide, (at, tall, round) => ink.roundRect(box.left + at, away > 0 ? bottom - tall : bottom, thick, tall, round));
+			side(down, box.tall, (at, tall, round) => ink.roundRect(away > 0 ? box.left : box.left - tall, box.top + at, tall, thick, round));
+			side(down, box.tall, (at, tall, round) => ink.roundRect(away > 0 ? right - tall : right, box.top + at, tall, thick, round));
 		},
 		sparks({ width, size, base, bottom, top, level, hit, passed, unit }) {
 			const most = isLite() ? 150 : 400;
@@ -2763,21 +2805,16 @@ void main() {
 			done.style.width = `${long ? clamp((at / long) * 100, 0, 100) : 0}%`;
 		};
 		const timer = setInterval(move, 500);
-		// The ring goes around the cover. Measured once in a while, not for every frame.
-		let place = { middle: innerHeight / 2, radius: 180 };
-		const measure = () => {
-			const box = holder.getBoundingClientRect();
-			place = { middle: box.top + box.height / 2, radius: box.width * 0.75 };
-		};
-		const sizes = new ResizeObserver(measure);
 		fullView = {
 			node,
 			render,
-			middle: () => place.middle,
-			radius: () => place.radius,
+			// Asked for every frame, because the cover slides to its place.
+			cover() {
+				const box = holder.getBoundingClientRect();
+				return { x: box.left + box.width / 2, y: box.top + box.height / 2, size: box.width };
+			},
 			close() {
 				clearInterval(timer);
-				sizes.disconnect();
 				node.remove();
 				root.classList.remove("ws-full");
 			},
@@ -2786,9 +2823,6 @@ void main() {
 		move();
 		document.body.append(node);
 		root.classList.add("ws-full");
-		sizes.observe(node);
-		sizes.observe(holder);
-		measure();
 		node.focus({ focusVisible: false });
 		keepDrawing();
 	}
@@ -3552,6 +3586,7 @@ void main() {
 			update(() => node.setAttribute("aria-pressed", sceneNow() === name));
 			return node;
 		});
+		const scenesOf = (album) => el("div", "ws-presets", {}, ...scenes.filter((_, at) => !!Object.values(READY_MADE)[at].album === album));
 		const undoScene = push("Back to mine", "How it was before you picked a preset.", () => {
 			const back = beforeScene;
 			beforeScene = null;
@@ -3601,7 +3636,8 @@ void main() {
 			for (const node of solids) node.hidden = !settings.apart;
 		});
 		const lookPage = [
-			group("Presets", el("div", "ws-presets", {}, ...scenes), undoRow),
+			group("Presets", scenesOf(false)),
+			group("Album presets", scenesOf(true), undoRow),
 			group("Quick looks", el("div", "ws-presets", {}, ...presets)),
 			group("Your own looks", ownLooks, saveRow),
 			group("Wallpaper",
@@ -3667,20 +3703,22 @@ void main() {
 
 		/* Music */
 
-		const styles = el("div", "ws-presets ws-three", { role: "radiogroup", "aria-label": "Visualizer" }, ...Object.entries({ off: "Off", bars: "Bars", blocks: "Blocks", wave: "Wave", ring: "Ring", sparks: "Sparks" }).map(([value, name]) => {
-			const node = el("button", "ws-button", { type: "button", role: "radio", on: { click: () => saveSettings({ viz: value }) } }, name);
+		const styles = el("div", "ws-presets ws-three", { role: "radiogroup", "aria-label": "Visualizer" }, ...Object.entries({ off: "Off", bars: "Bars", blocks: "Blocks", wave: "Wave", ring: "Ring", frame: "Frame", sparks: "Sparks" }).map(([value, name]) => {
+			const node = el("button", `ws-button${value === "off" ? " ws-wide" : ""}`, { type: "button", role: "radio", on: { click: () => saveSettings({ viz: value }) } }, name);
 			update(() => node.setAttribute("aria-checked", settings.viz === value));
 			return node;
 		}));
 		radios(styles);
 		const vizRow = ownColor("Its color", "The color of the visualizer.", "vizOwn");
 		const barsRow = setting("Bars", "How many there are.", "vizBars", 1, String);
+		const placeRow = choice("Place", "Where it starts.", "vizPlace", { bottom: "Bottom", middle: "Middle", top: "Top" });
+		const mirrorRow = toggle("Mirror", "Low tones in the middle, both sides the same.", "vizMirror");
 		const vizBox = el("div", "", {},
-			choice("Place", "Where it starts.", "vizPlace", { bottom: "Bottom", middle: "Middle", top: "Top" }),
+			placeRow,
 			choice("Color", "Where its colors come from.", "vizColor", { theme: "Theme", album: "Album", rainbow: "Rainbow", own: "Own" }),
 			vizRow,
 			toggle("In front of Spotify", "On top of the panels. Clicks still go through.", "vizFront"),
-			toggle("Mirror", "Low tones in the middle, both sides the same.", "vizMirror"),
+			mirrorRow,
 			setting("Strength", "How much it moves.", "vizPower", 0.05, percent),
 			setting("Size", "How tall it gets.", "vizSize", 0.01, percent),
 			setting("Opacity", "How see-through it is.", "vizSolid", 0.01, percent),
@@ -3694,6 +3732,8 @@ void main() {
 			vizBox.hidden = settings.viz === "off";
 			blurred.hidden = settings.viz === "off" || settings.vizFront || settings.frost <= 4 || isLite() || !!active.look;
 			vizRow.hidden = settings.vizColor !== "own";
+			placeRow.hidden = settings.viz === "frame"; // always on all sides
+			mirrorRow.hidden = ["ring", "frame", "sparks"].includes(settings.viz);
 			barsRow.hidden = settings.viz === "sparks";
 			timing.hidden = settings.viz === "off" && !settings.pulse && !settings.glow;
 			amount.hidden = settings.weather === "off";
