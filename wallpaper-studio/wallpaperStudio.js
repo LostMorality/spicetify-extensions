@@ -880,6 +880,7 @@ void main() {
 		colors: "picture", accent: "#1ed760", tinge: 1, light: false, readable: true, headers: false, font: "",
 		viz: "off", vizPlace: "bottom", vizFront: false, vizColor: "theme", vizOwn: "#ff4fa3", vizPower: 1, vizSize: 0.4, vizSolid: 0.85,
 		vizBars: 64, vizSoft: 0.5, vizMirror: false, vizDelay: 0, pulse: 0, glow: 0, weather: "off", weatherAmount: 0.5,
+		bar: "off", saber: "blue", loud: false, lights: "off", holiday: "off", byDate: false,
 		rotate: "off", minutes: 10, shuffle: false,
 		css: "", cssOn: false,
 		sets: [], looks: [], rules: [], welcomed: false,
@@ -895,7 +896,9 @@ void main() {
 		sharpen: ["auto", "best", "fast", "off"], effects: ["auto", "full", "light"], source: ["pictures", "cover", "colors"], rotate: ["off", "song", "time"],
 		colors: ["picture", "album", "own"], change: ["fade", "zoom", "slide", "none"],
 		viz: ["off", "bars", "blocks", "wave", "ring", "sparks"], vizPlace: ["bottom", "middle", "top"], vizColor: ["theme", "album", "rainbow", "own"],
-		weather: ["off", "snow", "rain", "stars", "petals"],
+		weather: ["off", "snow", "rain", "stars", "petals", "confetti", "fireworks", "bats", "spores"],
+		bar: ["off", "saber", "candy", "pumpkin", "sparkler", "cat", "torch"], saber: ["blue", "green", "red", "purple", "yellow", "white"],
+		lights: ["off", "colorful", "warm", "spooky"], holiday: ["off", "christmas", "halloween", "newyear", "may4", "upside"],
 	};
 	const HEX = ["accent", "vizOwn"];
 	// What a look is made of. Everything else is about your pictures or this computer.
@@ -904,6 +907,7 @@ void main() {
 		"solid", "apart", "solidLeft", "solidMain", "solidRight", "solidPlayer", "frost", "round", "gap",
 		"colors", "accent", "tinge", "light", "readable", "headers", "font",
 		"viz", "vizPlace", "vizFront", "vizColor", "vizOwn", "vizPower", "vizSize", "vizSolid", "vizBars", "vizSoft", "vizMirror", "pulse", "glow", "weather", "weatherAmount",
+		"bar", "saber", "loud", "lights",
 	];
 	const CALM = { viz: "off", pulse: 0, glow: 0, weather: "off", drift: false, vignette: 0, grain: 0 };
 	const PRESETS = {
@@ -914,6 +918,41 @@ void main() {
 		Party: { ...CALM, dim: 0.35, blur: 0, solid: 0.3, frost: 0, viz: "bars", vizColor: "rainbow", pulse: 0.5, glow: 0.4 },
 		Cinema: { ...CALM, dim: 0.2, blur: 0, solid: 0.35, frost: 8, vignette: 0.7, grain: 0.35, drift: true },
 	};
+	// A scene also decides what is shown, so it can't be part of a rule. It starts from the same place every time.
+	const READY_KEYS = [
+		"source", "rotate", "dim", "blur", "coverBlur", "color", "vignette", "grain", "drift", "change", "fade", "withMusic", "solid", "apart", "frost", "colors", "tinge",
+		"viz", "vizPlace", "vizFront", "vizColor", "vizPower", "vizSize", "vizSolid", "vizBars", "vizSoft", "vizMirror", "pulse", "glow", "weather", "weatherAmount",
+	];
+	const scene = (hint, change) => ({ hint, values: { ...Object.fromEntries(READY_KEYS.map((key) => [key, DEFAULTS[key]])), ...change } });
+	const READY_MADE = {
+		Static: scene("Your picture, nothing extra", { dim: 0.2, solid: 0.5 }),
+		Animated: scene("Drifting, with stars", { drift: true, rotate: "time", fade: 2.5, frost: 8, solid: 0.35, weather: "stars" }),
+		Dynamic: scene("Follows every album", { source: "cover", colors: "album", fade: 1.5, frost: 0, solid: 0.35, glow: 0.3 }),
+		Visualizer: scene("Bars that move along", { dim: 0.4, frost: 0, solid: 0.25, viz: "bars", vizColor: "album", vizMirror: true, vizSize: 0.6, pulse: 0.25 }),
+		Slideshow: scene("New picture each song", { rotate: "song", change: "zoom", fade: 1.2, frost: 12, solid: 0.4 }),
+		Aura: scene("Soft album lights", { source: "colors", colors: "album", fade: 2, dim: 0.15, frost: 0, solid: 0.25, viz: "wave", vizSolid: 0.5, vizSoft: 0.8 }),
+		Rainy: scene("Dark, calm, rain", { dim: 0.45, blur: 3, color: 0.75, vignette: 0.5, frost: 0, solid: 0.45, weather: "rain", weatherAmount: 0.6 }),
+		Halo: scene("A ring on the cover", { source: "cover", colors: "album", frost: 0, solid: 0.2, viz: "ring", vizColor: "album", vizPlace: "middle", vizSize: 0.6, pulse: 0.15 }),
+	};
+
+	// A holiday goes over everything else while it lasts, and changes no settings. Days are month * 100 + day.
+	const HOLIDAYS = {
+		christmas: { name: "Christmas", days: [1201, 1226], values: { bar: "candy", lights: "colorful", weather: "snow", weatherAmount: 0.6 } },
+		halloween: { name: "Halloween", days: [1020, 1031], values: { bar: "pumpkin", lights: "spooky", weather: "bats", weatherAmount: 0.5 } },
+		newyear: { name: "New Year", days: [1231, 101], values: { bar: "sparkler", lights: "warm", weather: "fireworks", weatherAmount: 0.5 } },
+		may4: { name: "May the 4th", days: [504, 504], values: { bar: "saber", weather: "stars", weatherAmount: 0.8 } },
+		upside: { name: "Upside Down", values: { bar: "torch", weather: "spores", weatherAmount: 0.7, color: 0.45, dim: 0.5, vignette: 0.9 } },
+	};
+	const holidayOn = (date = new Date()) => {
+		const day = (date.getMonth() + 1) * 100 + date.getDate();
+		return Object.keys(HOLIDAYS).find((key) => {
+			if (!HOLIDAYS[key].days) return false;
+			const [from, to] = HOLIDAYS[key].days;
+			return from <= to ? day >= from && day <= to : day >= from || day <= to;
+		}) ?? "";
+	};
+	// One you picked yourself goes before the one of today.
+	const holidayNow = () => (settings.holiday !== "off" ? settings.holiday : settings.byDate ? holidayOn() : "");
 
 	const words = (value, most = 80) => (typeof value === "string" ? value.trim().slice(0, most) : "");
 	const listOf = (value, read) => (Array.isArray(value) ? value.slice(0, 500).map(read).filter(Boolean) : undefined);
@@ -1016,11 +1055,33 @@ void main() {
 			transaction.oncomplete = resolve;
 			transaction.onabort = transaction.onerror = () => reject(transaction.error);
 		});
-		const result = await Promise.all([finished(action(transaction.objectStore(store))), done]);
+		let request = null;
+		try {
+			request = action(transaction.objectStore(store));
+		} catch (error) {
+			// Nothing of it is kept, also not what went in before the mistake.
+			done.catch(() => {});
+			transaction.abort();
+			throw error;
+		}
+		const result = await Promise.all([finished(request), done]);
 		return result[0];
 	}
 
 	const pictures = new Map();
+
+	const noSpace = (error) => (error?.name === "QuotaExceededError" ? new Problem("There is no space left for this picture") : error);
+
+	// All of them or none, so trying again after a failure never makes doubles.
+	async function keepPictures(list) {
+		if (!list.length) return;
+		try {
+			await stored("pictures", "readwrite", (store) => list.map((picture) => store.put(picture)).at(-1));
+		} catch (error) {
+			throw noSpace(error);
+		}
+		for (const picture of list) pictures.set(picture.id, picture);
+	}
 
 	async function keepPicture(picture) {
 		// In the list first, so whatever else is saved while this is being written builds on the new one.
@@ -1033,14 +1094,23 @@ void main() {
 				if (before) pictures.set(picture.id, before);
 				else pictures.delete(picture.id);
 			}
-			if (error?.name === "QuotaExceededError") throw new Problem("There is no space left for this picture");
-			throw error;
+			throw noSpace(error);
 		}
 	}
 
 	async function dropPicture(id) {
-		await stored("pictures", "readwrite", (store) => store.delete(id));
+		const picture = pictures.get(id);
+		if (!picture) return;
+		// Out of the list first, so nothing that still works on it can write it back.
 		pictures.delete(id);
+		try {
+			await stored("pictures", "readwrite", (store) => store.delete(id));
+		} catch (error) {
+			const all = [...pictures.values(), picture].sort((a, b) => a.added - b.added);
+			pictures.clear();
+			for (const one of all) pictures.set(one.id, one);
+			throw error;
+		}
 		const next = settings.current === id ? ([...pictures.keys()][0] ?? "") : settings.current;
 		saveSettings({
 			current: next,
@@ -1061,7 +1131,14 @@ void main() {
 		return chosen.length ? chosen : [...pictures.keys()];
 	};
 
-	async function getModel(kind) {
+	// Skipping doesn't stop a download, so the next picture waits for the same one.
+	const downloads = new Map();
+	function getModel(kind) {
+		if (!downloads.has(kind)) downloads.set(kind, findModel(kind).finally(() => downloads.delete(kind)));
+		return downloads.get(kind);
+	}
+
+	async function findModel(kind) {
 		const { name, sha256 } = MODELS[kind];
 		const matches = async (data) => {
 			const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
@@ -1156,14 +1233,20 @@ void main() {
 	const MOST_TIME = { still: 30000, moving: 120000 };
 	const upscalers = new Map();
 	let skipping = false;
+	let onSkip = () => {};
+	function skipSharper() {
+		skipping = true;
+		onSkip();
+	}
 
 	async function getUpscaler(kind) {
 		if (!upscalers.has(kind)) upscalers.set(kind, getModel(kind).then(makeUpscaler));
+		const asked = upscalers.get(kind);
 		try {
-			return await upscalers.get(kind);
+			return await asked;
 		} catch (error) {
-			// The rest of the batch does without, instead of waiting for it again each time.
-			upscalers.set(kind, Promise.resolve(null));
+			// The rest of the batch does without, instead of waiting for it again each time. A later batch tries again.
+			if (upscalers.get(kind) === asked) upscalers.set(kind, Promise.resolve(null));
 			attempt(`sharper pictures (${kind})`, () => {
 				throw error;
 			});
@@ -1187,7 +1270,9 @@ void main() {
 		for (const kind of SHARPENERS[choice]) {
 			if (skipping || destroyed) break;
 			report(upscalers.has(kind) ? "Making it sharper" : "Starting the sharpener", true);
-			const tool = await getUpscaler(kind);
+			// The first time this is a download, and Skip must not have to wait for it.
+			const tool = await Promise.race([getUpscaler(kind), new Promise((resolve) => (onSkip = resolve))]);
+			if (skipping || destroyed) break;
 			if (!tool) continue;
 			for (const key in series) delete series[key];
 			try {
@@ -1406,11 +1491,14 @@ void main() {
 		});
 	}
 
+	// A file can come without its type, for example from a link. Without it, a saved look could not be opened again.
+	const typed = (file, type) => (file.type === type ? file : file.slice(0, file.size, type));
+
 	async function prepareVideo(file, name) {
 		const { video, close } = await openVideo(file);
 		try {
 			const { videoWidth: width, videoHeight: height } = video;
-			return await finishPicture(canvasOf(video, width, height), { name, type: "video", width, height, blob: file });
+			return await finishPicture(canvasOf(video, width, height), { name, type: "video", width, height, blob: typed(file, "video/webm") });
 		} finally {
 			close();
 		}
@@ -1440,7 +1528,7 @@ void main() {
 					const still = await openStill(file, type);
 					try {
 						const { width, height } = still;
-						return await finishPicture(still, { name, type: "image", width, height, blob: file });
+						return await finishPicture(still, { name, type: "image", width, height, blob: typed(file, type) });
 					} finally {
 						still.close?.();
 					}
@@ -1705,6 +1793,7 @@ void main() {
 	const stage = el("div", "ws-stage", { "aria-hidden": "true" }, pictureBox, edgeGlow);
 	// What everything is painted with: the settings, with the look of a rule over them while one fits.
 	let live = settings;
+	let styled = settings; // the same without the holiday
 	let playing = false;
 	const layers = new Set();
 	let shown = null; // { key, node, picture }
@@ -1865,7 +1954,7 @@ void main() {
 	};
 
 	// The highest rule that fits decides. The picture and the look are found apart, so one rule can do each.
-	let active = { show: null, look: null };
+	let active = { show: null, look: null, holiday: "" };
 	function findRules() {
 		const find = (part) => {
 			for (const rule of settings.rules) {
@@ -1876,8 +1965,9 @@ void main() {
 			}
 			return null;
 		};
-		active = { show: find("show"), look: find("look") };
-		live = active.look ? { ...settings, ...lookNamed(active.look.look) } : settings;
+		active = { show: find("show"), look: find("look"), holiday: holidayNow() };
+		styled = active.look ? { ...settings, ...lookNamed(active.look.look) } : settings;
+		live = active.holiday ? { ...styled, ...HOLIDAYS[active.holiday].values } : styled;
 	}
 	const ruleNow = () => active.show;
 
@@ -1940,14 +2030,17 @@ void main() {
 		coverAsked = "";
 		if (!kind) return showOwn();
 		const picture = pictures.get(kind === "set" ? setPicture(id) : id);
+		// It is being removed right now.
+		if (!picture) return showOwn();
 		return show(picture.id, picture);
 	}
 
 	function choose() {
 		const before = active;
 		findRules();
-		if (active.look !== before.look) paintAll();
-		if (active.look !== before.look || active.show !== before.show) panel?.render();
+		const changed = active.look !== before.look || active.holiday !== before.holiday;
+		if (changed) paintAll();
+		if (changed || active.show !== before.show) panel?.render();
 		return showWhatFits();
 	}
 
@@ -2095,6 +2188,7 @@ void main() {
 		placePicture();
 		paintColors();
 		paintCss();
+		paintFun();
 		followBeats();
 		moveOrRest();
 	}
@@ -2216,6 +2310,7 @@ void main() {
 	let dots = [];
 	let flakes = [];
 	let flakesFor = "";
+	let bursts = [];
 
 	const wantsMusic = () => live.viz !== "off" || live.pulse > 0 || live.glow > 0;
 	const wantsCanvas = () => live.viz !== "off" || live.weather !== "off";
@@ -2493,14 +2588,16 @@ void main() {
 		},
 	};
 
-	/* snow, rain, stars and petals */
+	/* what falls or flies over the picture */
 
-	const WEATHER = { snow: 240, rain: 260, stars: 220, petals: 70 };
+	const WEATHER = { snow: 240, rain: 260, stars: 220, petals: 70, confetti: 160, fireworks: 14, bats: 26, spores: 150 };
+	const PARTY = ["#ff4d6d", "#ffd23b", "#3bd16f", "#4da3ff", "#c86bff", "#ff9a3b"];
 	function drawWeather(time, passed, width, height) {
 		const kind = live.weather;
 		const count = Math.round(WEATHER[kind] * live.weatherAmount * (isLite() ? 0.5 : 1));
 		if (flakesFor !== `${kind} ${count}`) {
 			flakesFor = `${kind} ${count}`;
+			bursts = [];
 			flakes = Array.from({ length: count }, () => ({ x: Math.random(), y: Math.random(), near: 0.35 + Math.random() * 0.65, turn: Math.random() * 7 }));
 		}
 		const unit = height / innerHeight;
@@ -2513,6 +2610,7 @@ void main() {
 		};
 		ink.fillStyle = ink.strokeStyle = live.light ? "#8fa3bd" : "#ffffff";
 		ink.lineCap = "round";
+		if (kind === "fireworks") return drawFireworks(passed, width, height, unit, count);
 		for (const flake of flakes) {
 			const { near, turn } = flake;
 			ink.beginPath();
@@ -2533,6 +2631,28 @@ void main() {
 				ink.globalAlpha = near * (0.5 + 0.45 * Math.sin(time * (0.6 + near) + turn));
 				ink.arc(x, y, near * 1.9 * unit, 0, 7);
 				ink.fill();
+			} else if (kind === "spores") {
+				const [x, y] = move(flake, 9 + Math.sin(time * 0.4 + turn) * 16, Math.cos(time * 0.3 + turn) * 18);
+				ink.globalAlpha = near * (0.35 + 0.3 * Math.sin(time * 0.8 + turn * 3));
+				ink.fillStyle = live.light ? "#5d6b7d" : "#c9d6e6";
+				ink.ellipse(x, y, near * 3.2 * unit, near * 1.8 * unit, turn + time * 0.2, 0, 7);
+				ink.fill();
+			} else if (kind === "confetti") {
+				const [x, y] = move(flake, 120, Math.sin(time * 1.4 + turn) * 40);
+				ink.globalAlpha = 0.6 + near * 0.4;
+				ink.fillStyle = PARTY[Math.floor(turn * 97) % PARTY.length];
+				const [long, flat, tilt] = [near * 5 * unit, near * 4 * Math.abs(Math.sin(time * 3 + turn)) * unit + unit, turn + time];
+				const [c, s] = [Math.cos(tilt), Math.sin(tilt)];
+				ink.moveTo(x + c * long - s * flat, y + s * long + c * flat);
+				ink.lineTo(x - c * long - s * flat, y - s * long + c * flat);
+				ink.lineTo(x - c * long + s * flat, y - s * long - c * flat);
+				ink.lineTo(x + c * long + s * flat, y + s * long - c * flat);
+				ink.fill();
+			} else if (kind === "bats") {
+				// They fly across instead of falling, each in its own direction and height.
+				const way = turn > 3.5 ? 1 : -1;
+				const [x, y] = move(flake, Math.sin(time * 1.1 + turn) * 45, way * (70 + turn * 12));
+				drawBat(x, y, near * 20 * unit, Math.sin(time * (9 + near * 4) + turn * 5));
 			} else {
 				const [x, y] = move(flake, 55, 30 + Math.sin(time * 0.9 + turn) * 45);
 				ink.globalAlpha = 0.5 + near * 0.4;
@@ -2541,6 +2661,78 @@ void main() {
 				ink.fill();
 			}
 		}
+		ink.globalAlpha = 1;
+	}
+
+	// `flap` goes from -1, wings down, to 1, wings up.
+	function drawBat(x, y, size, flap) {
+		const tip = -flap * size * 0.55;
+		ink.globalAlpha = 0.92;
+		ink.fillStyle = "#130d1c";
+		ink.strokeStyle = "rgba(190, 150, 255, 0.45)";
+		ink.lineWidth = Math.max(1, size * 0.04);
+		ink.beginPath();
+		ink.moveTo(x - size * 0.12, y - size * 0.32);
+		ink.lineTo(x - size * 0.05, y - size * 0.18);
+		ink.lineTo(x + size * 0.05, y - size * 0.18);
+		ink.lineTo(x + size * 0.12, y - size * 0.32);
+		ink.lineTo(x + size * 0.16, y - size * 0.06);
+		// The right wing and the body, then the same to the left.
+		ink.quadraticCurveTo(x + size * 0.55, y - size * 0.3 + tip * 0.6, x + size * 1.15, y + tip);
+		ink.quadraticCurveTo(x + size * 0.85, y + size * 0.08 + tip * 0.7, x + size * 0.75, y + size * 0.28 + tip * 0.6);
+		ink.quadraticCurveTo(x + size * 0.5, y + size * 0.05 + tip * 0.4, x + size * 0.36, y + size * 0.26 + tip * 0.2);
+		ink.quadraticCurveTo(x + size * 0.2, y + size * 0.12, x, y + size * 0.36);
+		ink.quadraticCurveTo(x - size * 0.2, y + size * 0.12, x - size * 0.36, y + size * 0.26 + tip * 0.2);
+		ink.quadraticCurveTo(x - size * 0.5, y + size * 0.05 + tip * 0.4, x - size * 0.75, y + size * 0.28 + tip * 0.6);
+		ink.quadraticCurveTo(x - size * 0.85, y + size * 0.08 + tip * 0.7, x - size * 1.15, y + tip);
+		ink.quadraticCurveTo(x - size * 0.55, y - size * 0.3 + tip * 0.6, x - size * 0.16, y - size * 0.06);
+		ink.closePath();
+		ink.fill();
+		ink.stroke();
+	}
+
+	function drawFireworks(passed, width, height, unit, count) {
+		// A rocket goes up, and where it stops a ring of sparks opens.
+		if (bursts.length < count && Math.random() < passed * count * 0.45) {
+			const up = 0.55 + Math.random() * 0.3;
+			bursts.push({ x: (0.08 + Math.random() * 0.84) * width, y: height, goal: height * (1 - up), speed: height * (0.7 + Math.random() * 0.3), color: PARTY[Math.floor(Math.random() * PARTY.length)], sparks: null, left: 1 });
+		}
+		const each = isLite() ? 30 : 64;
+		for (const burst of bursts) {
+			ink.strokeStyle = burst.color;
+			if (!burst.sparks) {
+				burst.y -= burst.speed * passed;
+				ink.globalAlpha = 0.8;
+				ink.lineWidth = 3 * unit;
+				ink.beginPath();
+				ink.moveTo(burst.x, burst.y);
+				ink.lineTo(burst.x, burst.y + 22 * unit);
+				ink.stroke();
+				if (burst.y > burst.goal) continue;
+				const wide = (130 + Math.random() * 130) * unit;
+				burst.sparks = Array.from({ length: each }, (_, i) => {
+					const turn = (i / each) * Math.PI * 2 + Math.random() * 0.2;
+					const speed = wide * (0.45 + Math.random() * 0.55) * 1.9;
+					return { x: burst.x, y: burst.y, dx: Math.cos(turn) * speed, dy: Math.sin(turn) * speed, white: Math.random() < 0.2 };
+				});
+			}
+			burst.left -= passed / 1.9;
+			const slower = Math.exp(-passed * 1.9);
+			for (const spark of burst.sparks) {
+				spark.dx *= slower;
+				spark.dy = spark.dy * slower + 60 * unit * passed;
+				spark.x += spark.dx * passed;
+				spark.y += spark.dy * passed;
+				ink.globalAlpha = Math.max(0, Math.min(1, burst.left * 1.5)) * (spark.white ? 0.6 + Math.random() * 0.4 : 0.9);
+				ink.strokeStyle = spark.white && !live.light ? "#ffffff" : burst.color;
+				ink.lineWidth = 3.4 * unit;
+				ink.beginPath();
+				ink.moveTo(spark.x, spark.y);
+				ink.lineTo(spark.x - spark.dx * 0.11, spark.y - spark.dy * 0.11);
+				ink.stroke();
+			}
+		}
+		bursts = bursts.filter((burst) => burst.left > 0);
 		ink.globalAlpha = 1;
 	}
 
@@ -2607,6 +2799,142 @@ void main() {
 		keepDrawing();
 		topButton().focus({ focusVisible: false });
 	}
+
+	/* ---------- Easter eggs: song bars, lights and holidays ---------- */
+
+	const SABERS = { blue: "#2e77d0", green: "#1ed760", red: "#e0192a", purple: "#a13bff", yellow: "#fdaf21", white: "#cfe4ff" };
+	const svg = (box, inside, more = "") => `<svg viewBox="0 0 ${box}" aria-hidden="true" ${more}>${inside}</svg>`;
+	const tile = (width, height, inside) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${inside}</svg>`)}")`;
+
+	const CAT = [
+		"..............k.....k.",
+		".............kgk...kgk",
+		"kk.kkkkkkkkkkkggkkkggk",
+		"kgkkgggggggggogggggggk",
+		"kgggggoggggggogkwgwkgk",
+		".kkkggggggoggopggkggpk",
+		"...kgggggggggoggkkkggk",
+		"...kggggoggggogggggggk",
+		"...kgggggggggkkkkkkkk.",
+		"...kggkkkkggk.........",
+		"...kkkk..kkkk.........",
+	];
+	const FUR = { k: "#3a3350", g: "#f0a35a", o: "#c9702c", w: "#ffffff", p: "#ff8fb0" };
+	// What sits at the end of the part that was played.
+	const ENDS = {
+		candy: svg("24 24", `<circle cx="12" cy="12" r="11" fill="#fff"/>${[0, 90, 180, 270].map((turn) => `<path transform="rotate(${turn} 12 12)" d="M12 12Q15 6 12 1A11 11 0 0 1 19.8 4.2Q18 9 12 12" fill="#d8202f"/>`).join("")}<circle cx="12" cy="12" r="11" fill="none" stroke="#b81726"/>`),
+		pumpkin: svg("26 24", `<path d="M12 6q0-4 4-5l1 2q-2 1-2 3z" fill="#4d8a34"/><g fill="#f57c14" stroke="#b9500a"><ellipse cx="7" cy="14.500" rx="6" ry="8"/><ellipse cx="19" cy="14.500" rx="6" ry="8"/><ellipse cx="13" cy="14.500" rx="6.500" ry="9"/></g><path d="M6 12l3-4 3 4zM14 12l3-4 3 4zM5 15l3 1.500 2-1 3 1.500 3-1.500 2 1 3-1.500q-2 6-8 6t-8-6z" fill="#ffe25e"/>`),
+		sparkler: svg("32 32", `<g stroke="#ffe9a3" stroke-width="1.600" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => `<path transform="rotate(${i * 30} 16 16)" d="M16 11V${i % 2 ? 1 : 5}"/>`).join("")}</g><circle cx="16" cy="16" r="4" fill="#fff"/>`),
+		cat: svg("22 11", CAT.flatMap((line, y) => [...line].map((dot, x) => (FUR[dot] ? `<path fill="${FUR[dot]}" d="M${x} ${y}h1v1h-1z"/>` : ""))).join(""), 'shape-rendering="crispEdges"'),
+		torch: svg("40 18", `<path d="M1 6h22v6H1z" fill="#4a4f59"/><path d="M1 6h22v2H1z" fill="#7b828f"/><path d="M23 6l8-4v14l-8-4z" fill="#5c626e"/><path d="M31 1h3v16h-3z" fill="#8d94a1"/><path d="M34 2h2v14h-2z" fill="#fff3c4"/><path d="M11 4h5v2h-5z" fill="#c0392b"/>`),
+	};
+	const HILT = svg("46 14", `<path d="M2 3h40v8H2z" fill="#9aa1ac"/><path d="M2 3h40v2H2z" fill="#e8ebf0"/><path d="M2 9.500h40V11H2z" fill="#59606b"/><path d="M0 2h3v10H0zM38 1h5v12h-5zM20 2h4v10h-4z" fill="#6b727e"/><g fill="#23262c"><path d="M5 3h2v8H5zM9 3h2v8H9zM13 3h2v8h-2zM17 3h2v8h-2z"/></g><path d="M28 4h6v3h-6z" fill="#c0392b"/><path d="M43 4h3v6h-3z" fill="#c9ced6"/>`);
+	const RAINBOW = tile(16, 14, ["#ff4040", "#ff9a2e", "#ffe83b", "#3fd45a", "#3f9dff", "#9a5bff"].map((color, i) => `<path fill="${color}" d="M0 ${i * 2}h8v2H0zM8 ${i * 2 + 1}h8v2H8z"/>`).join(""));
+
+	// A bar of our own on top of Spotify's. Spotify's stays below it and still does the clicking and dragging.
+	let songBar = null;
+	function removeBar() {
+		songBar?.watch.disconnect();
+		songBar?.node.remove();
+		songBar = null;
+	}
+	cleanup.push(removeBar);
+
+	function placeBar() {
+		const home = live.bar === "off" ? null : document.querySelector('[data-testid="playback-progressbar"]');
+		const track = home?.querySelector('[data-testid="progress-bar"], .progress-bar');
+		if (!track) return removeBar();
+		if (songBar?.kind !== live.bar || songBar.track !== track || songBar.node.parentNode !== home) {
+			removeBar();
+			const end = el("div", "ws-bar-end", { innerHTML: ENDS[live.bar] ?? "" });
+			const node = el("div", "ws-bar", {}, el("div", "ws-bar-rest"), el("div", "ws-bar-done"), end);
+			node.dataset.bar = live.bar;
+			if (live.bar === "cat") node.style.setProperty("--ws-rainbow", RAINBOW);
+			if (live.bar === "saber") {
+				const next = () => {
+					const all = Object.keys(SABERS);
+					saveSettings({ saber: all[(all.indexOf(settings.saber) + 1) % all.length] });
+				};
+				const hilt = el("button", "ws-hilt", { type: "button", title: "Another color", "aria-label": "Another lightsaber color", innerHTML: HILT, on: { click: next } });
+				// Below it is Spotify's bar, where a click would jump to another place in the song.
+				for (const type of ["pointerdown", "mousedown", "touchstart", "click", "keydown"]) hilt.addEventListener(type, (event) => event.stopPropagation());
+				node.append(hilt);
+			}
+			const watch = new MutationObserver(moveBar);
+			watch.observe(track, { attributes: true, attributeFilter: ["style"] });
+			songBar = { kind: live.bar, node, track, watch, at: -1 };
+			home.append(node);
+		}
+		songBar.node.style.setProperty("--ws-blade", SABERS[live.saber]);
+		moveBar();
+	}
+
+	function moveBar() {
+		if (!songBar) return;
+		const told = parseFloat(songBar.track.style.getPropertyValue("--progress-bar-transform"));
+		const at = clamp(Number.isFinite(told) ? told : (attempt("place in the song", () => Spicetify.Player.getProgressPercent()) || 0) * 100, 0, 100);
+		if (at === songBar.at) return;
+		// Small steps glide on. A jump to another place is quick.
+		songBar.node.classList.toggle("ws-jump", Math.abs(at - songBar.at) > 2);
+		songBar.at = at;
+		songBar.node.style.setProperty("--ws-at", `${at}%`);
+	}
+
+	/* a string of lights along the top */
+
+	const BULBS = { colorful: ["#ff3b3b", "#ffd23b", "#3bd16f", "#3b9bff"], warm: ["#ffd98a", "#ffc24d", "#ffe7b0", "#ffcf6b"], spooky: ["#ff8a1f", "#a54bff", "#ff8a1f", "#6adf3f"] };
+	const strings = el("div", "ws-lights", { "aria-hidden": "true" }, el("i"), el("i"), el("i"));
+	cleanup.push(() => strings.remove());
+	const bulb = (color, n) => {
+		const [x, y] = [15 + n * 30, n % 3 ? 10 : 6];
+		return `<path d="M${x - 2} ${y - 3}h4v4h-4z" fill="#3a4038"/><ellipse cx="${x}" cy="${y + 6}" rx="3.500" ry="5.500" fill="${color}"/>`;
+	};
+	function placeLights() {
+		const colors = BULBS[live.lights];
+		if (!colors) return strings.remove();
+		if (strings.dataset.lights !== live.lights) {
+			strings.dataset.lights = live.lights;
+			const [wire, odd, even] = strings.children;
+			wire.style.backgroundImage = tile(120, 26, `<path d="M0 2Q60 18 120 2" fill="none" stroke="#2c332b" stroke-width="1.500"/><g opacity=".45">${colors.map(bulb).join("")}</g>`);
+			odd.style.backgroundImage = tile(120, 26, colors.map((color, n) => (n % 2 ? "" : bulb(color, n))).join(""));
+			even.style.backgroundImage = tile(120, 26, colors.map((color, n) => (n % 2 ? bulb(color, n) : "")).join(""));
+		}
+		if (strings.parentNode !== document.body) document.body.append(strings);
+	}
+
+	/* the volume bar turns into a rainbow at 100% */
+
+	let volumeSeen = null;
+	const volumeWatch = new MutationObserver(checkVolume);
+	function checkVolume() {
+		root.classList.toggle("ws-loud", live.loud && (attempt("volume", () => Spicetify.Player.getVolume()) ?? 0) > 0.995);
+	}
+	function watchVolume() {
+		const node = live.loud ? document.querySelector('[data-testid="volume-bar"]') : null;
+		if (node !== volumeSeen) {
+			volumeWatch.disconnect();
+			volumeSeen = node;
+			if (node) volumeWatch.observe(node, { subtree: true, attributes: true, attributeFilter: ["style"] });
+		}
+		checkVolume();
+	}
+	cleanup.push(() => {
+		volumeWatch.disconnect();
+		root.classList.remove("ws-loud");
+	});
+
+	// Spotify draws its bars again now and then, so this also runs every two seconds.
+	function paintFun() {
+		for (const [what, action] of [["song bar", placeBar], ["lights", placeLights], ["volume bar", watchVolume]]) attempt(what, action);
+	}
+
+	// Spotify's old secret code for the lightsaber: typing it in the search box.
+	listen(document, "input", (event) => {
+		if (event.target?.value !== "THX1138" || settings.bar === "saber") return;
+		saveSettings({ bar: "saber" });
+		const covered = HOLIDAYS[active.holiday]?.values.bar ?? "saber";
+		say(covered === "saber" ? "Lightsaber on. Click its handle for another color" : `Lightsaber on. You'll see it after ${HOLIDAYS[active.holiday].name}`);
+	});
 
 	/* ---------- adding pictures ---------- */
 
@@ -2760,12 +3088,15 @@ void main() {
 	const KEPT_TYPES = ["image/webp", "image/png", "image/jpeg", "image/gif", "image/avif", "image/jxl", "video/webm"];
 
 	function packLook(all) {
-		const one = pictures.get(shown?.key) ?? chosenPicture();
+		const source = all ? settings.source : (/^(cover|colors):/.exec(shown?.key)?.[1] ?? "pictures");
+		// With the album showing, your own picture isn't part of the look, so it stays out of a file you may share.
+		const one = all || source === "pictures" ? (pictures.get(shown?.key) ?? chosenPicture()) : null;
 		const list = all ? [...pictures.values()] : one ? [one] : [];
-		const about = list.map(({ id, name, x, y, zoom, sharper, blob }) => ({ id, name, x, y, zoom, sharper, size: blob.size, type: blob.type }));
-		const look = Object.fromEntries(LOOK.map((key) => [key, settings[key]]));
+		const about = list.map(({ id, name, x, y, zoom, sharper, blob, type }) => ({ id, name, x, y, zoom, sharper, size: blob.size, type: type === "video" ? "video/webm" : blob.type || "image/gif" }));
+		// A look is what you see now, also when a rule decides it, but without the holiday. A backup is what you set yourself.
+		const look = Object.fromEntries(LOOK.map((key) => [key, (all ? settings : styled)[key]]));
 		const more = Object.fromEntries((all ? ["css", "sets", "looks", "rules"] : settings.cssOn ? ["css"] : []).map((key) => [key, settings[key]]));
-		const text = new TextEncoder().encode(JSON.stringify({ look, more, first: Math.max(0, list.indexOf(one)), pictures: about }));
+		const text = new TextEncoder().encode(JSON.stringify({ look, source, more, first: Math.max(0, list.indexOf(one)), pictures: about }));
 		const length = new DataView(new ArrayBuffer(4));
 		length.setUint32(0, text.length);
 		return new Blob([MAGIC, length, text, ...list.map((picture) => picture.blob)], { type: "application/octet-stream" });
@@ -2866,7 +3197,7 @@ void main() {
 			}
 			if (typeof one.id === "string") ids.set(one.id, added.at(-1).id);
 		}
-		return { look: cleanSettings(content.look, LOOK), more: renamed(cleanSettings(content.more, ["css", "sets", "looks", "rules"]), ids), pictures: added, first: (Number.isInteger(content.first) && added[content.first]) || added[0] };
+		return { look: cleanSettings(content.look, LOOK), source: cleanSettings(content, ["source"]), more: renamed(cleanSettings(content.more, ["css", "sets", "looks", "rules"]), ids), pictures: added, first: (Number.isInteger(content.first) && added[content.first]) || added[0] };
 	}
 
 	function saveLook(all) {
@@ -2885,11 +3216,11 @@ void main() {
 		return inLine(async () => {
 			report("Opening the look");
 			try {
-				const { look, more, pictures: added, first } = await unpackLook(file);
-				for (const picture of added) await keepPicture(picture);
+				const { look, source, more, pictures: added, first } = await unpackLook(file);
+				if (!destroyed) await keepPictures(added);
 				if (!destroyed) {
 					const mine = joined(more);
-					saveSettings({ ...look, ...mine, ...(first ? { current: first.id, source: "pictures", set: "" } : {}) });
+					saveSettings({ ...look, ...mine, ...(first ? { current: first.id, source: "pictures", set: "" } : {}), ...source });
 					if (mine.css) say("This look has its own CSS. Switch it on under Colors");
 				}
 			} catch (error) {
@@ -2911,6 +3242,8 @@ void main() {
 	const pixels = (value) => `${value} px`;
 	let panel = null;
 	let lastTab = "Picture";
+	// What it all was before the first preset, until something else is changed. Also there after closing the panel.
+	let beforeScene = null;
 
 	function openPanel(startTab = lastTab) {
 		if (panel) return;
@@ -3153,7 +3486,10 @@ void main() {
 						el("button", "", { type: "button", role: "radio", title: one.name, "aria-label": one.name, on: { click: () => saveSettings({ current: one.id, source: "pictures" }) } }, image),
 						set
 							? cross(`Take ${one.name} out of this set`, flip)
-							: cross(`Remove ${one.name}`, () => dropPicture(one.id).catch((error) => explain(error, "removing a picture", "That picture couldn't be removed"))));
+							: cross(`Remove ${one.name}`, () => dropPicture(one.id).catch((error) => {
+								explain(error, "removing a picture", "That picture couldn't be removed");
+								panel.render();
+							})));
 				}));
 				// The removed picture had the keyboard, so the one that took its place gets it.
 				if (held >= 0) (library.children[Math.min(held, library.children.length - 1)]?.firstChild ?? addButton).focus({ focusVisible: false });
@@ -3207,6 +3543,25 @@ void main() {
 			update(() => node.setAttribute("aria-pressed", isOn(values)));
 			return node;
 		});
+		const sceneNow = () => Object.keys(READY_MADE).find((name) => isOn(READY_MADE[name].values));
+		const scenes = Object.entries(READY_MADE).map(([name, { hint, values }]) => {
+			const node = el("button", "ws-button ws-scene", { type: "button", title: `Sets everything up at once: ${hint.toLowerCase()}.`, on: { click: () => {
+				if (!sceneNow()) beforeScene = Object.fromEntries(READY_KEYS.map((key) => [key, settings[key]]));
+				saveSettings(values);
+			} } }, el("b", "", {}, name), el("span", "", {}, hint));
+			update(() => node.setAttribute("aria-pressed", sceneNow() === name));
+			return node;
+		});
+		const undoScene = push("Back to mine", "How it was before you picked a preset.", () => {
+			const back = beforeScene;
+			beforeScene = null;
+			saveSettings(back);
+		}, "ws-small");
+		const undoRow = el("div", "ws-buttons", {}, undoScene);
+		update(() => {
+			if (!sceneNow()) beforeScene = null;
+			undoRow.hidden = !beforeScene;
+		});
 		const ownLooks = el("div", "ws-presets");
 		drawn(ownLooks, () => settings.looks, () => settings.looks.map(({ name, values }) => {
 			const node = push(name, `Your own look ${name}.`, () => saveSettings(values));
@@ -3246,6 +3601,7 @@ void main() {
 			for (const node of solids) node.hidden = !settings.apart;
 		});
 		const lookPage = [
+			group("Presets", el("div", "ws-presets", {}, ...scenes), undoRow),
 			group("Quick looks", el("div", "ws-presets", {}, ...presets)),
 			group("Your own looks", ownLooks, saveRow),
 			group("Wallpaper",
@@ -3333,7 +3689,7 @@ void main() {
 		// Behind frosted glass only a soft glow of it is left.
 		const blurred = el("div", "ws-note", {}, el("span", "", {}, "Frosted glass blurs it behind the panels."), push("Make it clear", "Turns the frosted glass off.", () => saveSettings({ frost: 0 }), "ws-small"));
 		const timing = setting("Timing", "For wireless headphones that play later. Moves everything by this much.", "vizDelay", 10, (value) => `${value} ms`);
-		const amount = setting("Amount", "How much falls.", "weatherAmount", 0.01, percent);
+		const amount = setting("Amount", "How much there is.", "weatherAmount", 0.01, percent);
 		update(() => {
 			vizBox.hidden = settings.viz === "off";
 			blurred.hidden = settings.viz === "off" || settings.vizFront || settings.frost <= 4 || isLite() || !!active.look;
@@ -3349,9 +3705,42 @@ void main() {
 				setting("Pulse", "The picture jumps with the beat.", "pulse", 0.01, percent),
 				setting("Edge glow", "The edges light up with the beat.", "glow", 0.01, percent),
 				timing),
-			group("Falling", dropdown("What", "Falls over the picture.", () => settings.weather, (weather) => saveSettings({ weather }),
-				() => [["off", "Nothing"], ["snow", "Snow"], ["rain", "Rain"], ["stars", "Stars"], ["petals", "Petals"]]), amount),
+			group("Falling or flying", dropdown("What", "Moves over the picture.", () => settings.weather, (weather) => saveSettings({ weather }),
+				() => [["off", "Nothing"], ["snow", "Snow"], ["rain", "Rain"], ["stars", "Stars"], ["petals", "Petals"], ["confetti", "Confetti"], ["fireworks", "Fireworks"], ["bats", "Bats"], ["spores", "Spores"]]), amount),
 			el("p", "ws-foot", {}, "Themes can't hear the sound, so this follows the beats and notes Spotify knows for each song. Podcasts and local files get calm waves."),
+		];
+
+		/* Fun */
+
+		const picks = el("div", "ws-presets ws-three", { role: "radiogroup", "aria-label": "Holiday" }, ...CHOICES.holiday.map((value) => {
+			const node = el("button", "ws-button", { type: "button", role: "radio", on: { click: () => saveSettings({ holiday: value }) } }, HOLIDAYS[value]?.name ?? "Off");
+			update(() => node.setAttribute("aria-checked", settings.holiday === value));
+			return node;
+		}));
+		radios(picks);
+		const today = el("p", "", { role: "status" });
+		const saberRow = dropdown("Its color", "You can also click the handle.", () => settings.saber, (saber) => saveSettings({ saber }),
+			() => CHOICES.saber.map((name) => [name, name[0].toUpperCase() + name.slice(1)]));
+		update(() => {
+			const picked = HOLIDAYS[settings.holiday]?.name;
+			const dated = settings.byDate && HOLIDAYS[holidayOn()]?.name;
+			today.textContent = picked ? `${picked} stays on until you pick Off.` : dated ? `It's ${dated}, so that is on now.` : settings.byDate ? "Nothing today. It switches on by itself when the day comes." : "";
+			today.hidden = !today.textContent;
+			saberRow.hidden = live.bar !== "saber";
+		});
+		const funPage = [
+			group("Holidays and Easter eggs", picks,
+				toggle("On by date", "Halloween from October 20, Christmas from December 1, New Year on December 31 and January 1, and May 4.", "byDate"),
+				today),
+			group("Song bar",
+				dropdown("Style", "How the bar of the song looks.", () => settings.bar, (bar) => saveSettings({ bar }),
+					() => [["off", "Normal"], ["saber", "Lightsaber"], ["candy", "Candy cane"], ["pumpkin", "Pumpkin"], ["sparkler", "Sparkler"], ["cat", "Rainbow cat"], ["torch", "Flashlight"]]),
+				saberRow),
+			group("More",
+				dropdown("Lights at the top", "A string of lights over the window.", () => settings.lights, (lights) => saveSettings({ lights }),
+					() => [["off", "Off"], ["colorful", "Colorful"], ["warm", "Warm white"], ["spooky", "Orange and purple"]]),
+				toggle("Rainbow volume", "The volume bar turns into a rainbow at 100%.", "loud")),
+			el("p", "ws-foot", {}, "Snow, bats, fireworks and more are on the Music page. Typing THX1138 in Spotify's search also gives you the lightsaber."),
 		];
 
 		/* Rules */
@@ -3503,7 +3892,7 @@ void main() {
 			clearTimeout(resetTimer);
 			resetTimer = 0;
 			reset.textContent = sure ? "Reset the look" : "Click again to reset";
-			if (sure) return saveSettings(Object.fromEntries(LOOK.map((key) => [key, DEFAULTS[key]])));
+			if (sure) return saveSettings(Object.fromEntries([...LOOK, "source", "rotate"].map((key) => [key, DEFAULTS[key]])));
 			resetTimer = setTimeout(() => {
 				resetTimer = 0;
 				reset.textContent = "Reset the look";
@@ -3523,18 +3912,19 @@ void main() {
 
 		/* the panel around them */
 
-		const pages = { Picture: picturePage, Look: lookPage, Colors: colorPage, Music: musicPage, Rules: rulePage, Share: sharePage };
+		const pages = { Picture: picturePage, Look: lookPage, Colors: colorPage, Music: musicPage, Fun: funPage, Rules: rulePage, Share: sharePage };
 		const body = el("div", "ws-body", { role: "tabpanel" });
 		// A slider that seems to do nothing needs an explanation.
 		const ruledLook = el("p", "ws-note", { role: "note" });
 		const noteLook = () => {
-			ruledLook.hidden = !active.look || !["Look", "Colors", "Music"].includes(lastTab);
-			ruledLook.textContent = `A rule uses the ${active.look?.look} look now: ${active.look?.name}. What you change here shows when that rule is over.`;
+			const holiday = ["Look", "Music"].includes(lastTab) && HOLIDAYS[active.holiday]?.name;
+			ruledLook.hidden = !holiday && (!active.look || !["Look", "Colors", "Music", "Fun"].includes(lastTab));
+			ruledLook.textContent = holiday ? `${holiday} is on, so it decides some of this. Switch it off on the Fun page.` : `A rule uses the ${active.look?.look} look now: ${active.look?.name}. What you change here shows when that rule is over.`;
 		};
 		update(noteLook);
 		const tabs = Object.keys(pages).map((name) => el("button", "", { type: "button", role: "tab", on: { click: () => open(name) } }, name));
 		const doing = el("span", "", { role: "status" });
-		const skip = push("Skip", "Adds the picture without making it sharper.", () => (skipping = true));
+		const skip = push("Skip", "Adds the picture without making it sharper.", skipSharper);
 		const work = el("div", "ws-work", {}, doing, skip);
 		function open(name) {
 			for (const tab of tabs) {
@@ -3702,7 +4092,7 @@ void main() {
 	}
 
 	globalThis.__wallpaperStudio = {
-		destroy, openFullView, closeFullView, songChanged, genresOf, moodsOf, beatsOf, fitsGenre, fitsTime,
+		destroy, openFullView, closeFullView, songChanged, genresOf, moodsOf, beatsOf, fitsGenre, fitsTime, holidayOn,
 		get live() {
 			return live;
 		},
@@ -3757,6 +4147,7 @@ void main() {
 	const ticker = setInterval(() => {
 		keepStage();
 		songChanged();
+		paintFun();
 		moveOrRest();
 	}, 2000);
 	cleanup.push(() => clearInterval(ticker));

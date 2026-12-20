@@ -11,6 +11,7 @@ Your own picture, GIF or video as your Spotify theme. Everything about it can be
 - **Small pictures made sharper** when you add them
 - **Album colors:** Spotify takes the colors of the song that's playing
 - **Visualizers** that move with the beat, and a full view with only the song and the wallpaper
+- **Easter eggs and holidays:** a lightsaber as your song bar, snow at Christmas, fireworks at New Year
 - **Rules:** metal gets its own pictures, your evening gets its own look
 - **Fits your PC:** it checks what your PC can handle, and moving wallpapers stop while Spotify is hidden
 - **Your look in one file,** ready to send to a friend
@@ -48,9 +49,24 @@ The first time, this downloads 5.9 MB for Best or 0.6 MB for Fast. Taking too lo
 
 ## Look
 
-Start with a quick look, then change what you like.
+Short on time? Press a **preset** and everything is set up for you. **Back to mine** brings back what you had.
 
-<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-look.png" alt="The quick looks and sliders" width="760"></p>
+| Preset | What you get |
+| --- | --- |
+| Static | Your picture, with nothing moving |
+| Animated | Your pictures drift slowly behind twinkling stars and change by themselves |
+| Dynamic | The cover and colors of whatever plays |
+| Visualizer | Bars in the colors of the album that dance to the music |
+| Slideshow | A new picture with every song |
+| Aura | The soft colors of the album with a gentle wave |
+| Rainy | Rain over a darker, calmer picture |
+| Halo | The cover with a ring that moves with the music |
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-presets.png" alt="Spotify with each of the eight presets" width="760"></p>
+
+Then change what you like.
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-look.png" alt="The presets and quick looks" width="760"></p>
 
 | Setting | Does |
 | --- | --- |
@@ -90,13 +106,41 @@ Pick **Bars**, **Blocks**, **Wave**, **Ring** or **Sparks**, then set the place,
 | In front of Spotify | Draws it on top of the panels |
 | Timing | Moves it a little earlier or later, for wireless headphones |
 | Pulse, Edge glow | The picture jumps and the edges light up with the beat |
-| Falling | Snow, rain, stars or petals over the picture |
+| Falling or flying | Snow, rain, stars, petals, confetti, fireworks, bats or spores over the picture |
 
 **Full view** hides everything but the song. Press <kbd>Esc</kbd> to go back.
 
 <p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-full.png" alt="Full view with three songs: a ring, bars and a wave, each in the colors of the album" width="760"></p>
 
 Themes can't hear the sound. The shapes follow the beats and notes Spotify knows for each song, so podcasts and local files get calm waves.
+
+## Fun
+
+Spotify used to hide little surprises, like a lightsaber for Star Wars fans. Here they are again, made new for this theme, along with a few more.
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-holidays.png" alt="Spotify dressed up for Christmas, Halloween, New Year and May the 4th" width="760"></p>
+
+| Holiday | What you get | By date |
+| --- | --- | --- |
+| Christmas | Snow, colored lights and a candy cane bar | December 1 to 26 |
+| Halloween | Bats, orange and purple lights and a pumpkin | October 20 to 31 |
+| New Year | Fireworks, gold lights and a sparkler | December 31 and January 1 |
+| May the 4th | Stars and a lightsaber | May 4 |
+| Upside Down | Floating spores, faded colors and a flashlight | Only when you pick it |
+
+Pick one and it stays until you press **Off**. Or switch on **On by date**, and each one comes and goes by itself. Your own settings are still there afterwards.
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-bars.png" alt="Six song bars: lightsaber, candy cane, pumpkin, sparkler, rainbow cat and flashlight" width="760"></p>
+
+| Setting | Does |
+| --- | --- |
+| Song bar | Any of the six bars, all year. The lightsaber comes in six colors |
+| Lights at the top | A string of lights along the top of Spotify |
+| Rainbow volume | The volume bar turns into a rainbow when it's all the way up |
+
+Typing **THX1138** in Spotify's search gives you the lightsaber too.
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-fun.png" alt="The Fun page with holidays, song bars and lights" width="760"></p>
 
 ## Rules
 

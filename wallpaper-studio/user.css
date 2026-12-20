@@ -85,6 +85,72 @@
 .ws-viz.ws-front { position: fixed; z-index: 9000; mix-blend-mode: lighten; }
 .ws-light .ws-viz.ws-front { mix-blend-mode: darken; }
 
+/* A song bar of our own. Spotify's own bar stays below it and takes the clicks. */
+.ws-bar { --ws-tall: 8px; position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.ws-bar > * { position: absolute; top: 50%; }
+.ws-bar-rest, .ws-bar-done { left: 0; height: var(--ws-tall); margin-top: calc(var(--ws-tall) / -2); border-radius: 99px; }
+.ws-bar-rest { width: 100%; background: rgba(var(--spice-rgb-text), .22); }
+.ws-bar-done { width: var(--ws-at, 0%); transition: width 1s linear; }
+.ws-bar-end { left: var(--ws-at, 0%); width: 20px; translate: -50% -50%; transition: left 1s linear; }
+.ws-bar svg { display: block; width: 100%; height: auto; }
+.ws-bar.ws-jump > * { transition-duration: .12s; }
+:has(> .ws-bar) > :is(.progress-bar, [data-testid="progress-bar"]) { opacity: 0 !important; }
+:has(> .ws-bar):has(:focus-visible) > .ws-bar .ws-bar-end { outline: 2px solid var(--spice-text); outline-offset: 2px; border-radius: 99px; }
+
+[data-testid="playback-progressbar"]:has(> [data-bar="saber"]) { margin-left: 46px; }
+[data-bar="saber"] { --ws-tall: 7px; }
+[data-bar="saber"] .ws-bar-rest { height: 2px; margin-top: -1px; }
+[data-bar="saber"] .ws-bar-done { background: #fff; border-radius: 0 99px 99px 0; box-shadow: 0 0 3px 1px var(--ws-blade), 0 0 14px 4px var(--ws-blade); animation: ws-hum 1.7s ease-in-out infinite alternate; }
+.ws-bar .ws-hilt { left: -46px; width: 46px; padding: 0; border: 0; background: none; translate: 0 -50%; pointer-events: auto; cursor: pointer; }
+@keyframes ws-hum { to { box-shadow: 0 0 4px 1px var(--ws-blade), 0 0 18px 6px var(--ws-blade); } }
+
+[data-bar="candy"] .ws-bar-done { background: repeating-linear-gradient(120deg, #d8202f 0 8px, #fff 8px 16px); box-shadow: inset 0 -2px 2px rgba(0, 0, 0, .18); }
+
+[data-bar="pumpkin"] .ws-bar-done { background: linear-gradient(90deg, #6a2fb5, #f57c14); }
+[data-bar="pumpkin"] .ws-bar-end { width: 24px; filter: drop-shadow(0 0 5px rgba(255, 150, 30, .9)); }
+
+[data-bar="sparkler"] { --ws-tall: 5px; }
+[data-bar="sparkler"] .ws-bar-done { background: linear-gradient(90deg, #8d6a1c, #ffd977 70%, #fff); }
+[data-bar="sparkler"] .ws-bar-end { width: 30px; filter: drop-shadow(0 0 6px #ffc74d); }
+[data-bar="sparkler"] .ws-bar-end svg { animation: ws-sparkle .5s steps(6) infinite; }
+@keyframes ws-sparkle { 50% { scale: .72; } to { rotate: 60deg; } }
+
+[data-bar="cat"] { --ws-tall: 14px; }
+[data-bar="cat"] .ws-bar-rest { height: 4px; margin-top: -2px; }
+[data-bar="cat"] .ws-bar-done { border-radius: 0; background: 0 0 / 16px 14px repeat-x var(--ws-rainbow); animation: ws-ripple .6s steps(2) infinite; }
+[data-bar="cat"] .ws-bar-end { width: 44px; translate: -35% -50%; }
+@keyframes ws-ripple { to { background-position-x: 16px; } }
+
+[data-bar="torch"] { --ws-tall: 4px; }
+[data-bar="torch"] .ws-bar-rest { background: rgba(120, 140, 170, .3); }
+[data-bar="torch"] .ws-bar-done { background: linear-gradient(90deg, #4a0d12, #c0262d); }
+[data-bar="torch"] .ws-bar-end { width: 40px; }
+[data-bar="torch"] .ws-bar-end::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 90%;
+	width: 170px;
+	height: 46px;
+	translate: 0 -50%;
+	background: linear-gradient(90deg, rgba(255, 240, 190, .75), transparent);
+	clip-path: polygon(0 36%, 100% 0, 100% 100%, 0 64%);
+	animation: ws-flicker 5s linear infinite;
+}
+@keyframes ws-flicker { 0%, 61%, 64%, 80%, 100% { opacity: 1; } 62%, 81% { opacity: .35; } 63% { opacity: .8; } 82% { opacity: .9; } }
+
+.ws-lights { position: fixed; z-index: 8999; top: 0; right: 0; left: 0; height: 26px; pointer-events: none; }
+.ws-lights i { position: absolute; inset: 0; background-repeat: repeat-x; }
+.ws-lights i:nth-child(n + 2) { filter: drop-shadow(0 0 5px rgba(255, 220, 150, .6)); animation: ws-blink 2.6s ease-in-out infinite alternate; }
+.ws-lights i:nth-child(3) { animation-delay: -2.6s; }
+@keyframes ws-blink { 0%, 25% { opacity: 1; } 75%, 100% { opacity: .12; } }
+.ws-full .ws-lights { display: none; }
+
+.ws-loud [data-testid="volume-bar"] [data-testid="progress-bar"] > [data-testid="progress-bar-background"] > div > div,
+.ws-loud [data-testid="volume-bar"] :is(.x-progressBar-fillColor, .x-progressBar-progressFillColor) {
+	background: linear-gradient(90deg, #ff4d4d, #ffa53b, #ffe23b, #3bd16f, #4da3ff, #b06bff) !important;
+}
+
 /* Only the wallpaper, the song and the visualizer. */
 .ws-full .Root { visibility: hidden; }
 .ws-full .Root * { visibility: hidden !important; }
@@ -248,6 +314,8 @@
 .ws-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
 .ws-presets:empty { display: none; }
 .ws-presets.ws-three { grid-template-columns: repeat(3, 1fr); }
+.ws-panel .ws-scene { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; text-align: left; }
+.ws-panel .ws-scene span { font-size: .75rem; font-weight: 400; opacity: .8; }
 .ws-own { position: relative; display: grid; min-width: 0; }
 .ws-panel .ws-own .ws-button { overflow: hidden; padding-inline: 30px; text-overflow: ellipsis; }
 .ws-panel .ws-own .ws-remove { position: absolute; top: calc(50% - 12px); right: 6px; }
@@ -340,7 +408,8 @@
 .ws-song span { color: var(--spice-subtext); font-size: .8125rem; }
 
 @media (prefers-reduced-motion: reduce) {
-	.ws-panel *, .ws-panel *::after, .ws-pictures > * { transition: none !important; }
+	.ws-panel *, .ws-panel *::after, .ws-pictures > *, .ws-bar > * { transition: none !important; }
+	.ws-bar *, .ws-bar *::after, .ws-lights i { animation: none !important; }
 }
 
 /* Spotify's lyrics page paints itself in one flat color, with words in colors picked for it. */
