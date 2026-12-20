@@ -11,7 +11,7 @@ The helpers for Volume Boost and Discord Status are C++20. Building them is cove
 ## Before you open a pull request
 
 - One fix or feature per pull request.
-- Try it in Spotify, and say which Spotify and Spicetify versions you used.
+- Try it in Spotify first.
 - Check that turning the extension off leaves Spotify as it was.
 - If you changed `limiter.hpp` or `json.hpp`, run the tests.
 - If it changes how something looks, add a picture.

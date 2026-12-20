@@ -44,7 +44,7 @@ Up to 100%, you're using Spotify's normal volume and the helper stays out of it.
 ## Limits
 
 - It only boosts sound played on this PC, not on a phone or speaker you picked with Spotify Connect.
-- Needs Windows 10 version 2004 or newer. Tested on Windows 11.
+- Works on Windows 11 and on an up-to-date Windows 10. Tested on Windows 11.
 
 ## Removing it
 
@@ -52,7 +52,7 @@ Remove the extension in the Marketplace, then uninstall **Volume Boost for Spoti
 
 ## Building the helper
 
-You need CMake 3.20 or newer and either Visual Studio or MinGW-w64.
+You need a recent CMake and either Visual Studio or MinGW-w64.
 
 ```
 cmake -S volume-boost/helper -B build -DCMAKE_BUILD_TYPE=Release

@@ -100,11 +100,11 @@ spicetify apply
 
 **Spotify says "Something went wrong" when it starts?** Press **Reload page**.
 
-**All your extensions and the Marketplace are gone after starting Spotify?** Close Spotify and open it again. Spicetify 2.46.7 sometimes fails to start with Spotify 1.3, and that happens without these extensions too.
+**All your extensions and the Marketplace are gone after starting Spotify?** Close Spotify and open it again. Spicetify itself sometimes fails to start, and that happens without these extensions too.
 
-[Open an issue](https://github.com/LostMorality/spicetify-extensions/issues) with your Spotify version, your Spicetify version and what you did. Spotify updates can break extensions, so the version matters.
+[Open an issue](https://github.com/LostMorality/spicetify-extensions/issues) and say what you did and what went wrong.
 
-All three extensions were tested on Windows 11 with Spotify 1.3.14 and Spicetify 2.46.7. Swipe Feed has nothing in it that needs Windows, but it hasn't been tried on macOS or Linux yet.
+Everything here was tested on Windows 11. Swipe Feed has nothing in it that needs Windows, but it hasn't been tried on macOS or Linux yet.
 
 Want to fix something yourself? See [CONTRIBUTING.md](CONTRIBUTING.md).
 

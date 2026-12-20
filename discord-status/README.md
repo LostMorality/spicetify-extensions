@@ -54,7 +54,7 @@ Remove the extension in the Marketplace, then uninstall **Discord Status for Spo
 
 ## Building the helper
 
-You need CMake 3.20 or newer and either Visual Studio or MinGW-w64.
+You need a recent CMake and either Visual Studio or MinGW-w64.
 
 ```
 cmake -S discord-status/helper -B build -DCMAKE_BUILD_TYPE=Release
