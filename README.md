@@ -14,6 +14,7 @@ You need [Spicetify](https://spicetify.app), the mod that lets Spotify run exten
 |---|---|---|
 | [Swipe Feed](#swipe-feed) | Find new music by swiping through short previews, like in the Spotify mobile app. | Windows, macOS, Linux |
 | [Volume Boost](#volume-boost) | Lets Spotify's volume bar go up to 200%, without crackling. | Windows |
+| [Discord Status](#discord-status) | Shows your song on Discord, and when you browse the Swipe Feed. | Windows |
 
 ---
 
@@ -51,6 +52,21 @@ Spotify's own volume bar just keeps going. You pick where it ends: 125%, 150% or
 
 ---
 
+## Discord Status
+
+<img src="screenshots/discord-status.png" alt="The Discord Status menu, and how a song and the Swipe Feed look on Discord" width="600">
+
+Your friends see the cover, song, artists and a time bar on your Discord profile, and can open the song from there.
+
+- **Find it:** press the **Discord Status** button at the top of Spotify.
+- **Swipe Feed:** while you swipe, it says **Browsing the Swipe Feed** with the song you stopped at.
+- **Private when you are:** nothing shows in a private session, and paused songs are hidden unless you turn them on.
+- **One extra step:** it needs a small Windows program, because Spotify can't reach Discord by itself. The menu has a **Get the helper** button. Open the file once and you're done. It isn't code-signed, so Windows may warn you about it the first time.
+
+[Settings, and what the helper does on your PC](discord-status/README.md)
+
+---
+
 ## Install
 
 1. Install [Spicetify](https://spicetify.app) with its Marketplace.
@@ -60,7 +76,7 @@ Spotify's own volume bar just keeps going. You pick where it ends: 125%, 150% or
 <details>
 <summary><b>Install by hand</b></summary>
 
-1. Download [`swipeFeed.js`](swipe-feed/swipeFeed.js) or [`volumeBoost.js`](volume-boost/volumeBoost.js).
+1. Download [`swipeFeed.js`](swipe-feed/swipeFeed.js), [`volumeBoost.js`](volume-boost/volumeBoost.js) or [`discordStatus.js`](discord-status/discordStatus.js).
 2. Put it in Spicetify's `Extensions` folder: `%appdata%\spicetify\Extensions` on Windows, `~/.config/spicetify/Extensions` on macOS and Linux.
 3. Open a terminal and run these, with the name of the file you downloaded:
 
@@ -76,9 +92,9 @@ spicetify apply
 | To | Do this |
 |---|---|
 | **Update** | Nothing, if you used the Marketplace. Installed by hand? Download the file again and run `spicetify apply`. |
-| **Update the helper** | The Volume Boost menu tells you when there is a new one. Press **Update the helper** and open the file. |
+| **Update a helper** | The extension's menu tells you when there is a new one. Press **Update the helper** and open the file. |
 | **Remove** | Remove the extension in the Marketplace. Installed by hand? Run `spicetify config extensions swipeFeed.js-` (with the minus at the end), then `spicetify apply`. |
-| **Remove the helper** | Windows Settings → Apps → **Volume Boost for Spotify (helper)** → Uninstall. |
+| **Remove a helper** | Windows Settings → Apps → **Volume Boost for Spotify (helper)** or **Discord Status for Spotify (helper)** → Uninstall. |
 
 ## Issues
 
@@ -88,7 +104,7 @@ spicetify apply
 
 [Open an issue](https://github.com/LostMorality/spicetify-extensions/issues) with your Spotify version, your Spicetify version and what you did. Spotify updates can break extensions, so the version matters.
 
-Both extensions were tested on Windows 11 with Spotify 1.3.14 and Spicetify 2.46.7. Swipe Feed has nothing in it that needs Windows, but it hasn't been tried on macOS or Linux yet.
+All three extensions were tested on Windows 11 with Spotify 1.3.14 and Spicetify 2.46.7. Swipe Feed has nothing in it that needs Windows, but it hasn't been tried on macOS or Linux yet.
 
 Want to fix something yourself? See [CONTRIBUTING.md](CONTRIBUTING.md).
 

@@ -16,5 +16,14 @@
     "readme": "volume-boost/README.md",
     "authors": [{ "name": "Pops", "url": "https://github.com/LostMorality" }],
     "tags": ["volume", "booster", "loudness", "windows"]
+  },
+  {
+    "name": "Discord Status",
+    "description": "Shows your song on Discord with cover, links and time bar, and when you browse the Swipe Feed. Windows only.",
+    "preview": "screenshots/discord-status.png",
+    "main": "discord-status/discordStatus.js",
+    "readme": "discord-status/README.md",
+    "authors": [{ "name": "Pops", "url": "https://github.com/LostMorality" }],
+    "tags": ["discord", "rich presence", "status", "windows"]
   }
 ]
