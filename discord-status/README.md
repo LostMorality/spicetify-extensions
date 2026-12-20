@@ -1,6 +1,6 @@
 # Discord Status
 
-Shows the song you're playing on your Discord profile, and tells your friends when you're browsing the [Swipe Feed](https://github.com/LostMorality/spicetify-extensions/tree/main/swipe-feed). For Windows.
+Shows the song you're playing on your Discord profile, and tells your friends when you're browsing the [Discover Feed](https://github.com/LostMorality/spicetify-extensions/tree/main/swipe-feed). For Windows.
 
 <p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/discord-status.png" alt="The Discord Status menu next to the cards your friends see" width="760"></p>
 
@@ -9,7 +9,7 @@ Shows the song you're playing on your Discord profile, and tells your friends wh
 - **A full song card:** cover, song, artists, album and a time bar
 - **Links** on the song, artist and cover
 - **A Play on Spotify button** for your friends
-- **A Swipe Feed card** while you look for new music
+- **A Discover Feed card** while you look for new music
 - **Private when you are:** nothing shows in a private session
 - **A live preview** of your card in the menu
 
@@ -21,9 +21,9 @@ Friends see what's on and how far along it is, and can open the song from your p
 
 ## While you swipe
 
-With the [Swipe Feed](https://github.com/LostMorality/spicetify-extensions/tree/main/swipe-feed) open, the card changes to **Browsing the Swipe Feed**, with the song you stopped at and its hashtag. The two extensions are separate, and this one works fine without the other.
+With the [Discover Feed](https://github.com/LostMorality/spicetify-extensions/tree/main/swipe-feed) open, the card changes to **Browsing the Discover Feed**, with the song you stopped at and its hashtag. The two extensions are separate, and this one works fine without the other.
 
-<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/discord-status-feed.png" alt="The Swipe Feed card on Discord" width="760"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/discord-status-feed.png" alt="The Discover Feed card on Discord" width="760"></p>
 
 ## The menu
 
@@ -34,7 +34,7 @@ Press the **Discord Status** button at the top of Spotify. The card in the menu 
 | Setting | Does |
 | --- | --- |
 | Show on Discord | Turns the status on or off |
-| Swipe Feed | Says when you browse the Swipe Feed |
+| Discover Feed | Says when you browse the Discover Feed |
 | Paused songs | Keeps the song up while it's paused |
 | Play button | Adds the **Play on Spotify** button |
 | Under your name | What the member list shows: the song, the artist or just Spotify |
@@ -66,7 +66,7 @@ The helper isn't code-signed, so Windows may warn you the first time. Press **Mo
 ## Limits
 
 - Discord has to be the desktop app, not the website.
-- With two Discord apps open, the first one that answers gets the status.
+- With two Discord apps open, only one shows the status. Close that one and it moves to the other by itself.
 - Discord only takes a few changes every 20 seconds, so fast skipping shows up a little later.
 
 ## Removing it

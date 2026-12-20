@@ -1,6 +1,6 @@
 // NAME: Discord Status
 // AUTHOR: Pops
-// DESCRIPTION: Shows your song on Discord with cover, links and time bar, and when you browse the Swipe Feed. Windows only, uses a small helper.
+// DESCRIPTION: Shows your song on Discord with cover, links and time bar, and when you browse the Discover Feed. Windows only, uses a small helper.
 
 (async function discordStatus() {
 	"use strict";
@@ -28,7 +28,7 @@
 	const APP = "1584025066138767394"; // the Discord application named "Spotify"; its ID is public
 	const LOGO = "spotify"; // the picture uploaded there, for songs without a cover
 	const PORTS = [47923, 47924, 47925]; // the helper takes the first free one
-	const HELPER_VERSION = "1.0.0";
+	const HELPER_VERSION = "1.0.2";
 	const HELPER_URL =
 		"https://github.com/LostMorality/spicetify-extensions/releases/latest/download/DiscordStatus.exe";
 	const STORE = "discord-status:settings";
@@ -187,7 +187,7 @@
 
 	function card() {
 		if (!settings.enabled || isPrivate()) return null;
-		const feed = attempt("Swipe Feed", browsing);
+		const feed = attempt("Discover Feed", browsing);
 		if (feed && settings.feed) return feedCard(feed);
 		const song = attempt("song", playing);
 		if (!song || (song.paused && !settings.paused)) return null;
@@ -223,7 +223,7 @@
 		return {
 			type: LISTENING,
 			status_display_type: MEMBER_LIST[settings.list],
-			details: "Browsing the Swipe Feed",
+			details: "Browsing the Discover Feed",
 			state: line(song ? [song.name, names(song.artists)].filter(Boolean).join(" · ") : feed),
 			state_url: page,
 			timestamps: { start: feedSince },
@@ -430,7 +430,7 @@
 		const preview = el("div", "ds-card", {}, el("div", "ds-cover", { innerHTML: ICON }, cover), el("div", "ds-lines", {}, ...lines, timeRow));
 		const enabled = toggle("Show on Discord", "Turns the status on or off.", "enabled");
 		const rows = [
-			toggle("Swipe Feed", "Says when you browse the Swipe Feed.", "feed"),
+			toggle("Discover Feed", "Says when you browse the Discover Feed.", "feed"),
 			toggle("Paused songs", "Keeps the song up while it's paused.", "paused"),
 			toggle("Play button", "Lets others open the song. You can't see it on yourself.", "link"),
 		];

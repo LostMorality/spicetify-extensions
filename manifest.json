@@ -1,16 +1,16 @@
 [
   {
-    "name": "Swipe Feed",
-    "description": "The swipeable hashtag feed from the Spotify mobile app, on desktop.",
+    "name": "Discover Feed",
+    "description": "Swipe through songs, look up genres and find similar music.",
     "preview": "screenshots/swipe-feed-card.png",
     "main": "swipe-feed/swipeFeed.js",
     "readme": "swipe-feed/README.md",
     "authors": [{ "name": "Pops", "url": "https://github.com/LostMorality" }],
-    "tags": ["discover", "feed", "preview", "hashtags", "canvas"]
+    "tags": ["discover", "feed", "preview", "genres", "hashtags"]
   },
   {
     "name": "Volume Boost",
-    "description": "Takes Spotify's own volume bar past 100%, up to 200%, without crackling. Windows only.",
+    "description": "Volume up to 200%, right on Spotify's own bar. Windows only.",
     "preview": "screenshots/volume-boost-card.png",
     "main": "volume-boost/volumeBoost.js",
     "readme": "volume-boost/README.md",
@@ -19,7 +19,7 @@
   },
   {
     "name": "Discord Status",
-    "description": "Shows your song on Discord with cover, links and time bar, and when you browse the Swipe Feed. Windows only.",
+    "description": "Shows the song you're playing on Discord. Windows only.",
     "preview": "screenshots/discord-status-card.png",
     "main": "discord-status/discordStatus.js",
     "readme": "discord-status/README.md",

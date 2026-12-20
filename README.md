@@ -12,26 +12,29 @@ You need [Spicetify](https://spicetify.app), the mod that lets Spotify run exten
 
 | Extension | What it does | Works on |
 |---|---|---|
-| [Swipe Feed](#swipe-feed) | Find new music by swiping through short previews, like in the Spotify mobile app. | Windows, macOS, Linux |
+| [Discover Feed](#discover-feed) | Find new music by swiping through short previews, or look up any genre. | Windows, macOS, Linux |
 | [Volume Boost](#volume-boost) | Lets Spotify's volume bar go up to 200%, without crackling. | Windows |
-| [Discord Status](#discord-status) | Shows your song on Discord, and when you browse the Swipe Feed. | Windows |
+| [Discord Status](#discord-status) | Shows your song on Discord, and when you browse the Discover Feed. | Windows |
 
 ---
 
-## Swipe Feed
+## Discover Feed
 
-<img src="screenshots/swipe-feed.webp" alt="Swiping through songs and hashtags in Swipe Feed" width="420">
+<img src="screenshots/swipe-feed.webp" alt="Swiping through songs and hashtags in Discover Feed" width="420">
 
 The hashtag feed from your phone, on your computer. You hear a short preview of one song at a time and swipe on when it isn't for you.
 
-- **Find it:** press the **Swipe Feed** button at the top of Spotify. Or right-click a song, artist, album or playlist and pick **Open Swipe Feed**.
+- **Find it:** press the **Discover Feed** button at the top of Spotify. Or right-click a song, artist, album or playlist and pick **Open Discover Feed**.
 - **Next song:** scroll, or press <kbd>↓</kbd>.
 - **Next hashtag:** press <kbd>→</kbd>.
 - **More like this:** press <kbd>E</kbd> for songs by the artist, similar artists or similar songs.
 - **New songs each time:** songs you already swiped past wait until a feed has nothing new left.
+- **Look up a genre:** press <kbd>G</kbd> and start typing. Pick one to hear its songs.
+- **Go back to a song:** press <kbd>H</kbd> for the last 100 songs you swiped to.
+- **Repeat:** a preview keeps playing until you swipe. Press <kbd>R</kbd> to let the feed move on by itself.
 - **Like a song:** press the **+**, or <kbd>L</kbd>. Press it again to unlike it.
 
-<img src="screenshots/swipe-feed-similar.png" alt="The three similar music feeds for a song" width="600">
+<img src="screenshots/swipe-feed-genres.png" alt="Searching for a genre in the feed" width="600">
 
 [Everything it does, with pictures](swipe-feed/README.md)
 
@@ -54,12 +57,12 @@ Spotify's own volume bar just keeps going. You pick where it ends: 125%, 150% or
 
 ## Discord Status
 
-<img src="screenshots/discord-status.png" alt="The Discord Status menu, and how a song and the Swipe Feed look on Discord" width="600">
+<img src="screenshots/discord-status.png" alt="The Discord Status menu, and how a song and the Discover Feed look on Discord" width="600">
 
 Your friends see the cover, song, artists and a time bar on your Discord profile, and can open the song from there.
 
 - **Find it:** press the **Discord Status** button at the top of Spotify.
-- **Swipe Feed:** while you swipe, it says **Browsing the Swipe Feed** with the song you stopped at.
+- **Discover Feed:** while you swipe, it says **Browsing the Discover Feed** with the song you stopped at.
 - **Private when you are:** nothing shows in a private session, and paused songs are hidden unless you turn them on.
 - **One extra step:** it needs a small Windows program, because Spotify can't reach Discord by itself. It downloads by itself after you install the extension. Open the file once and you're done. It isn't code-signed, so Windows may warn you about it the first time.
 
@@ -104,7 +107,7 @@ spicetify apply
 
 [Open an issue](https://github.com/LostMorality/spicetify-extensions/issues) and say what you did and what went wrong.
 
-Everything here was tested on Windows 11. Swipe Feed has nothing in it that needs Windows, but it hasn't been tried on macOS or Linux yet.
+Everything here was tested on Windows 11. Discover Feed has nothing in it that needs Windows, but it hasn't been tried on macOS or Linux yet.
 
 Want to fix something yourself? See [CONTRIBUTING.md](CONTRIBUTING.md).
 

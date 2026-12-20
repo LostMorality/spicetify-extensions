@@ -9,9 +9,11 @@
 #include <cstdint>
 #include <cstring>
 #include <deque>
+#include <map>
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 
 #include "handle.hpp"
 
@@ -34,6 +36,7 @@ public:
             file_.reset();
             return false;
         }
+        server_ = pid;
         received_.clear();
         return listen();
     }
@@ -51,6 +54,8 @@ public:
 
     explicit operator bool() const { return static_cast<bool>(file_); }
     HANDLE readable() const { return readEvent_.get(); }
+    // The process at the other end.
+    ULONG server() const { return server_; }
 
     bool send(Kind kind, const std::string& body) {
         if (!file_) return false;
@@ -99,6 +104,7 @@ private:
     }
 
     Handle file_;
+    ULONG server_ = 0;
     Handle readEvent_{CreateEventW(nullptr, TRUE, FALSE, nullptr)};
     Handle writeEvent_{CreateEventW(nullptr, TRUE, FALSE, nullptr)};
     OVERLAPPED read_{};
@@ -145,6 +151,7 @@ private:
     static constexpr ULONGLONG kWindow = 20500;
     static constexpr ULONGLONG kRetry = 5000;
     static constexpr ULONGLONG kLinger = 60000;
+    static constexpr ULONGLONG kAnswer = 8000;
 
     void run() {
         ULONGLONG retryAt = 0, quietSince = 0;
@@ -158,6 +165,12 @@ private:
             }
             const ULONGLONG now = GetTickCount64();
             if (pipe_ && client != connectedAs_) drop(Idle);
+            // It hangs, or is stuck while closing. Another Discord may be fine, so that one goes first.
+            if (pipe_ && askedAt_ && now - askedAt_ >= kAnswer) {
+                avoid_ = number_;
+                drop(Missing);
+                retryAt = 0;
+            }
 
             ULONGLONG wake = now + 3600000;
             if (activity.empty()) {
@@ -180,18 +193,21 @@ private:
                 }
             }
             if (pipe_ && sent_ != wanted) {
-                while (!times_.empty() && now - times_.front() >= kWindow) times_.pop_front();
-                if (times_.size() < kBurst) {
-                    times_.push_back(now);
+                auto& times = times_[{number_, server_}];
+                while (!times.empty() && now - times.front() >= kWindow) times.pop_front();
+                if (times.size() < kBurst) {
+                    times.push_back(now);
                     sent_ = wanted;
+                    if (answers_ && !askedAt_) askedAt_ = now;
                     if (!pipe_.send(Pipe::Frame, "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":" + std::to_string(pid) +
                                                      ",\"activity\":" + (activity.empty() ? "null" : activity) +
                                                      "},\"nonce\":\"" + std::to_string(wanted) + "\"}"))
                         drop(Missing);
                     continue;
                 }
-                wake = times_.front() + kWindow;
+                wake = times.front() + kWindow;
             }
+            if (pipe_ && askedAt_ && askedAt_ + kAnswer < wake) wake = askedAt_ + kAnswer;
 
             HANDLE events[] = {stop_.get(), changed_.get(), pipe_.readable()};
             const ULONGLONG from = GetTickCount64();
@@ -214,14 +230,24 @@ private:
         pipe_.close();
         connectedAs_.clear();
         sent_ = 0;
+        askedAt_ = 0;
+        answers_ = false;
         state = next;
     }
 
     bool connect(const std::string& client) {
         State result = Missing;
-        for (int number = 0; number < 10; ++number) {
-            if (!pipe_.open(number)) continue;
+        for (int turn = 0; turn <= 10; ++turn) {
+            const int number = turn < 10 ? turn : avoid_;
+            if (number < 0 || (turn < 10 && number == avoid_) || !pipe_.open(number)) continue;
             if (greet(client)) {
+                const ULONGLONG now = GetTickCount64();
+                std::erase_if(times_, [now](const auto& one) {
+                    return one.second.empty() || now - one.second.back() >= kWindow;
+                });
+                number_ = number;
+                server_ = pipe_.server();
+                avoid_ = -1;
                 connectedAs_ = client;
                 sent_ = 0;
                 state = Connected;
@@ -258,6 +284,10 @@ private:
             if (kind == Pipe::Close) return false;
             if (kind == Pipe::Ping && !pipe_.send(Pipe::Pong, body)) return false;
             if (kind != Pipe::Frame) continue;
+            if (body.find("\"nonce\":\"") != std::string::npos) {
+                askedAt_ = 0;
+                answers_ = true;
+            }
             if (body.find("\"evt\":\"READY\"") != std::string::npos) ready = true;
             if (body.find("\"evt\":\"ERROR\"") != std::string::npos) {
                 std::lock_guard lock(mutex_);
@@ -275,7 +305,14 @@ private:
     Pipe pipe_;
     std::string connectedAs_;
     unsigned long long sent_ = 0;
-    std::deque<ULONGLONG> times_;
+    // Each Discord counts the changes for itself, also while another one is in use.
+    std::map<std::pair<int, ULONG>, std::deque<ULONGLONG>> times_;
+    // The Discord in use, and one to try last.
+    int number_ = -1, avoid_ = -1;
+    ULONG server_ = 0;
+    // When it got the oldest change it has not answered yet. Only counts for one that does answer.
+    ULONGLONG askedAt_ = 0;
+    bool answers_ = false;
 
     Handle stop_{CreateEventW(nullptr, TRUE, FALSE, nullptr)};
     Handle changed_{CreateEventW(nullptr, FALSE, FALSE, nullptr)};
