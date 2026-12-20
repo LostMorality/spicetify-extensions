@@ -79,7 +79,7 @@ Installing is covered in the [main README](https://github.com/LostMorality/spice
 
 ## Credits
 
-Made by **Pops** · [GitHub](https://github.com/LostMorality) · [More extensions](https://github.com/LostMorality/spicetify-extensions)
+Made by **Pops** · [GitHub](https://github.com/LostMorality) · Discord: **nolifepops** · [More extensions](https://github.com/LostMorality/spicetify-extensions)
 
 Runs on [Spicetify](https://github.com/spicetify/cli).
 

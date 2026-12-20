@@ -110,7 +110,7 @@ Want to fix something yourself? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
-Made by **Pops** · [GitHub](https://github.com/LostMorality)
+Made by **Pops** · [GitHub](https://github.com/LostMorality) · Discord: **nolifepops**
 
 Runs on [Spicetify](https://github.com/spicetify/cli), and installs from the [Spicetify Marketplace](https://github.com/spicetify/marketplace).
 
