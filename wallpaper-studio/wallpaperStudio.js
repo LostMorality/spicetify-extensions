@@ -958,7 +958,10 @@ void main() {
 		// Unreadable settings fall back to the defaults.
 	}
 
-	const keepSettings = () => attempt("settings", () => Spicetify.LocalStorage.set(STORE, JSON.stringify(settings)));
+	const keepSettings = () => {
+		keepTimer = 0;
+		attempt("settings", () => Spicetify.LocalStorage.set(STORE, JSON.stringify(settings)));
+	};
 	let keepTimer = 0;
 	function saveSettings(change) {
 		Object.assign(settings, change);
@@ -966,6 +969,13 @@ void main() {
 		keepTimer = setTimeout(keepSettings, 300);
 		refresh();
 	}
+	// Closing Spotify right after a change must not lose it.
+	function keepNow() {
+		if (!keepTimer) return;
+		clearTimeout(keepTimer);
+		keepSettings();
+	}
+	listen(window, "pagehide", keepNow);
 
 	/* ---------- the pictures, kept on this computer ---------- */
 
@@ -3680,10 +3690,7 @@ void main() {
 		closePanel();
 		closeFullView();
 		destroyed = true;
-		if (keepTimer) {
-			clearTimeout(keepTimer);
-			keepSettings();
-		}
+		keepNow();
 		closeUpscalers();
 		for (const undo of cleanup.splice(0).reverse()) attempt("cleanup", undo);
 		clearStage();
