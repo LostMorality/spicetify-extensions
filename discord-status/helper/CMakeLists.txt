@@ -16,6 +16,7 @@ else()
 endif()
 
 add_executable(DiscordStatus WIN32 src/main.cpp src/app.rc)
+set_source_files_properties(src/app.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/version.h")
 target_compile_definitions(DiscordStatus PRIVATE UNICODE _UNICODE _WIN32_WINNT=0x0A00)
 target_link_libraries(DiscordStatus PRIVATE ole32 uuid iphlpapi ws2_32 shell32 advapi32 user32)
 if(MSVC)

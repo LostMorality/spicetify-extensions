@@ -16,6 +16,7 @@ else()
 endif()
 
 add_executable(VolumeBoost WIN32 src/main.cpp src/app.rc)
+set_source_files_properties(src/app.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/version.h")
 target_compile_definitions(VolumeBoost PRIVATE UNICODE _UNICODE _WIN32_WINNT=0x0A00 NTDDI_VERSION=0x0A00000A)
 target_link_libraries(VolumeBoost PRIVATE ole32 uuid mmdevapi avrt iphlpapi ws2_32 shell32 shlwapi advapi32 user32)
 if(MSVC)

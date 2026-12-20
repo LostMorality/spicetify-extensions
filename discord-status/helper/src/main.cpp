@@ -64,12 +64,14 @@ std::wstring ownPath() {
     return path;
 }
 
-bool launch(const std::wstring& exe, const std::wstring& arguments, PROCESS_INFORMATION* info = nullptr) {
+bool launch(const std::wstring& exe, const std::wstring& arguments, PROCESS_INFORMATION* info = nullptr,
+            bool inherit = false) {
     std::wstring command = L"\"" + exe + L"\" " + arguments;
     STARTUPINFOW startup{};
     startup.cb = sizeof startup;
     PROCESS_INFORMATION process{};
-    if (!CreateProcessW(exe.c_str(), command.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &startup, &process))
+    if (!CreateProcessW(exe.c_str(), command.data(), nullptr, nullptr, inherit, CREATE_NO_WINDOW, nullptr,
+                        nullptr, &startup, &process))
         return false;
     CloseHandle(process.hThread);
     if (info) *info = process;
@@ -417,9 +419,24 @@ int uninstall(bool quiet) {
     wchar_t temp[MAX_PATH + 1];
     if (!GetTempPathW(MAX_PATH, temp)) return 1;
     const std::wstring copy = std::wstring(temp) + L"DiscordStatusUninstall.exe";
-    if (!CopyFileW(ownPath().c_str(), copy.c_str(), FALSE) || !launch(copy, quiet ? L"--remove --quiet" : L"--remove"))
+    if (!CopyFileW(ownPath().c_str(), copy.c_str(), FALSE))
+        return say(quiet, L"Could not start the uninstaller.", MB_ICONERROR);
+    // Windows deletes the file when the last copy of this handle closes. finishRemoval() sees to that.
+    SECURITY_ATTRIBUTES shared{sizeof shared, nullptr, TRUE};
+    const Handle cleanup(CreateFileW(copy.c_str(), DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                     &shared, OPEN_EXISTING, FILE_FLAG_DELETE_ON_CLOSE, nullptr));
+    if (!launch(copy, quiet ? L"--remove --quiet" : L"--remove", nullptr, true))
         return say(quiet, L"Could not start the uninstaller.", MB_ICONERROR);
     return 0;
+}
+
+// The cleanup handle has to outlast this program, or Windows still counts the file as in use and keeps it.
+// A small tool that comes with Windows inherits it and closes two seconds later.
+void finishRemoval() {
+    wchar_t system[MAX_PATH + 1];
+    const UINT length = GetSystemDirectoryW(system, MAX_PATH);
+    if (length && length < MAX_PATH)
+        launch(std::wstring(system) + L"\\waitfor.exe", L"/t 2 DiscordStatusUninstalled", nullptr, true);
 }
 
 int removeFiles(bool quiet) {
@@ -463,6 +480,10 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (mode == L"--background") return runGuardian();
     if (mode == L"--worker") return runWorker(guardian);
     if (mode == L"--uninstall") return uninstall(quiet);
-    if (mode == L"--remove") return removeFiles(quiet);
+    if (mode == L"--remove") {
+        const int result = removeFiles(quiet);
+        finishRemoval();
+        return result;
+    }
     return 1;
 }
