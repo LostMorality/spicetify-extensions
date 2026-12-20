@@ -1,6 +1,6 @@
 # Spicetify extensions
 
-Extra features for the Spotify desktop app. Free, and made to look like Spotify built them.
+Extra features and a theme for the Spotify desktop app. Free, and made to look like Spotify built them.
 
 You need [Spicetify](https://spicetify.app), the mod that lets Spotify run extensions.
 
@@ -15,6 +15,7 @@ You need [Spicetify](https://spicetify.app), the mod that lets Spotify run exten
 | [Discover Feed](#discover-feed) | Find new music by swiping through short previews, or look up any genre. | Windows, macOS, Linux |
 | [Volume Boost](#volume-boost) | Lets Spotify's volume bar go up to 200%, without crackling. | Windows |
 | [Discord Status](#discord-status) | Shows your song on Discord, and when you browse the Discover Feed. | Windows |
+| [Wallpaper Studio](#wallpaper-studio) (theme) | Your own picture, GIF or video as Spotify's theme. Everything can be changed. | Windows, macOS, Linux |
 
 ---
 
@@ -70,11 +71,31 @@ Your friends see the cover, song, artists and a time bar on your Discord profile
 
 ---
 
+## Wallpaper Studio
+
+<img src="screenshots/wallpaper-studio-looks.png" alt="Spotify with five different wallpapers" width="600">
+
+A theme you make yourself. Add a picture, GIF or WebM video, and the rest of Spotify matches it.
+
+- **Find it:** press the **Wallpaper Studio** button at the top of Spotify.
+- **Add a picture:** press **Add pictures**, or drop one on the open menu. It's fitted to your window for you.
+- **Make it yours:** six quick looks to start from, then sliders for blur, frosted glass, corners and more.
+- **Colors of the album:** Spotify changes color with every song.
+- **Visualizers:** bars, blocks, a wave, a ring or sparks that move with the beat.
+- **Rules:** give a genre, mood, artist, playlist or time of day its own pictures and look.
+- **Share it:** save your look as one file and send it to a friend.
+
+<img src="screenshots/wallpaper-studio-visualizer.png" alt="Rainbow bars moving behind Spotify" width="600">
+
+[Everything it does, with pictures](wallpaper-studio/README.md)
+
+---
+
 ## Install
 
 1. Install [Spicetify](https://spicetify.app) with its Marketplace.
 2. Open **Marketplace** in Spotify.
-3. Find the extension and press install. The search box only looks through the cards already on the page, so if nothing comes up, sort by **Last Updated** or scroll down first.
+3. Find the extension and press install. Wallpaper Studio is under **Themes**. The search box only looks through the cards already on the page, so if nothing comes up, sort by **Last Updated** or scroll down first.
 
 <details>
 <summary><b>Install by hand</b></summary>
@@ -85,6 +106,17 @@ Your friends see the cover, song, artists and a time bar on your Discord profile
 
 ```
 spicetify config extensions swipeFeed.js
+spicetify apply
+```
+
+For Wallpaper Studio:
+
+1. Make a folder named `WallpaperStudio` in Spicetify's `Themes` folder, next to `Extensions`.
+2. Put [`user.css`](wallpaper-studio/user.css), [`color.ini`](wallpaper-studio/color.ini) and [`wallpaperStudio.js`](wallpaper-studio/wallpaperStudio.js) in it, and rename the last one to `theme.js`.
+3. Run these:
+
+```
+spicetify config current_theme WallpaperStudio color_scheme Studio inject_css 1 inject_theme_js 1 replace_colors 1
 spicetify apply
 ```
 
@@ -107,7 +139,7 @@ spicetify apply
 
 [Open an issue](https://github.com/LostMorality/spicetify-extensions/issues) and say what you did and what went wrong.
 
-Everything here was tested on Windows 11. Discover Feed has nothing in it that needs Windows, but it hasn't been tried on macOS or Linux yet.
+Everything here was tested on Windows 11. Discover Feed and Wallpaper Studio have nothing in them that needs Windows, but they haven't been tried on macOS or Linux yet.
 
 Want to fix something yourself? See [CONTRIBUTING.md](CONTRIBUTING.md).
 

@@ -1,0 +1,393 @@
+/* Wallpaper Studio by Pops. The script next to this file adds "ws-on" and sets the values used here. */
+
+.ws-stage {
+	position: fixed;
+	z-index: -1;
+	inset: 0;
+	overflow: hidden;
+	background: var(--spice-main);
+	pointer-events: none;
+}
+/* A blurred picture fades out at its edges, so it reaches a bit past the window. */
+.ws-pictures { position: absolute; inset: 0; }
+.ws-pictures > * {
+	--ws-soft: var(--ws-blur, 0px);
+	--ws-edge: calc(var(--ws-soft) * -2);
+	position: absolute;
+	top: var(--ws-edge);
+	left: var(--ws-edge);
+	width: calc(100% - var(--ws-edge) * 2);
+	height: calc(100% - var(--ws-edge) * 2);
+	object-fit: cover;
+	opacity: 0;
+	filter: blur(var(--ws-soft)) saturate(var(--ws-color, 1));
+	transition: var(--ws-fade, .8s) ease;
+	transition-property: opacity, scale, translate;
+}
+.ws-pictures > .ws-cover { --ws-soft: max(var(--ws-cover-blur, 40px), var(--ws-blur, 0px)); }
+[data-change="zoom"] .ws-pictures > * { scale: 1.2; }
+[data-change="slide"] .ws-pictures > * { opacity: 1; translate: 100vw 0; }
+.ws-stage .ws-pictures > .ws-in { opacity: 1; scale: 1; translate: 0 0; }
+/* For computers that can't blur every frame of a video. */
+.ws-lite .ws-pictures > video { --ws-soft: 0px; filter: saturate(var(--ws-color, 1)); }
+
+/* The album's colors as soft lights that float around each other. */
+.ws-pictures > .ws-flow { inset: 0; width: 100%; height: 100%; overflow: hidden; filter: saturate(var(--ws-color, 1)); }
+.ws-flow i {
+	position: absolute;
+	width: 100vmax;
+	height: 100vmax;
+	margin: -50vmax;
+	border-radius: 50%;
+	background: radial-gradient(circle closest-side, var(--ws-light), transparent);
+	animation: ws-float 34s ease-in-out infinite alternate;
+}
+.ws-flow i:nth-child(1) { top: 15%; left: 15%; }
+.ws-flow i:nth-child(2) { top: 20%; left: 90%; animation-duration: 41s; animation-direction: alternate-reverse; }
+.ws-flow i:nth-child(3) { top: 95%; left: 70%; animation-duration: 29s; }
+.ws-flow i:nth-child(4) { top: 90%; left: 10%; animation-duration: 47s; animation-direction: alternate-reverse; }
+@keyframes ws-float {
+	from { transform: translate(-12vw, -10vh) scale(.85); }
+	50% { transform: translate(14vw, 8vh) scale(1.15); }
+	to { transform: translate(-4vw, 16vh) scale(.95); }
+}
+
+.ws-drift { animation: ws-drift 40s ease-in-out infinite alternate; }
+@keyframes ws-drift {
+	from { transform: scale(1.02); }
+	50% { transform: scale(1.08) translate(-2%, 1.5%); }
+	to { transform: scale(1.12) translate(2.5%, -2%); }
+}
+.ws-rest :is(.ws-drift, .ws-flow i), .ws-rest.ws-stage .ws-drift { animation-play-state: paused; }
+
+.ws-stage::after {
+	content: "";
+	position: absolute;
+	z-index: 1;
+	inset: 0;
+	background:
+		radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, var(--ws-vignette, 0)) 115%),
+		linear-gradient(rgba(var(--ws-shade, 0, 0, 0), var(--ws-dim, 0)) 0 100%);
+}
+.ws-stage::before {
+	content: "";
+	position: absolute;
+	z-index: 2;
+	inset: 0;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+	opacity: var(--ws-grain, 0);
+	mix-blend-mode: overlay;
+}
+/* Light from the edges of the window, with the beat. */
+.ws-glow { position: absolute; z-index: 3; inset: 0; box-shadow: inset 0 0 16vmin 2vmin var(--spice-button); opacity: 0; }
+.ws-viz { position: absolute; z-index: 4; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* On top of Spotify it can't make white text darker, so everything stays readable. */
+.ws-viz.ws-front { position: fixed; z-index: 9000; mix-blend-mode: lighten; }
+.ws-light .ws-viz.ws-front { mix-blend-mode: darken; }
+
+/* Only the wallpaper, the song and the visualizer. */
+.ws-full .Root { visibility: hidden; }
+.ws-full .Root * { visibility: hidden !important; }
+.ws-full-view {
+	position: fixed;
+	z-index: 9100;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	color: var(--spice-text);
+	text-align: center;
+	text-shadow: 0 1px 10px rgba(var(--ws-shade, 0, 0, 0), .7);
+	cursor: pointer;
+	-webkit-app-region: no-drag;
+}
+.ws-full-view:focus { outline: none; }
+.ws-full-art { width: min(30vh, 36vw); aspect-ratio: 1; margin-bottom: 4vh; transition: margin .3s; }
+.ws-ringed .ws-full-art { margin-bottom: 26vh; }
+.ws-full-art img { display: block; width: 100%; height: 100%; border-radius: 12px; object-fit: cover; box-shadow: 0 12px 48px rgba(0, 0, 0, .5); }
+.ws-full-art img[hidden] { display: none; }
+.ws-full-view strong { max-width: 80vw; overflow: hidden; font-size: 2rem; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.ws-full-view span { max-width: 80vw; overflow: hidden; font-size: 1.125rem; text-overflow: ellipsis; white-space: nowrap; }
+.ws-full-bar { width: min(420px, 60vw); height: 4px; margin-top: 16px; overflow: hidden; border-radius: 2px; background: rgba(var(--spice-rgb-text), .3); }
+.ws-full-bar i { display: block; height: 100%; border-radius: inherit; background: var(--spice-text); }
+.ws-full-view p { margin: 12px 0 0; font-size: .8125rem; opacity: 0; transition: opacity .3s; }
+.ws-full-view:hover p { opacity: .8; }
+
+/* Everything between the wallpaper and the panels lets it through. */
+.ws-on body,
+.ws-on :is(#main, .global-nav, .Root, .Root__top-container, .Root__globalNav, #global-nav-bar, .Root__now-playing-bar, .Root__main-view, .Root__right-sidebar, .Root__nav-bar) {
+	background: none !important;
+}
+.ws-on .Root__top-container {
+	--panel-gap: var(--ws-gap);
+	gap: var(--ws-gap) !important;
+}
+
+/* The panels. Their color and the frosted glass sit on a layer of their own, so menus inside keep working. */
+.ws-on :is(#Desktop_LeftSidebar_Id, #main-view, .Root__right-sidebar, .Root__now-playing-bar) {
+	position: relative;
+	z-index: 0;
+	border-radius: var(--ws-round) !important;
+}
+.ws-on :is(#Desktop_LeftSidebar_Id, #main-view, .Root__right-sidebar, .Root__now-playing-bar)::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: 0;
+	border-radius: inherit;
+	background: rgba(var(--spice-rgb-main), var(--ws-solid, 1));
+	pointer-events: none;
+}
+.ws-on #Desktop_LeftSidebar_Id::before { --ws-solid: var(--ws-solid-left); }
+.ws-on #main-view::before { --ws-solid: var(--ws-solid-main); }
+.ws-on .Root__right-sidebar::before { --ws-solid: var(--ws-solid-right); }
+.ws-on .Root__now-playing-bar::before { --ws-solid: var(--ws-solid-player); }
+.ws-frosted :is(#Desktop_LeftSidebar_Id, #main-view, .Root__right-sidebar, .Root__now-playing-bar)::before {
+	backdrop-filter: blur(var(--ws-frost));
+}
+
+/* Inside the panels, whatever Spotify paints in its plain background color becomes clear. */
+.ws-on :is(#Desktop_LeftSidebar_Id, .main-view-container, .Root__right-sidebar) {
+	--background-base: transparent;
+}
+.ws-on :is(.main-yourLibraryX-entryPoints, .YourLibraryX, .Root__right-sidebar > *, #Desktop_PanelContainer_Id, #Desktop_PanelContainer_Id > *, #Desktop_PanelContainer_Id > * > *),
+.ws-on #Desktop_PanelContainer_Id::before {
+	background-color: transparent !important;
+}
+/* Spotify draws its own corners over the right panel, in a fixed color. */
+.ws-on #Desktop_PanelContainer_Id > *::after { box-shadow: none !important; }
+.ws-on :is(.Root__right-sidebar > *, #Desktop_PanelContainer_Id, .main-view-container, .main-yourLibraryX-entryPoints) {
+	border-radius: var(--ws-round) !important;
+}
+.ws-on :is(#Desktop_PanelContainer_Id, .main-view-container, .main-yourLibraryX-entryPoints) { overflow: hidden; }
+/* The color at the top of a page ends softly on the wallpaper, or is left out. */
+.ws-on .main-home-homeHeader { mask-image: linear-gradient(#000, transparent); }
+.ws-no-headers :is(.main-home-homeHeader, .main-entityHeader-backgroundColor, .main-actionBarBackground-background, .playlist-playlist-actionBarBackground-background) {
+	background: none !important;
+}
+.ws-no-headers :is(.main-topBar-background, .main-home-filterChipsSection) {
+	background-color: var(--spice-main) !important;
+}
+.ws-no-headers .main-topBar-overlay { background: none; }
+/* Rows of cards end in a dark shadow that only fits a plain background. */
+.ws-on .search-searchCategory-contentArea::before,
+.ws-on .search-searchCategory-contentArea::after { background: none; }
+/* The row with "Title" and "Album" gets a background only while songs pass under it. */
+.ws-on .main-trackList-trackListHeader { container-type: scroll-state; }
+@container scroll-state(stuck: top) {
+	.ws-on .main-trackList-trackListHeader > * {
+		background: var(--spice-main);
+		box-shadow: 0 0 0 100vmax var(--spice-main);
+		clip-path: inset(0 -100vmax);
+	}
+}
+
+.ws-font {
+	--encore-title-font-stack: var(--ws-font);
+	--encore-variable-font-stack: var(--ws-font);
+	--encore-body-font-stack: var(--ws-font);
+}
+.ws-font body { font-family: var(--ws-font); }
+
+/* ---------- the settings panel ---------- */
+
+.ws-panel {
+	position: fixed;
+	z-index: 10000;
+	top: 64px;
+	right: 12px;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: min(372px, calc(100vw - 24px));
+	height: min(760px, calc(100vh - 160px));
+	overflow: hidden;
+	border-radius: 12px;
+	background: var(--spice-card);
+	color: var(--spice-text);
+	font-size: .875rem;
+	line-height: 1.4;
+	box-shadow: 0 16px 24px rgba(0, 0, 0, .35), 0 6px 8px rgba(0, 0, 0, .25);
+	user-select: none;
+	-webkit-app-region: no-drag;
+}
+.ws-panel [hidden] { display: none !important; }
+.ws-panel:focus { outline: none; }
+.ws-panel.ws-drop { outline: 2px dashed var(--spice-button); outline-offset: -6px; }
+.ws-panel header { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 4px 16px; }
+.ws-panel h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+.ws-panel h3 { margin: 0 0 4px; color: var(--spice-subtext); font-size: .75rem; font-weight: 700; }
+.ws-panel p { margin: 4px 0; color: var(--spice-subtext); font-size: .8125rem; }
+.ws-panel button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ws-panel :focus-visible { outline: 2px solid var(--spice-text); outline-offset: 2px; }
+.ws-panel nav { display: flex; justify-content: space-between; padding: 0 11px; border-bottom: 1px solid rgba(var(--spice-rgb-text), .12); }
+.ws-panel nav button { padding: 8px 5px; border-bottom: 2px solid transparent; color: var(--spice-subtext); font-weight: 700; }
+.ws-panel nav button:hover { color: var(--spice-text); }
+.ws-panel nav button:focus-visible { outline-offset: -3px; }
+.ws-panel nav button[aria-selected="true"] { border-color: var(--spice-button); color: var(--spice-text); }
+.ws-panel .ws-work { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; padding: 4px 12px 4px 16px; background: rgba(var(--spice-rgb-button), .2); color: var(--spice-text); font-variant-numeric: tabular-nums; }
+.ws-panel .ws-work .ws-button { padding: 4px 12px; }
+.ws-body { flex: 1; overflow: hidden auto; padding: 14px 16px 16px; scrollbar-width: thin; }
+.ws-body section { margin-top: 18px; }
+.ws-body section:first-child { margin-top: 0; }
+.ws-buttons { display: flex; gap: 8px; margin-top: 8px; }
+.ws-buttons:first-child { margin-top: 0; }
+.ws-buttons > * { flex: 1; }
+.ws-panel .ws-button {
+	padding: 8px 12px;
+	border-radius: 18px;
+	background: rgba(var(--spice-rgb-text), .12);
+	font-weight: 700;
+	white-space: nowrap;
+}
+.ws-panel .ws-button:hover { background: rgba(var(--spice-rgb-text), .2); }
+.ws-panel :is(.ws-main, .ws-button[aria-pressed="true"], .ws-button[aria-checked="true"]) { background: var(--spice-button); color: var(--spice-main); }
+.ws-panel :is(.ws-main, .ws-button[aria-pressed="true"], .ws-button[aria-checked="true"]):hover { background: var(--spice-button-active); }
+.ws-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.ws-presets:empty { display: none; }
+.ws-presets.ws-three { grid-template-columns: repeat(3, 1fr); }
+.ws-own { position: relative; display: grid; min-width: 0; }
+.ws-panel .ws-own .ws-button { overflow: hidden; padding-inline: 30px; text-overflow: ellipsis; }
+.ws-panel .ws-own .ws-remove { position: absolute; top: calc(50% - 12px); right: 6px; }
+.ws-panel .ws-own [aria-pressed="true"] + .ws-remove { color: var(--spice-main); }
+.ws-link { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.ws-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.ws-panel .ws-chip { max-width: 100%; padding: 4px 12px; overflow: hidden; border-radius: 14px; background: rgba(var(--spice-rgb-text), .12); font-size: .8125rem; text-overflow: ellipsis; white-space: nowrap; }
+.ws-panel .ws-chip:hover { background: rgba(var(--spice-rgb-text), .2); }
+.ws-panel .ws-chip[aria-checked="true"] { background: var(--spice-text); color: var(--spice-card); font-weight: 700; }
+.ws-panel .ws-mood { background: none; box-shadow: inset 0 0 0 1px rgba(var(--spice-rgb-text), .35); }
+.ws-sets { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 6px 0; }
+.ws-panel .ws-small { flex: none; padding: 4px 12px; font-size: .8125rem; }
+.ws-text {
+	flex: 1;
+	min-width: 0;
+	padding: 7px 10px;
+	border: 1px solid rgba(var(--spice-rgb-text), .25);
+	border-radius: 6px;
+	background: var(--spice-main);
+	color: var(--spice-text);
+	font: inherit;
+}
+.ws-row .ws-text { flex: 0 1 190px; }
+.ws-code { box-sizing: border-box; width: 100%; resize: vertical; font-family: Consolas, monospace; font-size: .8125rem; tab-size: 2; user-select: text; }
+.ws-value { overflow: hidden; color: var(--spice-subtext); text-overflow: ellipsis; white-space: nowrap; }
+.ws-preview { width: 42px; height: 26px; margin-left: auto; border-radius: 4px; object-fit: cover; }
+.ws-preview + .ws-text { flex-basis: 170px; }
+.ws-focus { position: relative; width: fit-content; max-width: 100%; margin: 12px auto 0; border-radius: 6px; cursor: crosshair; touch-action: none; }
+.ws-focus img { display: block; max-width: 100%; max-height: 178px; border-radius: inherit; pointer-events: none; }
+.ws-focus i {
+	position: absolute;
+	width: 18px;
+	height: 18px;
+	margin: -11px;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, .25);
+	box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(0, 0, 0, .4);
+	pointer-events: none;
+}
+.ws-panel .ws-facts { overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.ws-panel .ws-foot { margin-top: 18px; }
+.ws-panel .ws-note { margin: 8px 0 12px; padding: 8px 12px; border-radius: 6px; background: rgba(var(--spice-rgb-text), .1); color: var(--spice-text); }
+.ws-library { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 8px; }
+.ws-item { position: relative; aspect-ratio: 16 / 10; }
+.ws-item > :is([role="radio"], [role="checkbox"]) { width: 100%; height: 100%; padding: 0; overflow: hidden; border-radius: 6px; }
+.ws-item img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ws-item > [aria-checked="true"] { outline: 2px solid var(--spice-button); outline-offset: 1px; }
+.ws-item > [role="checkbox"][aria-checked="false"] { opacity: .45; }
+.ws-item > [role="checkbox"][aria-checked="true"]::after { content: "✓"; position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--spice-button); color: var(--spice-main); font-size: 13px; font-weight: 700; line-height: 20px; }
+.ws-panel .ws-remove { display: grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: 50%; font-size: 18px; line-height: 1; }
+.ws-panel .ws-remove:hover { background: rgba(var(--spice-rgb-text), .15); }
+.ws-panel .ws-item .ws-remove { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; background: rgba(0, 0, 0, .7); color: #fff; font-size: 15px; opacity: 0; }
+.ws-item:is(:hover, :focus-within) .ws-remove { opacity: 1; }
+.ws-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.ws-panel .ws-remove:disabled { visibility: hidden; }
+.ws-row input[type="color"] { width: 40px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.ws-panel .ws-switch { position: relative; flex: none; width: 40px; height: 22px; padding: 0; border-radius: 11px; background: rgba(var(--spice-rgb-text), .3); transition: background .15s; }
+.ws-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.ws-panel .ws-switch[aria-checked="true"] { background: var(--spice-button); }
+.ws-switch[aria-checked="true"]::after { background: var(--spice-main); transform: translateX(18px); }
+.ws-choices { display: flex; gap: 2px; padding: 2px; border-radius: 6px; background: rgba(var(--spice-rgb-text), .1); }
+.ws-panel .ws-choices button { padding: 4px 8px; border-radius: 4px; color: var(--spice-subtext); font-size: .8125rem; white-space: nowrap; }
+.ws-panel .ws-choices button[aria-checked="true"] { background: var(--spice-text); color: var(--spice-card); font-weight: 700; }
+.ws-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 6px 0; }
+.ws-slider output { color: var(--spice-subtext); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.ws-slider input {
+	grid-column: 1 / -1;
+	width: 100%;
+	height: 16px;
+	margin: 2px 0 0;
+	appearance: none;
+	background: linear-gradient(to right, var(--spice-button) var(--ws-fill, 0%), rgba(var(--spice-rgb-text), .25) var(--ws-fill, 0%)) center / 100% 4px no-repeat;
+	cursor: pointer;
+}
+.ws-slider input::-webkit-slider-thumb { width: 14px; height: 14px; appearance: none; border-radius: 50%; background: var(--spice-text); }
+.ws-rules { margin-top: 8px; }
+.ws-rule { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.ws-rule img { width: 52px; height: 32px; border-radius: 4px; object-fit: cover; }
+.ws-rule > i { flex: none; width: 52px; height: 32px; border-radius: 4px; background: rgba(var(--spice-rgb-text), .12); }
+.ws-rule > .ws-album { background: linear-gradient(120deg, #e8467c, #7a4df0 50%, #21b3c9); }
+.ws-rule > div { flex: 1; min-width: 0; }
+.ws-rule :is(span, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-rule small { color: var(--spice-subtext); font-size: .75rem; }
+.ws-rule .ws-remove { margin: 0 -6px 0 0; }
+/* The rule that is at work now. */
+.ws-now span::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--spice-button); }
+.ws-song { display: grid; margin-bottom: 8px; padding: 8px 12px; border-radius: 6px; background: rgba(var(--spice-rgb-text), .08); }
+.ws-song > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-song span { color: var(--spice-subtext); font-size: .8125rem; }
+
+@media (prefers-reduced-motion: reduce) {
+	.ws-panel *, .ws-panel *::after, .ws-pictures > * { transition: none !important; }
+}
+
+/* Spotify's lyrics page paints itself in one flat color, with words in colors picked for it. */
+.ws-on .main-view-container [style*="--lyrics-color-background"] {
+	--lyrics-color-background: transparent !important;
+	--lyrics-color-active: var(--spice-text) !important;
+	--lyrics-color-inactive: rgba(var(--spice-rgb-text), 0.5) !important;
+	--lyrics-color-passed: rgba(var(--spice-rgb-text), 0.75) !important;
+	--lyrics-color-messaging: var(--spice-text) !important;
+}
+/* Same for the small text in a header, when the header shows the wallpaper. */
+.ws-on.ws-no-headers .main-entityHeader-metaData { --text-subdued: var(--spice-subtext) !important; }
+
+/* An artist's photo is dark in every theme, so the words on it stay white in light mode. */
+.ws-on.ws-light .main-entityHeader-withBackgroundImage {
+	--text-base: #fff !important;
+	--text-subdued: rgba(255, 255, 255, 0.85) !important;
+	color: #fff;
+}
+/* Spotify leaves that photo in place and slides the page over it, which only works with a solid page. Here it moves up with the page. */
+.ws-on .main-view-container { timeline-scope: --ws-page; }
+.ws-on .main-view-container__scroll-node > [data-overlayscrollbars-viewport] { scroll-timeline: --ws-page block; }
+.ws-on .before-scroll-node > .main-entityHeader-fullBleedHeight {
+	animation: ws-with-page linear both;
+	animation-timeline: --ws-page;
+	animation-range: 0 100vh;
+}
+@keyframes ws-with-page { to { transform: translateY(-100vh); } }
+
+/* Spotify lays the artist's color over the whole page. */
+.ws-on.ws-no-headers [data-testid="overscroll-background"] { background: none !important; }
+/* The wide shadows around small covers melt into a plain dark background. On a picture they look like smudges. */
+.ws-on .x-entityImage-imageContainer.x-entityImage-xsmall { box-shadow: none; }
+/* The shadow over a scrolled library is made for black. */
+.ws-on.ws-light .YourLibraryX > :first-child { box-shadow: none; }
+
+/* The small icons at the top sit right on the picture, so they get a backing like the Home button has. */
+.ws-on .Root__globalNav :is(button, a)[class*="legacy-button-tertiary"] {
+	border-radius: 999px;
+	background-color: rgba(var(--spice-rgb-card), 0.8);
+}
+
+/* The Marketplace's own sticky bar. */
+.ws-on .marketplace-header {
+	padding: 8px 12px;
+	border-radius: var(--ws-round);
+	background: rgba(var(--spice-rgb-main), .8);
+	backdrop-filter: blur(20px);
+}
+.ws-lite .marketplace-header { backdrop-filter: none; }

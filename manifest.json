@@ -25,5 +25,16 @@
     "readme": "discord-status/README.md",
     "authors": [{ "name": "Pops", "url": "https://github.com/LostMorality" }],
     "tags": ["discord", "rich presence", "status", "windows"]
+  },
+  {
+    "name": "Wallpaper Studio",
+    "description": "Your own picture, GIF or video as your theme. Change everything.",
+    "preview": "screenshots/wallpaper-studio-card.png",
+    "usercss": "wallpaper-studio/user.css",
+    "schemes": "wallpaper-studio/color.ini",
+    "include": ["https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/wallpaper-studio/wallpaperStudio.js"],
+    "readme": "wallpaper-studio/README.md",
+    "authors": [{ "name": "Pops", "url": "https://github.com/LostMorality" }],
+    "tags": ["wallpaper", "background", "customizable", "gif", "video"]
   }
 ]
