@@ -31,9 +31,9 @@ The hashtag feed from your phone, on your computer. You hear a short preview of 
 - **New songs each time:** songs you already swiped past wait until a feed has nothing new left.
 - **Like a song:** press the **+**, or <kbd>L</kbd>. Press it again to unlike it.
 
-<img src="screenshots/swipe-feed-explore.png" alt="The Explore menu with songs by an artist, similar artists and similar songs" width="260">
+<img src="screenshots/swipe-feed-similar.png" alt="The three similar music feeds for a song" width="600">
 
-[All keys and buttons](swipe-feed/README.md)
+[Everything it does, with pictures](swipe-feed/README.md)
 
 ---
 
@@ -48,7 +48,7 @@ Spotify's own volume bar just keeps going. You pick where it ends: 125%, 150% or
 - **No crackling:** loud parts are held just under the limit.
 - **One extra step:** it needs a small Windows program, because Spotify can't go past 100% by itself. The menu has a **Get the helper** button. Open the file once and you're done. It isn't code-signed, so Windows may warn you about it the first time.
 
-[Settings, and what the helper does on your PC](volume-boost/README.md)
+[Everything it does, with pictures](volume-boost/README.md)
 
 ---
 
@@ -63,7 +63,7 @@ Your friends see the cover, song, artists and a time bar on your Discord profile
 - **Private when you are:** nothing shows in a private session, and paused songs are hidden unless you turn them on.
 - **One extra step:** it needs a small Windows program, because Spotify can't reach Discord by itself. The menu has a **Get the helper** button. Open the file once and you're done. It isn't code-signed, so Windows may warn you about it the first time.
 
-[Settings, and what the helper does on your PC](discord-status/README.md)
+[Everything it does, with pictures](discord-status/README.md)
 
 ---
 
@@ -71,7 +71,7 @@ Your friends see the cover, song, artists and a time bar on your Discord profile
 
 1. Install [Spicetify](https://spicetify.app) with its Marketplace.
 2. Open **Marketplace** in Spotify.
-3. Search for the extension by name and press install.
+3. Find the extension and press install. The search box only looks through the cards already on the page, so if nothing comes up, sort by **Last Updated** or scroll down first.
 
 <details>
 <summary><b>Install by hand</b></summary>

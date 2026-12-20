@@ -1,22 +1,28 @@
 # Volume Boost
 
-Takes Spotify's own volume bar past 100%, up to 200%, without crackling. Windows only.
+Takes Spotify's own volume bar past 100%, up to 200%, without crackling. For Windows.
 
-<img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/volume-boost.webp" alt="Dragging Spotify's volume bar past 100%" width="420">
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/volume-boost.webp" alt="Dragging Spotify's volume bar past 100%" width="420"></p>
 
-## Setup
+## What you get
 
-1. Install the extension ([how](https://github.com/LostMorality/spicetify-extensions#install)).
-2. Press the new **Volume Boost** button next to the volume bar, then **Get the helper**.
-3. Open `VolumeBoost.exe` once. It installs itself and starts with Windows from then on.
+- **Spotify's own volume bar goes further**, so there is no second slider to learn
+- **You pick where it ends:** 125%, 150% or 200%
+- **No crackling**, because loud parts are held just under the limit
+- **A catch at 100%**, so you don't go over by accident
+- **Only Spotify gets louder**, your other programs stay as they are
 
-The helper isn't code-signed, so Windows may warn you the first time. If you'd rather not run a download, [build it yourself](#building-the-helper).
+## The volume bar
 
-## Using it
+Drag it, scroll on it, or use the arrow keys. To set an exact volume, click the number and type one. The small mark shows where 100% is.
 
-Drag the volume bar, scroll on it, use the arrow keys, or click the number and type a percentage. There is a mark at 100%, and the bar catches there so you don't go over by accident.
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/volume-boost-bar.png" alt="The volume bar at 150%, with a mark at 100%" width="760"></p>
 
-The **Volume Boost** menu has the rest. You can also open it by right-clicking the volume bar, which helps in a narrow window, where the button hides to leave room for the bar:
+## The menu
+
+Press the **Volume Boost** button next to the volume bar, or right-click the bar. In a narrow window the button hides to leave room for the bar, so use right-click there.
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/volume-boost-menu.png" alt="The Volume Boost menu" width="760"></p>
 
 | Setting | Does |
 | --- | --- |
@@ -26,9 +32,19 @@ The **Volume Boost** menu has the rest. You can also open it by right-clicking t
 
 Restarting Spotify takes a boosted volume back to 100%.
 
-## Why does it need a helper?
+## Setup
 
-Spotify can't play louder than 100%, and an extension can't reach the sound itself. The helper takes Spotify's sound, makes it louder and plays it on the same device. Other programs are not touched.
+Spotify can't go past 100% by itself, so this needs a small Windows program. You only do this once:
+
+1. Install the extension and press the new **Volume Boost** button.
+2. Press **Get the helper**.
+3. Open `VolumeBoost.exe`. It installs itself and starts with Windows from then on.
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/volume-boost-setup.png" alt="The Get the helper button in the Volume Boost menu" width="760"></p>
+
+The helper isn't code-signed, so Windows may warn you the first time. If you'd rather not run a download, [build it yourself](https://github.com/LostMorality/spicetify-extensions/tree/main/volume-boost#building-the-helper).
+
+## How it stays clean
 
 Turning music up normally makes the loud parts crackle. The helper watches the sound a few milliseconds ahead and holds those parts just under the limit. Quiet songs get a lot louder. Songs that are already loud get fuller more than louder, which is also why the maximum is 200%.
 
@@ -49,6 +65,10 @@ Up to 100%, you're using Spotify's normal volume and the helper stays out of it.
 ## Removing it
 
 Remove the extension in the Marketplace, then uninstall **Volume Boost for Spotify (helper)** in Windows Settings under Apps.
+
+## Help
+
+[Installing and removing](https://github.com/LostMorality/spicetify-extensions#install) · [Report a problem](https://github.com/LostMorality/spicetify-extensions/issues)
 
 ## Building the helper
 

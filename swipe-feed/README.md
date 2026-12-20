@@ -1,36 +1,49 @@
 # Swipe Feed
 
-The swipeable hashtag feed from the Spotify mobile app, on desktop.
+Find new music the way you do on your phone. You hear a short preview of one song at a time, and swipe on when it isn't for you.
 
-<img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/swipe-feed.webp" alt="Swiping through songs and hashtags in Swipe Feed" width="420">
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/swipe-feed.webp" alt="Swiping through songs and hashtags in Swipe Feed" width="420"></p>
+
+## What you get
+
+- **Song previews** with the moving Canvas picture, when a song has one
+- **Hashtag feeds** picked for your account, like on mobile
+- **Similar music** for any song you stop at
+- **Feeds for one artist, album or playlist**, from the right-click menu
+- **New songs each visit**, so you don't keep seeing the same ones
+- **Like, queue, add to a playlist, follow, share**, without leaving the feed
+- **Keyboard shortcuts** for all the main buttons
 
 ## Opening it
 
-- Press the **Swipe Feed** button in the top bar.
-- Or right-click an artist, album or playlist and pick **Open Swipe Feed** to swipe through just their songs.
-- Or right-click a song and pick **Open Swipe Feed** for songs like it.
-- Or pick a picture on the **Explore** card in Spotify's Now Playing view. It's about the song you're playing.
+Press the **Swipe Feed** button at the top of Spotify. Or start from something you already like:
 
-## Finding more like it
-
-<img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/swipe-feed-explore.png" alt="The Explore menu with songs by an artist, similar artists and similar songs" width="260">
-
-Press <kbd>E</kbd> or the **Find similar music** button on a song. You get three feeds to pick from:
-
-- songs by the artist
-- songs by similar artists
-- songs similar to this one
-
-## What you can do
-
-- Hear a preview of each song, with its Canvas video when it has one.
-- Scroll down for the next song, or go sideways to the next hashtag.
-- Click a hashtag under a song to open its feed.
-- Save the song to Liked Songs or to any of your playlists.
-- Add it to the queue, or play the full song.
-- Follow the artist or copy a link to the song.
+| Right-click | Opens |
+| --- | --- |
+| A song | Songs like it |
+| An artist, album or playlist | Their songs, then the hashtags that go with them |
 
 Your own music pauses while a preview plays. Previews use the volume you have set in Spotify.
+
+## Find similar music
+
+Stopped at a good one? Press <kbd>E</kbd> or the **Find similar music** button, then pick one of three feeds: songs by the artist, songs by similar artists, or songs similar to this one.
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/swipe-feed-similar.png" alt="The three similar music feeds for Billie Jean" width="760"></p>
+
+## From the song you're playing
+
+The same three feeds sit on the **Explore** card in Spotify's Now Playing view, for whatever song is on.
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/swipe-feed-now-playing.png" alt="The Explore card in the Now Playing view" width="760"></p>
+
+## Keep what you find
+
+Press **+** to save a song to Liked Songs. The **⋮** menu plays the full song, queues it, adds it to a playlist, or opens the artist or album.
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/swipe-feed-menu.png" alt="The menu of a song in the feed" width="760"></p>
+
+You can also click a hashtag under a song to open its feed, follow the artist, or copy a link to the song.
 
 ## Playing in the background
 
@@ -59,3 +72,7 @@ Each visit starts with songs you haven't swiped to yet, in a different order. A 
 - If your system is set to reduce motion, the slides change without animation.
 
 Installing is covered in the [main README](https://github.com/LostMorality/spicetify-extensions#install).
+
+## Help
+
+[Installing and removing](https://github.com/LostMorality/spicetify-extensions#install) · [Report a problem](https://github.com/LostMorality/spicetify-extensions/issues)
