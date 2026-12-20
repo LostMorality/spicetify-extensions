@@ -5,23 +5,32 @@
 (async function volumeBoost() {
 	"use strict";
 
-	while (
-		!(
-			globalThis.Spicetify?.Platform?.PlaybackAPI?.getEvents &&
-			Spicetify.Playbar?.Button &&
-			Spicetify.LocalStorage &&
-			Spicetify.showNotification &&
-			document.body
-		)
-	) {
-		await new Promise((resolve) => setTimeout(resolve, 100));
+	// A Spotify update can take the button's place away for a while. It gets a moment to show up,
+	// and then the rest starts without it.
+	const needed = () =>
+		globalThis.Spicetify?.Platform?.PlaybackAPI?.getEvents &&
+		Spicetify.Platform.PlaybackAPI.setVolume &&
+		Spicetify.LocalStorage &&
+		Spicetify.showNotification &&
+		document.body;
+	const started = performance.now();
+	let warned = false;
+	for (;;) {
+		const waited = performance.now() - started;
+		if (needed() && (Spicetify.Playbar?.Button || waited > 20000)) break;
+		if (waited > 60000 && !warned) {
+			warned = true;
+			console.warn("[Volume Boost] Spicetify is missing something the boost needs");
+			globalThis.Spicetify?.showNotification?.("Volume Boost doesn't work with this Spotify version yet", true);
+		}
+		await new Promise((resolve) => setTimeout(resolve, warned ? 2000 : 100));
 	}
 
 	// Reloading the script replaces the running copy instead of adding a second one.
 	globalThis.__volumeBoost?.destroy();
 
 	const PORTS = [47913, 47914, 47915]; // the helper takes the first free one
-	const HELPER_VERSION = "1.0.0";
+	const HELPER_VERSION = "1.0.1";
 	const HELPER_URL =
 		"https://github.com/LostMorality/spicetify-extensions/releases/latest/download/VolumeBoost.exe";
 	const STORE = "volume-boost:settings";
@@ -52,6 +61,16 @@
 	function listen(target, type, handler, options) {
 		target.addEventListener(type, handler, options);
 		cleanup.push(() => target.removeEventListener(type, handler, options));
+	}
+
+	// Keeps one missing part of Spotify from taking everything else with it.
+	function attempt(what, action) {
+		try {
+			return action();
+		} catch (error) {
+			console.warn(`[Volume Boost] ${what}:`, error);
+			return null;
+		}
 	}
 
 	/* ---------- settings ---------- */
@@ -160,7 +179,6 @@
 
 	function watchMute() {
 		if (typeof muter?.mute !== "function") return;
-		mutePressed = -Infinity;
 		const original = muter.mute;
 		const own = Object.hasOwn(muter, "mute");
 		const mute = function (...args) {
@@ -173,6 +191,7 @@
 			return original.apply(this, args);
 		};
 		muter.mute = mute;
+		mutePressed = -Infinity;
 		cleanup.push(() => {
 			if (muter.mute !== mute) return;
 			if (own) muter.mute = original;
@@ -210,8 +229,8 @@
 		return lower.apply(playback, args);
 	}
 
-	playback.raiseVolume = raiseVolume;
-	playback.lowerVolume = lowerVolume;
+	if (typeof raise === "function" && typeof lower === "function")
+		attempt("volume keys", () => Object.assign(playback, { raiseVolume, lowerVolume }));
 	cleanup.push(() => {
 		for (const [name, patched, own] of [
 			["raiseVolume", raiseVolume, ownRaise],
@@ -390,12 +409,18 @@
 				if (!panel && this.page === document) openPanel();
 			});
 
-			container.dataset.volumeBoost = "";
-			this.frame.classList.add("vb-frame");
-			original.after(this.node);
-			this.room = new ResizeObserver(fitButton);
-			this.room.observe(this.frame);
-			this.render();
+			try {
+				container.dataset.volumeBoost = "";
+				this.frame.classList.add("vb-frame");
+				original.after(this.node);
+				this.room = new ResizeObserver(fitButton);
+				this.room.observe(this.frame);
+				this.render();
+			} catch (error) {
+				// Half a bar would leave Spotify's own hidden.
+				this.destroy();
+				throw error;
+			}
 		}
 
 		attached() {
@@ -561,7 +586,7 @@
 			this.dragging = false;
 			this.tip.remove();
 			this.node.remove();
-			this.room.disconnect();
+			this.room?.disconnect();
 			this.frame.classList.remove("vb-frame");
 			this.container.removeEventListener("wheel", this.wheelListener);
 			delete this.container.dataset.volumeBoost;
@@ -572,10 +597,25 @@
 	// A narrow window with many buttons leaves the bar no room. Ours gives way then, and a right click on the bar opens the menu.
 	function fitButton() {
 		if (panel) return;
+		if (!button.element.isConnected) return;
 		const bar = [...bars.values()].find((one) => one.container.parentElement === button.element.parentElement);
 		const hidden = button.element.style.display === "none";
 		const tight = Boolean(bar) && bar.frame.offsetWidth < (hidden ? MIN_BAR + BUTTON_WIDTH : MIN_BAR);
 		if (tight !== hidden) button.element.style.display = tight ? "none" : "";
+	}
+
+	// Covers the bar only when it is built the way ours needs it. Otherwise Spotify's own stays,
+	// and the menu has a slider that goes past 100%.
+	const unfit = new WeakSet();
+
+	function cover(container) {
+		const original = container.querySelector(ORIGINAL);
+		const track = original?.querySelector(".progress-bar");
+		if (!track || unfit.has(original)) return;
+		if (!getComputedStyle(track).getPropertyValue("--progress-bar-transform")) return;
+		const bar = attempt("volume bar", () => new BoostBar(container, original));
+		if (bar) bars.set(container, bar);
+		else unfit.add(original);
 	}
 
 	function syncBars() {
@@ -588,9 +628,7 @@
 		if (!wanted) return fitButton();
 		const pages = [document, globalThis.documentPictureInPicture?.window?.document].filter(Boolean);
 		for (const container of pages.flatMap((page) => [...page.querySelectorAll(BAR)])) {
-			if (bars.has(container)) continue;
-			const original = container.querySelector(ORIGINAL);
-			if (original?.querySelector(".progress-bar")) bars.set(container, new BoostBar(container, original));
+			if (!bars.has(container)) cover(container);
 		}
 	}
 
@@ -705,7 +743,7 @@
 						? "There is a newer helper. Download it and open it once."
 						: "Spotify can't go past 100% by itself. Download the small helper and open it once. It starts with Windows after that.";
 				getButton.textContent = old ? "Update the helper" : "Get the helper";
-				sliderRow.hidden = !usable() || settings.replaceBar;
+				sliderRow.hidden = !usable() || bars.size > 0;
 				slider.max = percent(limit());
 				slider.value = percent(level());
 				slider.style.setProperty("--fill", `${(level() / limit()) * 100}%`);
@@ -716,10 +754,10 @@
 		};
 
 		function place() {
-			const hidden = button.element.style.display === "none";
+			const hidden = !button.element.checkVisibility();
 			const box = ((hidden && [...bars.keys()].find((one) => one.ownerDocument === document)) || button.element).getBoundingClientRect();
 			node.style.left = `${clamp(box.left + box.width / 2 - node.offsetWidth / 2, 8, innerWidth - node.offsetWidth - 8)}px`;
-			node.style.bottom = `${Math.max(8, innerHeight - box.top + 12)}px`;
+			node.style.bottom = `${clamp(innerHeight - box.top + 12, 8, Math.max(8, innerHeight - node.offsetHeight - 8))}px`;
 		}
 
 		document.body.append(node);
@@ -775,13 +813,17 @@
 
 	/* ---------- start ---------- */
 
-	const button = new Spicetify.Playbar.Button("Volume Boost", ICON, () => (panel ? closePanel() : openPanel()), false, false);
+	// By the volume bar, or else at the top. Without either, a right click on the bar opens the menu.
+	const makeButton = (place) =>
+		attempt("button", () => new Spicetify[place].Button("Volume Boost", ICON, () => (panel ? closePanel() : openPanel()), false, false));
+	const button = makeButton("Playbar") ?? makeButton("Topbar") ?? { element: el("button") };
 	button.element.setAttribute("aria-label", "Volume Boost");
 	button.element.setAttribute("aria-haspopup", "dialog");
 	button.element.setAttribute("aria-expanded", "false");
 	cleanup.push(() => {
 		button.tippy?.destroy();
-		button.deregister();
+		if (button.deregister) button.deregister();
+		else button.element.remove();
 	});
 
 	function render() {
@@ -887,7 +929,7 @@
 
 	events.addListener("volume", onVolume);
 	cleanup.push(() => events.removeListener("volume", onVolume));
-	watchMute();
+	attempt("mute", watchMute);
 	const devices = connect?.getEvents?.();
 	devices?.addListener?.("update", onDevices);
 	cleanup.push(() => devices?.removeListener?.("update", onDevices));
@@ -906,7 +948,9 @@
 
 	globalThis.__volumeBoost = { destroy, setLevel, level, settings, helper };
 
-	const volume = await playback.getVolume();
+	const volume = await Promise.resolve()
+		.then(() => playback.getVolume())
+		.catch(() => null);
 	if (destroyed) return;
 	if (typeof volume === "number" && volume >= 0) base = volume;
 	observer.observe(document.body, { childList: true, subtree: true });

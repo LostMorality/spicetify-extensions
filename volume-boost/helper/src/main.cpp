@@ -242,6 +242,11 @@ struct Session {
 // Whether a level is one the helper turned down. Anything else was set by the user.
 bool isDucked(float now, float original) { return now > 0.0f && std::fabs(now / kDuck - original) <= original * 0.5f; }
 
+// Whether a level is so low that only the helper can have left it there, so it can be put right even
+// when its note is lost. The Windows mixer itself goes down in steps of one hundredth.
+bool isForgotten(float now) { return now > 0.0f && now <= kDuck * 1.02f; }
+float beforeDuck(float now) { return std::min(1.0f, now / kDuck); }
+
 class Mixer {
 public:
     std::vector<Session> scan() {
@@ -339,6 +344,8 @@ public:
                 // Someone moved Spotify in the Windows mixer: take that as its new level.
             } else if (float noted; records::read(session.id, noted) && isDucked(now, noted)) {
                 original = noted;
+            } else if (isForgotten(now)) {
+                original = beforeDuck(now);
             }
             if (!records::write(session.id, original)) {
                 failed = E_ACCESSDENIED;
@@ -355,16 +362,22 @@ public:
         return FAILED(failed) ? failed : result;
     }
 
+    // Also looks for a level that was left down without a note, as Windows remembers it for good.
     void restore() {
-        if (levels_.empty() && records::all().empty()) return;
         for (const Session& session : scan()) {
             float now = 0, original = 0;
             if (FAILED(session.volume->GetMasterVolume(&now))) continue;
             const auto known = levels_.find(session.instance);
+            bool noted = true;
             if (known != levels_.end()) original = known->second;
-            else if (!records::read(session.id, original)) continue;
-            if (isDucked(now, original) && FAILED(session.volume->SetMasterVolume(original, nullptr))) continue;
-            restored_.push_back(session.id);
+            else noted = records::read(session.id, original);
+            bool down = noted && isDucked(now, original);
+            if (!down && isForgotten(now)) {
+                original = beforeDuck(now);
+                down = true;
+            }
+            if (down && FAILED(session.volume->SetMasterVolume(original, nullptr))) continue;
+            if (noted) restored_.push_back(session.id);
         }
         for (const std::wstring& id : restored_) records::erase(id);
         restored_.clear();
@@ -749,6 +762,7 @@ private:
 
 class Worker {
     static constexpr ULONGLONG kRestAfter = 60000;
+    static constexpr ULONGLONG kLookEvery = 10000;
     // Reported while a program that Spotify started is playing sound of its own.
     static constexpr HRESULT kMixed = static_cast<HRESULT>(0x800700AA);  // ERROR_BUSY
 
@@ -779,7 +793,11 @@ public:
         if (!stream_) {
             if (wanted && GetTickCount64() >= retryAt_) engage();
             else if (!wanted) {
-                mixer_.restore();
+                // Without a note there is rarely anything to repair, so the search runs less often.
+                if (const ULONGLONG now = GetTickCount64(); now >= lookAt_ || !records::all().empty()) {
+                    mixer_.restore();
+                    lookAt_ = now + kLookEvery;
+                }
                 resting_ = false;
                 error = S_OK;
             }
@@ -846,6 +864,7 @@ public:
 private:
     void follow(DWORD pid) {
         pid_ = pid;
+        lookAt_ = 0;
         process_.reset(pid ? OpenProcess(SYNCHRONIZE, FALSE, pid) : nullptr);
     }
 
@@ -921,6 +940,7 @@ private:
     Handle process_;
     DWORD pid_ = 0;
     ULONGLONG retryAt_ = 0;
+    ULONGLONG lookAt_ = 0;  // next search for a level that was left down
     int misses_ = 0;
     bool closing_ = false, resting_ = false;
 };
