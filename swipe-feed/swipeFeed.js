@@ -2165,6 +2165,22 @@ ${TILE_CSS}`;
 		get view() {
 			return view;
 		},
+		// For other extensions, such as Discord Status. Keep these names.
+		get current() {
+			if (!view || view.closed) return null;
+			const { page, item, paused } = view;
+			return {
+				feed: page.kind === "tag" ? `#${page.title}` : page.title,
+				paused,
+				song: item && {
+					uri: item.uri,
+					name: item.name,
+					artists: item.artists.map(({ uri, name }) => ({ uri, name })),
+					album: { uri: item.album, name: item.albumName },
+					cover: item.cover,
+				},
+			};
+		},
 		destroy() {
 			opens++;
 			nowPlayingCard?.destroy();
