@@ -23,10 +23,14 @@ You need [Spicetify](https://spicetify.app), the mod that lets Spotify run exten
 
 The hashtag feed from your phone, on your computer. You hear a short preview of one song at a time and swipe on when it isn't for you.
 
-- **Find it:** press the **Swipe Feed** button at the top of Spotify. Or right-click an artist, album or playlist and pick **Open Swipe Feed**.
+- **Find it:** press the **Swipe Feed** button at the top of Spotify. Or right-click a song, artist, album or playlist and pick **Open Swipe Feed**.
 - **Next song:** scroll, or press <kbd>↓</kbd>.
 - **Next hashtag:** press <kbd>→</kbd>.
+- **More like this:** press <kbd>E</kbd> for songs by the artist, similar artists or similar songs.
+- **New songs each time:** songs you already swiped past wait until a feed has nothing new left.
 - **Like a song:** press the **+**, or <kbd>L</kbd>. Press it again to unlike it.
+
+<img src="screenshots/swipe-feed-explore.png" alt="The Explore menu with songs by an artist, similar artists and similar songs" width="260">
 
 [All keys and buttons](swipe-feed/README.md)
 
