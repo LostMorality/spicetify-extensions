@@ -5,18 +5,30 @@
 (async function swipeFeed() {
 	"use strict";
 
-	while (
-		!(
-			globalThis.Spicetify?.Platform?.History &&
-			Spicetify.Platform.LibraryAPI &&
-			Spicetify.GraphQL?.Request &&
-			Spicetify.Player?.addEventListener &&
-			Spicetify.Topbar?.Button &&
-			Spicetify.ContextMenu?.Item &&
-			document.body
-		)
-	) {
-		await new Promise((resolve) => setTimeout(resolve, 100));
+	// The feed can't do without these. A Spotify update can take the others away for a while, so they
+	// only get a moment to show up, and then just the part that uses them is missing.
+	const needed = () =>
+		globalThis.Spicetify?.Platform &&
+		Spicetify.GraphQL?.Request &&
+		Spicetify.Player?.addEventListener &&
+		Spicetify.LocalStorage &&
+		document.body;
+	const wanted = () =>
+		Spicetify.Platform.History &&
+		Spicetify.Platform.LibraryAPI &&
+		Spicetify.Topbar?.Button &&
+		Spicetify.ContextMenu?.Item;
+	const started = performance.now();
+	let warned = false;
+	for (;;) {
+		const waited = performance.now() - started;
+		if (needed() && (wanted() || waited > 20000)) break;
+		if (waited > 60000 && !warned) {
+			warned = true;
+			console.warn("[Swipe Feed] Spicetify is missing something the feed needs");
+			globalThis.Spicetify?.showNotification?.("Swipe Feed doesn't work with this Spotify version yet", true);
+		}
+		await new Promise((resolve) => setTimeout(resolve, warned ? 2000 : 100));
 	}
 
 	// Reloading the script replaces the running copy instead of adding a second one.
@@ -24,19 +36,28 @@
 
 	const STORE_TAGS = "swipe-feed:tags";
 	const STORE_MUTED = "swipe-feed:muted";
+	const STORE_BACKGROUND = "swipe-feed:background";
+	const STORE_HEARD = "swipe-feed:heard";
+	const HEARD_KEEP = 2000;
+	const REPEATS = 10;
 	const GAP = 10;
 	const MAX_HOME_TAGS = 8;
+	const MAX_STORED_TAGS = 20;
 	const MAX_PAGES = 24;
 	const MAX_PAGE_ITEMS = 400;
 	const PREFETCH_AT = 6;
 	const SLIDE_MS = 340;
 	const SECTION_URI = "spotify:section:0JQ5DABRtFWApcy61XJEvU";
 	const MANIFEST_HOST = "https://spclient.wg.spotify.com/manifests";
+	const RADIO_HOST = "https://spclient.wg.spotify.com/inspiredby-mix/v2/seed_to_playlist";
+	const MAX_BARREN = 5;
+	const EXPLORE_KEEP = 12;
 
 	// Used when the client has not registered the query yet.
 	const QUERY_HASHES = {
 		watchFeedView: "ce10864fccc53ca77c422143ee027bacf220f9d714e27ec592905334079ad743",
 		watchFeedEntity: "d1a805f815ee0c20281330317d8c00c8fce9026686a86c38bc700ccaefb9ac5c",
+		decorateContextTracks: "383de00240775c39a6afe0b1055dc562b2a3930894201f9762f3fc32a74971c7",
 	};
 
 	const FALLBACK_TAGS = [
@@ -58,6 +79,8 @@
 		share:
 			'<g fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="2.6"/><circle cx="5.5" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m7.9 10.7 7.8-4.400M7.9 13.3l7.8 4.4"/></g>',
 		more: '<circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/>',
+		explore:
+			'<circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16.6 7.4-2.7 6.5-6.5 2.7 2.7-6.5z"/>',
 		add: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7.5v9M7.5 12h9"/></g>',
 		added:
 			'<circle cx="12" cy="12" r="11"/><path d="m7.3 12.3 3.2 3.2 6.2-6.5" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -69,6 +92,24 @@
 	};
 	const svg = (name, size = 24, box = 24) =>
 		`<svg viewBox="0 0 ${box} ${box}" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${ICON[name]}</svg>`;
+
+	// The "Explore" tiles look the same inside the feed and in the Now Playing view.
+	const TILE_CSS = `
+.sf-explorer h2{margin:0;font-size:16px;line-height:1.3;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;container-type:inline-size}
+.sf-explorer .sf-tiles button.sf-tile{appearance:none;position:relative;display:block;width:100%;aspect-ratio:9/16;margin:0;padding:0;border:0;border-radius:8px;overflow:hidden;background:#3d3d3d;color:#fff;font:inherit;text-align:left;white-space:normal;cursor:pointer}
+.sf-explorer .sf-tiles button.sf-tile:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.sf-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s ease,transform .2s ease}
+.sf-tile img.sf-ready{opacity:1}
+.sf-tile:hover img{transform:scale(1.04)}
+.sf-tile::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 25%,rgba(0,0,0,.6) 60%,rgba(0,0,0,.85) 100%)}
+.sf-tile span{position:absolute;z-index:1;left:7%;right:3%;bottom:6%;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:clamp(10.5px,4.7cqw,16px);line-height:1.25;font-weight:700;overflow-wrap:break-word;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+@media (prefers-reduced-motion:reduce){.sf-tile img{transition:none}.sf-tile:hover img{transform:none}}
+`;
+	const CARD_CSS = `${TILE_CSS}
+.sf-nowcard{flex:none;box-sizing:border-box;width:100%;margin-top:16px;padding:16px;border-radius:8px;background:var(--background-elevated-base,#1f1f1f);color:var(--text-base,#fff)}
+.sf-nowcard[hidden]{display:none}
+`;
 
 	const CSS = `
 .sf-root{position:fixed;z-index:90;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0b0b0b;color:#fff;opacity:0;transition:opacity .18s ease;outline:none;user-select:none;-webkit-app-region:no-drag;border-radius:8px}
@@ -103,6 +144,7 @@ video.sf-media.sf-ready{opacity:1}
 .sf-root .sf-follow{flex:none;height:calc(var(--sf-u)*27px);padding:0 calc(var(--sf-u)*9px);border:1px solid rgba(255,255,255,.65);border-radius:99px;font-size:calc(var(--sf-u)*13px);font-weight:700;white-space:nowrap}
 .sf-root .sf-follow:hover{border-color:#fff}
 .sf-root .sf-round{flex:none;margin-left:auto;width:calc(var(--sf-u)*36px);height:calc(var(--sf-u)*36px);display:grid;place-items:center;border-radius:50%}
+.sf-root .sf-round+.sf-round{margin-left:0}
 .sf-round svg{width:calc(var(--sf-u)*24px);height:calc(var(--sf-u)*24px)}
 .sf-root .sf-round:hover{background:rgba(255,255,255,.14)}
 .sf-tags{margin-top:calc(var(--sf-u)*6px)}
@@ -144,17 +186,36 @@ video.sf-media.sf-ready{opacity:1}
 .sf-root .sf-nav button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1)}
 .sf-root .sf-nav button:not([disabled]):hover{background:rgba(255,255,255,.2)}
 .sf-narrow .sf-nav{display:none}
-.sf-menu{position:absolute;z-index:4;right:calc(var(--sf-u)*14px);bottom:calc(var(--sf-u)*118px);width:min(250px,calc(100% - 28px));max-height:60%;overflow-y:auto;padding:4px;border-radius:6px;background:#282828;box-shadow:0 12px 32px rgba(0,0,0,.6);font-size:14px;cursor:default}
+.sf-menu{position:absolute;z-index:4;right:calc(var(--sf-u)*14px);bottom:calc(var(--sf-u)*158px);width:min(250px,calc(100% - 28px));max-height:60%;overflow-y:auto;padding:4px;border-radius:6px;background:#282828;box-shadow:0 12px 32px rgba(0,0,0,.6);font-size:14px;cursor:default}
 .sf-root .sf-menu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sf-root .sf-menu button:hover,.sf-root .sf-menu button:focus-visible{background:rgba(255,255,255,.12);outline:none}
+.sf-root .sf-menu button.sf-switch{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sf-line{height:1px;margin:4px 0;background:rgba(255,255,255,.12)}
+.sf-switch i{flex:none;position:relative;width:32px;height:18px;border-radius:99px;background:#7c7c7c;transition:background-color .15s ease}
+.sf-switch i::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s ease}
+.sf-switch[aria-checked=true] i{background:#1ed760}
+.sf-switch[aria-checked=true] i::after{transform:translateX(14px)}
+.sf-menu.sf-explorer{left:calc(var(--sf-u)*14px);width:auto;max-height:calc(100% - var(--sf-u)*230px);padding:14px;border-radius:12px}
 .sf-menu p{margin:0;padding:10px 12px;color:#b3b3b3}
 .sf-toast{position:absolute;z-index:5;left:50%;bottom:24px;max-width:calc(100% - 32px);transform:translate(-50%,12px);padding:12px 20px;border-radius:8px;background:#fff;color:#000;font-size:14px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,.4);opacity:0;transition:.18s ease;pointer-events:none;text-align:center}
 .sf-toast.sf-on{opacity:1;transform:translate(-50%,0)}
 .sf-toast.sf-error{background:#e91429;color:#fff}
 @media (prefers-reduced-motion:reduce){.sf-root,.sf-root *{transition-duration:.01ms!important}}
-`;
+${TILE_CSS}`;
 
 	const P = Spicetify.Platform;
+
+	// Keeps one missing part of Spotify from taking the whole feed with it.
+	function attempt(what, action) {
+		try {
+			return action();
+		} catch (error) {
+			console.warn(`[Swipe Feed] ${what}:`, error);
+			return null;
+		}
+	}
+	const onNavigate = (handler) => attempt("navigation", () => P.History.listen(handler)) ?? (() => {});
+
 	let view = null;
 	let resuming = 0; // the music was told to go on, but Spotify may not report it as playing yet
 	const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -166,25 +227,70 @@ video.sf-media.sf-ready{opacity:1}
 
 	/* ---------- data ---------- */
 
+	const foundHashes = new Map();
+
 	function definition(name) {
-		return (
-			Spicetify.GraphQL.Definitions?.[name] ?? {
-				name,
-				operation: "query",
-				sha256Hash: QUERY_HASHES[name],
-				value: null,
-			}
-		);
+		const known = Spicetify.GraphQL.Definitions?.[name] ?? { name, operation: "query", sha256Hash: QUERY_HASHES[name], value: null };
+		return foundHashes.has(name) ? { ...known, sha256Hash: foundHashes.get(name) } : known;
 	}
 
-	async function query(name, variables) {
-		// Without a connection Spotify leaves the request hanging, so it gets a time limit.
+	// Without a connection Spotify leaves a request hanging, so each one gets a time limit.
+	function timed(name, request) {
 		let timer;
 		const limit = new Promise((_, reject) => {
 			timer = setTimeout(() => reject(new Error(`${name} took too long`)), 12000);
 		});
-		const request = Spicetify.GraphQL.Request(definition(name), variables);
-		const response = await Promise.race([request, limit]).finally(() => clearTimeout(timer));
+		return Promise.race([request, limit]).finally(() => clearTimeout(timer));
+	}
+
+	// Spotify's own files name the queries this version uses. They are only read when the server
+	// no longer knows the one above.
+	async function findHashes() {
+		const missing = new Map(
+			Object.keys(QUERY_HASHES).map((name) => [name, new RegExp(`"${name}","query","([0-9a-f]{64})"`)])
+		);
+		const main = [...document.scripts].map((script) => script.src).filter((src) => src.startsWith(`${location.origin}/`));
+		const files = new Set([...main, "/xpui.js"]);
+		const listed = files.size;
+		// The main file has one long list with the names of all the others, which are added while this goes on.
+		for (const file of files) {
+			const text = await fetch(file)
+				.then((response) => (response.ok ? response.text() : ""))
+				.catch(() => "");
+			for (const [name, pattern] of missing) {
+				const hash = pattern.exec(text)?.[1];
+				if (!hash) continue;
+				foundHashes.set(name, hash);
+				missing.delete(name);
+			}
+			if (!missing.size) return;
+			if (files.size > listed) continue;
+			const lists = text.match(/(?:\d+:"[\w-]+",){20,}/g) ?? [];
+			const names = lists.flatMap((list) => [...list.matchAll(/:"([\w-]+)"/g)].map(([, found]) => found));
+			const likely = (found) => /watch-?feed/i.test(found);
+			names.sort((x, y) => likely(y) - likely(x));
+			for (const found of names.slice(0, 600)) files.add(`/${found}.js`);
+		}
+	}
+
+	let hashSearch = null;
+
+	async function query(name, variables) {
+		let used;
+		const send = () => {
+			used = definition(name);
+			return timed(name, Spicetify.GraphQL.Request(used, variables));
+		};
+		const outdated = (problem) => /persisted|fallback/i.test(`${problem?.name} ${problem?.message}`);
+		let response = await send().catch((error) => {
+			if (!outdated(error)) throw error;
+			return { errors: [error] };
+		});
+		if (!response?.data && response?.errors?.some(outdated)) {
+			hashSearch ??= findHashes();
+			await hashSearch;
+			if (foundHashes.has(name) && foundHashes.get(name) !== used.sha256Hash) response = await send();
+		}
 		if (!response?.data) throw new Error(response?.errors?.[0]?.message ?? `${name} returned nothing`);
 		return response.data;
 	}
@@ -203,6 +309,44 @@ video.sf-media.sf-ready{opacity:1}
 		})();
 		return countryPromise;
 	}
+
+	function shuffle(list) {
+		for (let i = list.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[list[i], list[j]] = [list[j], list[i]];
+		}
+		return list;
+	}
+
+	// Songs already shown in a feed, oldest first. Spotify sends much the same list each time, so
+	// these are set aside until a feed has nothing new left.
+	const heard = (() => {
+		let ids;
+		try {
+			ids = new Set(JSON.parse(Spicetify.LocalStorage.get(STORE_HEARD) ?? "[]").filter((id) => typeof id === "string"));
+		} catch {
+			ids = new Set();
+		}
+		return {
+			has: (item) => ids.has(idOf(item.uri)),
+			add(item) {
+				const id = idOf(item.uri);
+				ids.delete(id);
+				ids.add(id);
+				if (ids.size > HEARD_KEEP) ids.delete(ids.values().next().value);
+				try {
+					Spicetify.LocalStorage.set(STORE_HEARD, JSON.stringify([...ids]));
+				} catch (error) {
+					console.warn("[Swipe Feed] can't remember this song:", error.message);
+				}
+			},
+			oldestFirst(items) {
+				const order = new Map([...ids].map((id, i) => [id, i]));
+				const rank = (item) => order.get(idOf(item.uri)) ?? -1;
+				return items.sort((a, b) => rank(a) - rank(b));
+			},
+		};
+	})();
 
 	const pickImage = (sources, wanted) => {
 		const sorted = [...(sources ?? [])].sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
@@ -283,17 +427,31 @@ video.sf-media.sf-ready{opacity:1}
 		};
 	}
 
+	// Spotify keeps a playlist of similar songs for every artist and song.
+	async function fetchRadio(seed) {
+		const found = await timed("radio", Spicetify.CosmosAsync.get(`${RADIO_HOST}/${seed}?response-format=json`));
+		if (!Array.isArray(found?.mediaItems)) throw new Error(`No similar songs for ${seed}`);
+		const id = /^spotify:playlist:(\w+)$/.exec(found.mediaItems[0]?.uri ?? "")?.[1];
+		return id ? fetchEntity(`spotify:watch-feed:playlist:${id}`, 0) : { items: [], next: null };
+	}
+
+	// Kinds: "tag" for a hashtag, "entity" for an artist, album or playlist, "radio" for similar songs.
 	const makePage = (kind, uri, title) => ({
 		kind,
 		uri,
 		title,
 		items: [],
+		found: [], // every song in the order it came, shown or not
+		repeats: [], // songs from earlier visits, kept for when the new ones run out
+		visited: false,
 		seen: new Set(),
 		index: 0,
 		offset: 0,
 		related: new Map(),
 		sources: [],
 		usedSources: new Set([uri]),
+		barren: 0,
+		skip: null,
 		done: false,
 		error: null,
 		loading: null,
@@ -302,7 +460,7 @@ video.sf-media.sf-ready{opacity:1}
 	// Spotify repeats a hashtag's songs once its short list runs out. When a request brings
 	// nothing new, the page carries on with the hashtags its own songs mention most.
 	function nextSource(page) {
-		if (page.items.length >= MAX_PAGE_ITEMS) return false;
+		if (page.found.length >= MAX_PAGE_ITEMS) return false;
 		const [next] = [...page.related.values()]
 			.filter((t) => !page.usedSources.has(t.uri))
 			.sort((a, b) => b.count - a.count);
@@ -312,46 +470,151 @@ video.sf-media.sf-ready{opacity:1}
 		return true;
 	}
 
+	// One radio has about 20 songs. After that the page goes on with the radio of its own songs, closest first.
+	function nextSeed(page) {
+		if (page.found.length >= MAX_PAGE_ITEMS || page.barren >= MAX_BARREN) return false;
+		const next = page.found.find((item) => !page.usedSources.has(item.uri));
+		if (!next) return false;
+		page.usedSources.add(next.uri);
+		page.sources = [next.uri];
+		return true;
+	}
+
+	function loadPart(page) {
+		const source = page.sources[0];
+		if (page.kind === "radio") return fetchRadio(source);
+		if (page.kind === "entity") return fetchEntity(page.uri, page.offset);
+		return source ? fetchTag(source, 0, []) : fetchTag(page.uri, page.offset, page.found.map((i) => i.uri));
+	}
+
+	function addRepeats(page, count) {
+		page.items.push(...heard.oldestFirst(page.repeats).splice(0, count));
+	}
+
+	// A feed loaded ahead of time can hold songs that another feed has shown since.
+	function setAsideRepeats(page) {
+		const known = page.items.filter(heard.has);
+		if (!known.length || known.length === page.items.length) return;
+		page.items = page.items.filter((item) => !known.includes(item));
+		if (page.done) page.items.push(...heard.oldestFirst(known));
+		else page.repeats.push(...known);
+	}
+
 	function loadMore(page) {
 		if (page.done) return Promise.resolve();
 		page.loading ??= (async () => {
 			page.error = null;
+			let added = 0;
 			try {
-				for (let attempt = 0, added = 0; attempt < 4 && added < 5 && !page.done; attempt++) {
+				for (let attempt = 0; attempt < 4 && added < 5 && !page.done; attempt++) {
 					const source = page.sources[0];
-					const result =
-						page.kind === "entity"
-							? await fetchEntity(page.uri, page.offset)
-							: await fetchTag(source ?? page.uri, source ? 0 : page.offset, source ? [] : page.items.map((i) => i.uri));
+					const result = await loadPart(page);
 					if (!source && result.title) page.title = result.title;
 					let fresh = 0;
+					const unheard = [];
 					for (const item of result.items) {
-						if (page.seen.has(item.uri)) continue;
+						if (page.seen.has(item.uri) || page.skip?.(item)) continue;
 						page.seen.add(item.uri);
-						page.items.push(item);
+						page.found.push(item);
+						(heard.has(item) ? page.repeats : unheard).push(item);
 						fresh++;
 						for (const tag of item.tags) {
 							const known = page.related.get(tag.uri);
 							page.related.set(tag.uri, { uri: tag.uri, count: (known?.count ?? 0) + 1 });
 						}
 					}
-					added += fresh;
+					page.items.push(...shuffle(unheard));
+					added += unheard.length;
 					const more = result.next > page.offset;
 					page.offset = result.next ?? 0;
 					// An artist, album or playlist ends with its own songs.
 					if (page.kind === "entity") page.done = !more;
-					else if ((source || !result.next || fresh < 5) && !nextSource(page)) page.done = true;
+					else if (page.kind === "radio") {
+						page.barren = fresh ? 0 : page.barren + 1;
+						page.done = !nextSeed(page);
+					} else if ((source || !result.next || fresh < 5) && !nextSource(page)) page.done = true;
 				}
 			} catch (error) {
 				console.error("[Swipe Feed]", error);
-				// "Try again" moves past a broken follow-up hashtag when there is another one.
-				if (page.sources.length) nextSource(page);
+				// "Try again" moves past a broken follow-up source when there is another one.
+				if (page.kind === "radio") nextSeed(page);
+				else if (page.sources.length) nextSource(page);
 				page.error = error;
 			} finally {
+				if (page.done) addRepeats(page, Infinity);
+				else if (!added) addRepeats(page, REPEATS);
 				page.loading = null;
 			}
 		})();
 		return page.loading;
+	}
+
+	/* ---------- explore ---------- */
+
+	// Same three feeds as the "Explore" card on mobile. They are kept for a while, so a tile that
+	// already shows its picture opens without loading again.
+	const exploreCache = new Map();
+	function explorePage(kind, uri, title, setUp) {
+		let page = exploreCache.get(uri);
+		exploreCache.delete(uri);
+		// Once it has been looked at, the next visit gets a new one with other songs.
+		if (!page || (page.visited && !view?.pages.includes(page))) {
+			page = makePage(kind, uri, title);
+			setUp?.(page);
+		}
+		exploreCache.set(uri, page);
+		if (exploreCache.size > EXPLORE_KEEP) exploreCache.delete(exploreCache.keys().next().value);
+		return page;
+	}
+
+	function explorePages({ uri, name, artist }) {
+		const radio = (seed, label, skip) =>
+			explorePage("radio", `swipe-feed:radio:${seed}`, `Similar to ${label}`, (page) => {
+				page.sources = [seed];
+				page.usedSources.add(seed);
+				page.skip = skip;
+			});
+		return [
+			explorePage("entity", `spotify:watch-feed:artist:${idOf(artist.uri)}`, `Songs by ${artist.name}`),
+			radio(artist.uri, artist.name, (item) => item.artists.some((a) => a.uri === artist.uri)),
+			radio(uri, name, (item) => item.uri === uri),
+		];
+	}
+
+	const songOf = (item) => {
+		const artist = item?.artists?.[0];
+		const usable = /^spotify:track:\w+$/.test(item?.uri ?? "") && /^spotify:artist:\w+$/.test(artist?.uri ?? "");
+		return usable && item.name && artist.name ? { uri: item.uri, name: item.name, artist } : null;
+	};
+
+	const pictureOf = ({ canvas, cover }) => (canvas?.isImage ? canvas.url : canvas?.poster) || cover;
+
+	function exploreTiles(pages, onPick) {
+		const grid = h("div", "sf-tiles");
+		const shown = new Set();
+		let before = Promise.resolve();
+		for (const page of pages) {
+			const tile = h("button", "sf-tile", { type: "button", title: page.title });
+			tile.append(h("span", "", { textContent: page.title }));
+			tile.addEventListener("click", () => onPick(page));
+			grid.append(tile);
+			const loaded = page.items.length ? null : loadMore(page);
+			before = before.then(async () => {
+				await loaded;
+				if (!page.items.length) return void (tile.hidden = page.done);
+				// Similar feeds often begin with the same song. Each tile leads with one of its own.
+				if (!view?.pages.includes(page)) {
+					const own = page.items.findIndex((item) => !shown.has(pictureOf(item)));
+					if (own > 0) page.items.unshift(...page.items.splice(own, 1));
+				}
+				const src = pictureOf(page.items[0]);
+				shown.add(src);
+				if (!src) return;
+				const image = h("img", "", { alt: "", draggable: false, onload: () => image.classList.add("sf-ready"), src });
+				tile.prepend(image);
+			});
+		}
+		return grid;
 	}
 
 	const readTags = () => {
@@ -362,6 +625,14 @@ video.sf-media.sf-ready{opacity:1}
 			return [];
 		}
 	};
+
+	// A different pick and order on each visit. Favourites stay the most likely.
+	const pickTags = (tags) =>
+		tags
+			.map((tag, i) => ({ tag, place: i + Math.random() * MAX_HOME_TAGS }))
+			.sort((a, b) => a.place - b.place)
+			.slice(0, MAX_HOME_TAGS)
+			.map(({ tag }) => tag);
 
 	// The mobile app picks the hashtags from what you listen to. This does the same from the
 	// song that is playing and the last things you played.
@@ -394,7 +665,7 @@ video.sf-media.sf-ready{opacity:1}
 		}
 		return [...scores.values()]
 			.sort((a, b) => b.score - a.score)
-			.slice(0, MAX_HOME_TAGS)
+			.slice(0, MAX_STORED_TAGS)
 			.map(({ title, uri }) => ({ title, uri }));
 	}
 
@@ -584,14 +855,16 @@ video.sf-media.sf-ready{opacity:1}
 	/* ---------- feed view ---------- */
 
 	class FeedView {
-		constructor(pages, resumeMusic = false) {
+		constructor(pages, resumeMusic = false, start = 0) {
 			this.pages = pages;
-			this.pageIndex = 0;
+			this.pageIndex = start;
 			this.slides = new Map();
 			this.columns = new Map();
 			this.saved = new Map();
 			this.saving = new Set(); // still being sent; the same artist can be on several cards
 			this.cleanups = [];
+			this.filling = new Set();
+			this.background = Spicetify.LocalStorage.get(STORE_BACKGROUND) !== "false";
 			this.paused = false;
 			this.closed = false;
 			this.visit = 0;
@@ -600,12 +873,18 @@ video.sf-media.sf-ready{opacity:1}
 			const late = performance.now() < resuming;
 			this.resumeMusic = resumeMusic || late || Spicetify.Player.isPlaying();
 			this.settled = late ? resuming : 0;
-			this.build();
-			if (this.resumeMusic) Spicetify.Player.pause();
-			this.layout();
-			this.render();
-			this.activate();
-			this.frame = requestAnimationFrame((t) => this.tick(t));
+			try {
+				this.build();
+				if (this.resumeMusic) Spicetify.Player.pause();
+				this.layout();
+				this.render();
+				this.activate();
+				this.frame = requestAnimationFrame((t) => this.tick(t));
+			} catch (error) {
+				// Half a feed would be stuck on screen.
+				this.close();
+				throw error;
+			}
 		}
 
 		get page() {
@@ -655,10 +934,10 @@ video.sf-media.sf-ready{opacity:1}
 			this.downButton = this.button("", "down", "Next song", () => this.step(1));
 			vertical.append(this.upButton, this.downButton);
 			const left = h("div", "sf-nav sf-hl");
-			this.leftButton = this.button("", "left", "Previous hashtag", () => this.turn(-1));
+			this.leftButton = this.button("", "left", "Previous feed", () => this.turn(-1));
 			left.append(this.leftButton);
 			const right = h("div", "sf-nav sf-hr");
-			this.rightButton = this.button("", "right", "Next hashtag", () => this.turn(1));
+			this.rightButton = this.button("", "right", "Next feed", () => this.turn(1));
 			right.append(this.rightButton);
 
 			this.toastBox = h("div", "sf-toast");
@@ -680,6 +959,7 @@ video.sf-media.sf-ready{opacity:1}
 			this.listen(window, "keyup", (e) => this.keyUp(e), true);
 			this.listen(document, "visibilitychange", () => this.syncPlayback());
 			this.listen(this.preview.audio, "error", () => this.previewFailed());
+			this.listen(this.preview.audio, "ended", () => this.previewEnded());
 
 			this.onPlayPause = () => {
 				// Pressing play on the normal player hands the sound over to it.
@@ -694,7 +974,7 @@ video.sf-media.sf-ready{opacity:1}
 			Spicetify.Player.addEventListener("onplaypause", this.onPlayPause);
 			this.cleanups.push(() => Spicetify.Player.removeEventListener("onplaypause", this.onPlayPause));
 			this.cleanups.push(
-				P.History.listen(() => {
+				onNavigate(() => {
 					if (!this.closed) this.close();
 				})
 			);
@@ -771,6 +1051,7 @@ video.sf-media.sf-ready{opacity:1}
 			for (let p = this.pageIndex - 1; p <= this.pageIndex + 1; p++) {
 				const page = this.pages[p];
 				if (!page) continue;
+				if (!page.visited) setAsideRepeats(page);
 				let column = this.columns.get(page);
 				if (!column) {
 					column = h("div", "sf-column");
@@ -785,6 +1066,12 @@ video.sf-media.sf-ready{opacity:1}
 					if (!item) continue;
 					const key = `${page.uri}|${i}`;
 					wanted.add(key);
+					const old = this.slides.get(key);
+					if (old && old.item !== item) {
+						this.releaseVideo(old);
+						old.element.remove();
+						this.slides.delete(key);
+					}
 					if (!this.slides.has(key)) {
 						const slide = this.createSlide(item, page);
 						slide.element.style.top = `${i * (this.cardHeight + GAP)}px`;
@@ -829,7 +1116,7 @@ video.sf-media.sf-ready{opacity:1}
 					h("p", "", { textContent: page.items.length ? "That's everything here" : "No songs here yet" }),
 					h("button", "sf-pill", {
 						type: "button",
-						textContent: last ? "Close" : "Next hashtag",
+						textContent: last ? "Close" : "Next feed",
 						onclick: () => (last ? this.close() : this.turn(1)),
 					})
 				);
@@ -840,7 +1127,7 @@ video.sf-media.sf-ready{opacity:1}
 		renderHead() {
 			const { page } = this;
 			const atEnd = page.index >= page.items.length;
-			this.title.textContent = page.kind === "entity" ? page.title : `#${page.title}`;
+			this.title.textContent = page.kind === "tag" ? `#${page.title}` : page.title;
 			const count = this.pages.length;
 			const first = clamp(this.pageIndex - 1, 0, Math.max(0, count - 4));
 			this.dots.replaceChildren();
@@ -909,7 +1196,14 @@ video.sf-media.sf-ready{opacity:1}
 			}
 			slide.more = this.button("sf-round", "more", "More options", () => this.openMenu(item));
 			slide.more.setAttribute("aria-haspopup", "menu");
-			tagRow.append(tagList, slide.more);
+			tagRow.append(tagList);
+			const song = songOf(item);
+			if (song) {
+				const explore = this.button("sf-round", "explore", "Find similar music", () => this.openExplore(song));
+				explore.setAttribute("aria-haspopup", "menu");
+				tagRow.append(explore);
+			}
+			tagRow.append(slide.more);
 
 			const card = h("div", "sf-card");
 			const track = h("button", "sf-track", { type: "button", title: `${item.name} - ${names}` });
@@ -972,34 +1266,46 @@ video.sf-media.sf-ready{opacity:1}
 				}
 			}
 			if (item) {
+				page.visited = true;
+				heard.add(item);
 				this.backdrop.style.backgroundColor = item.colour;
 				this.preview.load(item.preview);
 				this.syncPlayback();
-				this.startVideo(slide);
+				if (!document.hidden) this.startVideo(slide);
 				this.loadDetails(slide, visit);
 				this.preview.prepare(page.items[page.index + 1]?.preview);
 				const upcoming = this.slides.get(`${page.uri}|${page.index + 1}`);
-				if (upcoming) this.prepareVideo(upcoming);
+				if (upcoming && !document.hidden) this.prepareVideo(upcoming);
 			} else this.preview.pause();
 			if (page.items.length - page.index <= PREFETCH_AT) this.fill(page);
 			const neighbour = this.pages[this.pageIndex + 1];
 			if (neighbour && !neighbour.items.length) this.fill(neighbour);
 		}
 
+		// The loading or error card on screen may have just become a song.
+		showArrived(page) {
+			if (page !== this.page || !this.item || this.item === this.shown) return false;
+			this.render();
+			this.place(false);
+			this.activate(this.paused);
+			return true;
+		}
+
 		async fill(page, force) {
-			if (page.done || page.loading || (page.error && !force && page.items.length)) return;
-			const request = loadMore(page);
+			if (force && this.showArrived(page)) return;
+			if (page.done || this.filling.has(page) || (page.error && !force && page.items.length)) return;
+			this.filling.add(page);
+			const request = loadMore(page); // an "Explore" tile may already be loading it
 			if (force) this.render();
 			await request;
+			this.filling.delete(page);
 			if (this.closed || !this.pages.includes(page)) return;
 			this.render();
-			// The loading card on screen may have just become a song.
-			if (page === this.page && this.item && this.item !== this.shown) {
-				this.place(false);
-				this.activate(this.paused);
-			}
+			if (this.showArrived(page) || page !== this.page || this.item) return;
 			// Several requests in a row can bring only known songs. Someone waiting here needs the next ones.
-			if (page === this.page && !this.item && !page.error) return this.fill(page);
+			if (!page.error && !page.done) return this.fill(page);
+			// Nothing came. In the background nobody is there to swipe on.
+			if (document.hidden && this.background && !this.paused) this.nextPlayable();
 		}
 
 		// A preview never plays over the music.
@@ -1011,13 +1317,17 @@ video.sf-media.sf-ready{opacity:1}
 
 		syncPlayback() {
 			const { item, slide } = this;
-			const shouldPlay = !!item && !this.paused && !document.hidden && !this.closed;
+			const { hidden } = document;
+			const shouldPlay = !!slide && item === this.shown && !this.paused && !(hidden && !this.background) && !this.closed;
+			// On screen a preview repeats until the next swipe. With nobody there to swipe, it moves on.
+			this.preview.audio.loop = !hidden;
 			slide?.element.classList.toggle("sf-is-paused", this.paused);
 			if (shouldPlay) {
 				this.preview.play().catch((error) => {
 					console.error("[Swipe Feed]", error);
 				});
-				slide?.video?.play().catch(() => {});
+				if (hidden) slide.video?.pause();
+				else this.startVideo(slide);
 			} else {
 				this.preview.pause();
 				slide?.video?.pause();
@@ -1029,6 +1339,26 @@ video.sf-media.sf-ready{opacity:1}
 			this.paused = paused;
 			if (!paused) this.takeOver();
 			this.syncPlayback();
+		}
+
+		previewEnded() {
+			if (this.closed || this.paused || !this.item || !document.hidden) return;
+			this.failures = 0;
+			const { page } = this;
+			if (page.index < page.items.length - 1 || !(page.done || page.error)) this.step(1);
+			else this.nextPlayable();
+		}
+
+		// Goes on with the next feed that has songs, or may have. After the last feed comes the first.
+		nextPlayable() {
+			const order = [...this.pages.slice(this.pageIndex + 1), ...this.pages.slice(0, this.pageIndex + 1)];
+			const next = order.find((page) => page.items.length || !(page.done || page.error));
+			if (!next) return;
+			if (next === this.page || next.index >= next.items.length) next.index = 0;
+			this.pageIndex = this.pages.indexOf(next);
+			this.render();
+			this.place(false);
+			this.activate();
 		}
 
 		previewFailed() {
@@ -1090,7 +1420,8 @@ video.sf-media.sf-ready{opacity:1}
 			const uris = [item.uri, ...item.artists.map((a) => a.uri)];
 			const unknown = uris.filter((uri) => !this.saved.has(uri));
 			if (unknown.length)
-				Promise.resolve(P.LibraryAPI.contains(...unknown))
+				Promise.resolve()
+					.then(() => P.LibraryAPI.contains(...unknown))
 					.then((states) => {
 						unknown.forEach((uri, i) => this.saved.has(uri) || this.saved.set(uri, !!states[i]));
 						this.paintAll();
@@ -1160,7 +1491,13 @@ video.sf-media.sf-ready{opacity:1}
 		}
 
 		openTag(tag) {
-			const existing = this.pages.findIndex((p) => p.uri === tag.uri);
+			this.openPage(makePage("tag", tag.uri, tag.title));
+		}
+
+		/* Puts a feed next to the current one and turns to it. */
+		openPage(page) {
+			const existing = this.pages.findIndex((p) => p.uri === page.uri);
+			if (existing === this.pageIndex) return;
 			if (existing >= 0) {
 				// Pages further than one step away are not drawn, so jump next to it first.
 				const distance = existing - this.pageIndex;
@@ -1172,7 +1509,7 @@ video.sf-media.sf-ready{opacity:1}
 				}
 				return this.turn(Math.sign(existing - this.pageIndex));
 			}
-			this.pages.splice(this.pageIndex + 1, 0, makePage("tag", tag.uri, tag.title));
+			this.pages.splice(this.pageIndex + 1, 0, page);
 			if (this.pages.length > MAX_PAGES) {
 				if (this.pageIndex + 2 < this.pages.length) this.pages.pop();
 				else {
@@ -1316,10 +1653,10 @@ video.sf-media.sf-ready{opacity:1}
 			if (event.ctrlKey || event.metaKey || event.altKey || this.elsewhere(event)) return;
 			if (event.key === "Tab") return void this.tab(event);
 			if (this.menu && event.key !== "Escape") {
-				const buttons = [...this.menu.querySelectorAll("button")];
+				const buttons = [...this.menu.querySelectorAll("button:not([hidden])")];
 				const current = buttons.indexOf(document.activeElement);
-				if (event.key === "ArrowDown") buttons[(current + 1) % buttons.length]?.focus();
-				else if (event.key === "ArrowUp") buttons[(current - 1 + buttons.length) % buttons.length]?.focus();
+				if (event.key === "ArrowDown" || event.key === "ArrowRight") buttons[(current + 1) % buttons.length]?.focus();
+				else if (event.key === "ArrowUp" || event.key === "ArrowLeft") buttons[(current - 1 + buttons.length) % buttons.length]?.focus();
 				else if (event.key !== "Enter" && event.key !== " ") return;
 				event.stopImmediatePropagation();
 				if (event.key.startsWith("Arrow")) event.preventDefault();
@@ -1335,6 +1672,7 @@ video.sf-media.sf-ready{opacity:1}
 				" ": () => this.setPaused(!this.paused),
 				m: () => this.toggleMute(),
 				l: () => this.slide && this.toggleSave(this.slide),
+				e: () => this.item && songOf(this.item) && this.openExplore(songOf(this.item)),
 				Escape: () => (this.menu ? this.closeMenu(true) : this.close()),
 			};
 			// On keyboards with another alphabet the letters go by their place.
@@ -1426,7 +1764,12 @@ video.sf-media.sf-ready{opacity:1}
 		go(uri) {
 			const match = /^spotify:(artist|album|track):(\w+)$/.exec(uri ?? "");
 			if (!match) return;
-			P.History.push(`/${match[1]}/${match[2]}`);
+			try {
+				P.History.push(`/${match[1]}/${match[2]}`);
+			} catch (error) {
+				console.error("[Swipe Feed]", error);
+				return notify("Couldn't open that page", true);
+			}
 			this.close();
 		}
 
@@ -1468,11 +1811,41 @@ video.sf-media.sf-ready{opacity:1}
 			return this.menu;
 		}
 
-		openMenu(item) {
-			if (this.menu) return this.closeMenu(true);
-			// Someone on the keyboard goes back to the same button afterwards.
+		// Someone on the keyboard goes back to the same button afterwards.
+		rememberOpener() {
 			const { activeElement } = document;
 			this.opener = this.root.contains(activeElement) && activeElement.matches(":focus-visible") ? activeElement : null;
+		}
+
+		openExplore(song) {
+			const open = this.menu?.classList.contains("sf-explorer");
+			if (this.menu) this.closeMenu(true);
+			if (open) return;
+			this.rememberOpener();
+			const menu = this.showMenu([]);
+			menu.classList.add("sf-explorer");
+			menu.setAttribute("aria-label", `Explore ${song.artist.name}`);
+			const tiles = exploreTiles(explorePages(song), (page) => {
+				this.closeMenu(true);
+				this.openPage(page);
+			});
+			for (const tile of tiles.children) tile.setAttribute("role", "menuitem");
+			menu.append(h("h2", "", { textContent: `Explore ${song.artist.name}` }), tiles);
+			tiles.firstChild.focus({ preventScroll: true });
+		}
+
+		toggleBackground(button) {
+			this.background = !this.background;
+			Spicetify.LocalStorage.set(STORE_BACKGROUND, String(this.background));
+			button.setAttribute("aria-checked", String(this.background));
+			this.syncPlayback();
+		}
+
+		openMenu(item) {
+			const open = this.menu && !this.menu.classList.contains("sf-explorer");
+			if (this.menu) this.closeMenu(true);
+			if (open) return;
+			this.rememberOpener();
 			const then = (action) => () => {
 				this.closeMenu(true);
 				action();
@@ -1484,6 +1857,15 @@ video.sf-media.sf-ready{opacity:1}
 				["Go to artist", then(() => this.go(item.artists[0]?.uri))],
 				["Go to album", then(() => this.go(item.album))],
 			]);
+			const toggle = h("button", "sf-switch", {
+				type: "button",
+				title: "Keeps the feed playing while Spotify is minimized",
+				onclick: () => this.toggleBackground(toggle),
+			});
+			toggle.setAttribute("role", "menuitemcheckbox");
+			toggle.setAttribute("aria-checked", String(this.background));
+			toggle.append(h("span", "", { textContent: "Play in background" }), h("i"));
+			this.menu.append(h("div", "sf-line"), toggle);
 		}
 
 		async openPlaylists(item) {
@@ -1544,15 +1926,19 @@ video.sf-media.sf-ready{opacity:1}
 			for (const slide of this.slides.values()) this.releaseVideo(slide);
 			this.preview.close();
 			for (const [key, entry] of [...canvasCache]) dropCanvas(key, entry);
-			this.root.classList.remove("sf-open");
-			this.root.inert = true;
-			setTimeout(() => this.root.remove(), 200);
+			if (this.root) {
+				this.root.classList.remove("sf-open");
+				this.root.inert = true;
+				setTimeout(() => this.root.remove(), 200);
+			}
 			if (this.previousFocus?.isConnected) this.previousFocus.focus?.({ preventScroll: true });
 			if (this.resumeMusic) {
 				resuming = performance.now() + 1500;
 				Spicetify.Player.play();
 			}
 			if (view === this) view = null;
+			// Not when another feed takes its place.
+			setTimeout(() => view || nowPlayingCard?.refresh());
 		}
 	}
 
@@ -1572,11 +1958,24 @@ video.sf-media.sf-ready{opacity:1}
 
 	// Only the latest request may open a feed.
 	let opens = 0;
-	const stopListening = P.History.listen(() => {
+	const setBusy = (busy) => {
+		if (topbarButton) topbarButton.disabled = busy;
+	};
+	const stopListening = onNavigate(() => {
 		// Whoever moved on to another page doesn't want it to pop up there.
 		opens++;
-		topbarButton.disabled = false;
+		setBusy(false);
 	});
+
+	function openView(...args) {
+		try {
+			view = new FeedView(...args);
+		} catch (error) {
+			view = null;
+			console.error("[Swipe Feed]", error);
+			notify("Swipe Feed doesn't work with this Spotify version yet", true);
+		}
+	}
 
 	async function openHome() {
 		const turn = ++opens;
@@ -1584,17 +1983,48 @@ video.sf-media.sf-ready{opacity:1}
 		const saved = readTags();
 		const fresh = refreshTags();
 		if (saved.length) {
-			view = new FeedView(saved.map((t) => makePage("tag", t.uri, t.title)));
+			openView(pickTags(saved).map((t) => makePage("tag", t.uri, t.title)));
 			return;
 		}
-		topbarButton.disabled = true;
+		setBusy(true);
 		const limit = new Promise((resolve) => setTimeout(resolve, 6000, []));
 		const tags = await Promise.race([fresh, limit]);
-		topbarButton.disabled = false;
-		if (turn === opens) view = new FeedView((tags.length ? tags : FALLBACK_TAGS).map((t) => makePage("tag", t.uri, t.title)));
+		setBusy(false);
+		if (turn === opens) openView(pickTags(tags.length ? tags : FALLBACK_TAGS).map((t) => makePage("tag", t.uri, t.title)));
+	}
+
+	// The music waits for the last feed to close, not for this one to take its place.
+	function replaceView(pages, start) {
+		const resumeMusic = view?.resumeMusic;
+		if (view) view.resumeMusic = false;
+		view?.close();
+		openView(pages, resumeMusic, start);
+	}
+
+	function openExplore(song, start) {
+		opens++;
+		replaceView(explorePages(song), start);
+	}
+
+	async function openSong(uri) {
+		const turn = ++opens;
+		let song;
+		try {
+			const [track] = (await query("decorateContextTracks", { uris: [uri] })).tracks ?? [];
+			const artists = (track?.artists?.items ?? []).map((a) => ({ uri: a.uri, name: a.profile?.name }));
+			song = songOf({ uri, name: track?.name, artists });
+		} catch (error) {
+			console.error("[Swipe Feed]", error);
+			if (turn === opens) notify("Couldn't load the feed, try again", true);
+			return;
+		}
+		if (turn !== opens) return;
+		if (song) openExplore(song, 2);
+		else notify("No swipe feed for this one");
 	}
 
 	async function openEntity([uri]) {
+		if (uri.startsWith("spotify:track:")) return openSong(uri);
 		const turn = ++opens;
 		const [, type, id] = uri.split(":");
 		const page = makePage("entity", `spotify:watch-feed:${type}:${id}`, "");
@@ -1605,25 +2035,129 @@ video.sf-media.sf-ready{opacity:1}
 		const [first] = page.items;
 		if (type === "artist") page.title = page.items.flatMap((i) => i.artists).find((a) => a.uri === uri)?.name ?? "";
 		else if (type === "album") page.title = first.albumName;
-		else page.title = (await P.PlaylistAPI.getMetadata(uri).catch(() => null))?.name ?? "";
+		else {
+			const details = await Promise.resolve()
+				.then(() => P.PlaylistAPI.getMetadata(uri))
+				.catch(() => null);
+			page.title = details?.name ?? "";
+		}
 		if (turn !== opens) return;
 		page.title ||= "Swipe Feed";
 		const tags = new Map(page.items.flatMap((i) => i.tags).map((t) => [t.uri, t]));
-		// The music waits for the last feed to close, not for this one to take its place.
-		const resumeMusic = view?.resumeMusic;
-		if (view) view.resumeMusic = false;
-		view?.close();
-		view = new FeedView([page, ...[...tags.values()].slice(0, 6).map((t) => makePage("tag", t.uri, t.title))], resumeMusic);
+		replaceView([page, ...[...tags.values()].slice(0, 6).map((t) => makePage("tag", t.uri, t.title))], 0);
 	}
 
-	const topbarButton = new Spicetify.Topbar.Button("Swipe Feed", svg("feed", 16, 16), () => openHome(), false);
-	const menuItem = new Spicetify.ContextMenu.Item(
-		"Open Swipe Feed",
-		(uris) => openEntity(uris),
-		(uris) => uris.length === 1 && /^spotify:(artist|album|playlist):\w+$/.test(uris[0]),
-		svg("feed", 16, 16)
+	/* ---------- now playing card ---------- */
+
+	// The "Explore" card under the song in the Now Playing view, where mobile has it too.
+	class NowPlayingCard {
+		constructor() {
+			this.element = h("section", "sf-explorer sf-nowcard", { hidden: true });
+			this.heading = h("h2");
+			this.element.append(h("style", "", { textContent: CARD_CSS }), this.heading, h("div"));
+			this.visible = false;
+			this.song = null;
+			this.onSong = () => this.update();
+			this.onShown = () => this.fill();
+			Spicetify.Player.addEventListener("songchange", this.onSong);
+			document.addEventListener("visibilitychange", this.onShown);
+			// Songs are only looked up while the card can be seen.
+			this.sight = new IntersectionObserver((entries) => {
+				this.visible = entries.at(-1).isIntersecting;
+				this.fill();
+			});
+			this.sight.observe(this.element);
+			// Spotify builds the side panel anew when it opens or changes.
+			this.changes = new MutationObserver(() => {
+				this.pending ??= requestAnimationFrame(() => {
+					this.pending = null;
+					this.mount();
+				});
+			});
+			this.mount();
+		}
+
+		mount() {
+			const sidebar = document.querySelector(".Root__right-sidebar");
+			const container = document.querySelector(".Root__top-container");
+			if (sidebar !== this.sidebar || container !== this.container) {
+				Object.assign(this, { sidebar, container });
+				this.changes.disconnect();
+				if (sidebar) this.changes.observe(sidebar, { childList: true, subtree: true });
+				this.changes.observe(container ?? document.body, { childList: true });
+			}
+			const info = sidebar?.querySelector(".main-nowPlayingView-contextItemInfo");
+			const panel = info?.parentElement ?? sidebar?.querySelector(".main-nowPlayingView-panel");
+			if (!panel) this.element.remove();
+			else if (this.element.parentElement !== panel) {
+				if (info) info.after(this.element);
+				else panel.append(this.element);
+			}
+			// No songchange comes for the paused song that Spotify starts with.
+			this.update();
+		}
+
+		update() {
+			const song = songOf(Spicetify.Player.data?.item);
+			if (song && song.uri === this.song?.uri) return;
+			this.song = song;
+			this.filled = false;
+			this.element.hidden = !song;
+			clearTimeout(this.timer);
+			if (!song) return;
+			this.heading.textContent = this.heading.title = `Explore ${song.artist.name}`;
+			const blank = h("div", "sf-tiles");
+			for (let i = 0; i < 3; i++) blank.append(h("button", "sf-tile", { type: "button", disabled: true }));
+			this.element.lastChild.replaceWith(blank);
+			// Skipping through songs only looks up the one it stops at.
+			this.ready = false;
+			this.timer = setTimeout(() => {
+				this.ready = true;
+				this.fill();
+			}, 400);
+		}
+
+		fill() {
+			const { song } = this;
+			if (!song || !this.ready || this.filled || !this.visible || document.hidden) return;
+			this.filled = true;
+			const pages = explorePages(song);
+			this.element.lastChild.replaceWith(exploreTiles(pages, (page) => openExplore(song, pages.indexOf(page))));
+		}
+
+		// After a visit the tiles get new songs.
+		refresh() {
+			this.filled = false;
+			this.fill();
+		}
+
+		destroy() {
+			this.song = null;
+			Spicetify.Player.removeEventListener("songchange", this.onSong);
+			document.removeEventListener("visibilitychange", this.onShown);
+			clearTimeout(this.timer);
+			cancelAnimationFrame(this.pending);
+			this.sight.disconnect();
+			this.changes.disconnect();
+			this.element.remove();
+		}
+	}
+
+	const topbarButton = attempt(
+		"top bar button",
+		() => new Spicetify.Topbar.Button("Swipe Feed", svg("feed", 16, 16), () => openHome(), false)
 	);
-	menuItem.register();
+	const menuItem = attempt("menu", () => {
+		const item = new Spicetify.ContextMenu.Item(
+			"Open Swipe Feed",
+			(uris) => openEntity(uris),
+			(uris) => uris.length === 1 && /^spotify:(artist|album|playlist|track):\w+$/.test(uris[0]),
+			svg("feed", 16, 16)
+		);
+		item.register();
+		return item;
+	});
+	const nowPlayingCard = attempt("now playing card", () => new NowPlayingCard());
 
 	globalThis.__swipeFeed = {
 		open: openHome,
@@ -1633,9 +2167,11 @@ video.sf-media.sf-ready{opacity:1}
 		},
 		destroy() {
 			opens++;
+			nowPlayingCard?.destroy();
 			view?.close();
-			menuItem.deregister();
-			stopListening?.();
+			menuItem?.deregister();
+			stopListening();
+			if (!topbarButton) return;
 			// Spicetify puts every top bar button back after each page change, so it also has to stay hidden.
 			topbarButton.tippy?.destroy();
 			topbarButton.onClick = () => {};
