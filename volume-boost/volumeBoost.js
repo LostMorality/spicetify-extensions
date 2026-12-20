@@ -75,18 +75,21 @@
 
 	/* ---------- settings ---------- */
 
-	const settings = { enabled: true, replaceBar: true, max: 1.5, welcomed: false };
+	const settings = { enabled: true, replaceBar: true, max: 1.5, welcomed: false, setup: 0 };
 	try {
 		const saved = JSON.parse(Spicetify.LocalStorage.get(STORE) ?? "{}");
 		for (const key of ["enabled", "replaceBar", "welcomed"]) if (typeof saved[key] === "boolean") settings[key] = saved[key];
 		if (LIMITS.includes(saved.max)) settings.max = saved.max;
+		if (Number.isFinite(saved.setup)) settings.setup = saved.setup;
 	} catch {
 		// Unreadable settings fall back to the defaults.
 	}
 
+	const keepSettings = () => attempt("settings", () => Spicetify.LocalStorage.set(STORE, JSON.stringify(settings)));
+
 	function saveSettings(change) {
 		Object.assign(settings, change);
-		Spicetify.LocalStorage.set(STORE, JSON.stringify(settings));
+		keepSettings();
 		if (!usable()) gain = 1;
 		gain = Math.min(gain, limit());
 		pushGain();
@@ -268,6 +271,7 @@
 		helper.misses = 0;
 		helper.version = String(status.version ?? "");
 		helper.sent = Number(status.gain) || 1;
+		checkSetup();
 	}
 
 	// The helper keeps trying by itself, so only a problem that lasts ends the boost.
@@ -350,7 +354,7 @@
 		clearTimeout(pollTimer);
 		if (destroyed || !IS_WINDOWS) return;
 		if (helper.misses && helper.present) pollTimer = setTimeout(poll, 1000);
-		else if (panel || gain > 1) pollTimer = setTimeout(poll, 2000);
+		else if (panel || gain > 1 || settingUp()) pollTimer = setTimeout(poll, 2000);
 		else if (!helper.present) pollTimer = setTimeout(poll, 30000);
 	}
 
@@ -360,6 +364,38 @@
 		for (let i = 0; i < need.length; i++) if ((have[i] || 0) !== need[i]) return (have[i] || 0) < need[i];
 		return false;
 	};
+
+	// Opens the download in the browser, then watches for the helper so the rest needs no more clicks here.
+	const SETUP_TIME = 15 * 60000;
+	// Kept in the settings, so reloading Spotify halfway doesn't forget it.
+	const settingUp = () => settings.setup > Date.now() && settings.setup <= Date.now() + SETUP_TIME;
+
+	function download() {
+		settings.setup = Date.now() + SETUP_TIME;
+		keepSettings();
+		window.open(HELPER_URL, "_blank", "noopener");
+		schedule();
+		render();
+	}
+
+	function checkSetup() {
+		const done = settingUp() && !outdated();
+		if (settings.welcomed && !done) return;
+		// Whoever has had the helper once is never seen as new again.
+		settings.welcomed = true;
+		if (done) settings.setup = 0;
+		keepSettings();
+		if (done) attempt("ready", () => Spicetify.showNotification("Volume Boost is ready. You can turn the volume past 100% now."));
+	}
+
+	// Right after installing: shows the menu and starts the download, once ever.
+	function firstStart() {
+		if (!IS_WINDOWS || !helper.checked || helper.present || settings.welcomed || destroyed) return;
+		saveSettings({ welcomed: true });
+		if (!panel) openPanel();
+		// If Spotify didn't keep that, every start would download it again.
+		if (/"welcomed":true/.test(Spicetify.LocalStorage.get(STORE) ?? "")) download();
+	}
 
 	/* ---------- volume bar ---------- */
 
@@ -697,7 +733,7 @@
 		const missingText = el("p");
 		const getButton = el("button", "vb-get", {
 			type: "button",
-			on: { click: () => window.open(HELPER_URL, "_blank", "noopener") },
+			on: { click: download },
 		});
 		const missing = el("div", "vb-missing", {}, missingText, getButton);
 		const hint = el("p", "vb-hint", {}, "Loud songs are held just under the limit, so they get fuller instead of crackling.");
@@ -725,7 +761,9 @@
 					: !helper.checked
 						? "Checking"
 						: !helper.present
-							? "Helper missing"
+							? settingUp()
+								? "Setting up"
+								: "Helper missing"
 							: !local
 								? "On another device"
 								: !settings.enabled
@@ -737,12 +775,15 @@
 				for (const [i, choice] of choices.entries()) choice.setAttribute("aria-checked", LIMITS[i] === settings.max);
 				missing.hidden = IS_WINDOWS && (!helper.checked || (ready && !old));
 				getButton.hidden = !IS_WINDOWS;
+				const waits = !ready && settingUp();
 				missingText.textContent = !IS_WINDOWS
 					? "Spotify can't go past 100% by itself, and the helper that does it only runs on Windows."
 					: old
 						? "There is a newer helper. Download it and open it once."
-						: "Spotify can't go past 100% by itself. Download the small helper and open it once. It starts with Windows after that.";
-				getButton.textContent = old ? "Update the helper" : "Get the helper";
+						: waits
+							? "The helper is downloading in your browser. Open VolumeBoost.exe when it's there, and the rest happens by itself."
+							: "Spotify can't go past 100% by itself. Download the small helper and open it once. It starts with Windows after that.";
+				getButton.textContent = old ? "Update the helper" : waits ? "Download again" : "Get the helper";
 				sliderRow.hidden = !usable() || bars.size > 0;
 				slider.max = percent(limit());
 				slider.value = percent(level());
@@ -956,8 +997,10 @@
 	observer.observe(document.body, { childList: true, subtree: true });
 	await poll();
 	render();
-	if (IS_WINDOWS && !helper.present && !settings.welcomed && !destroyed) {
-		saveSettings({ welcomed: true });
-		Spicetify.showNotification("Volume Boost needs its small helper. Click the new speaker button by the volume bar.");
+	// Right after the PC starts, a helper that is there can need a moment.
+	for (let i = 0; i < 10 && IS_WINDOWS && !helper.present && !settings.welcomed && !destroyed; i++) {
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		await poll();
 	}
+	attempt("first start", firstStart);
 })();

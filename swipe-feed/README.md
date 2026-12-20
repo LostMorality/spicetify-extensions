@@ -76,3 +76,15 @@ Installing is covered in the [main README](https://github.com/LostMorality/spice
 ## Help
 
 [Installing and removing](https://github.com/LostMorality/spicetify-extensions#install) · [Report a problem](https://github.com/LostMorality/spicetify-extensions/issues)
+
+## Credits
+
+Made by **Pops** · [GitHub](https://github.com/LostMorality) · [More extensions](https://github.com/LostMorality/spicetify-extensions)
+
+Runs on [Spicetify](https://github.com/spicetify/cli).
+
+## License
+
+Copyright (c) 2026 Pops. Free to use, change and share under the [MIT License](https://github.com/LostMorality/spicetify-extensions/blob/main/LICENSE), as long as the copyright notice stays in.
+
+Not made by or connected to Spotify.

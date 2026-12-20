@@ -43,15 +43,18 @@ Press the **Discord Status** button at the top of Spotify. The card in the menu 
 
 Spotify can't reach Discord by itself, so this needs a small Windows program. You only do this once:
 
-1. Install the extension and press the new **Discord Status** button.
-2. Press **Get the helper**.
-3. Open `DiscordStatus.exe`. It installs itself and starts with Windows from then on.
+1. Install the extension in the Marketplace and reload Spotify when it asks. The helper then downloads by itself in your browser.
+2. Open `DiscordStatus.exe`.
 
-<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/discord-status-setup.png" alt="The Get the helper button in the Discord Status menu" width="760"></p>
+That's all. It installs itself, starts with Windows from then on, and Spotify tells you when it's ready.
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/discord-status-setup.png" alt="The Discord Status menu while it sets itself up" width="760"></p>
 
 **Seeing two Spotify cards?** In Discord, open Settings → Connections and turn off **Display Spotify as your status**.
 
-The helper isn't code-signed, so Windows may warn you the first time. If you'd rather not run a download, [build it yourself](https://github.com/LostMorality/spicetify-extensions/tree/main/discord-status#building-the-helper).
+The download only starts by itself once. If you missed it, press the **Discord Status** button and download it from there.
+
+The helper isn't code-signed, so Windows may warn you the first time. Press **More info**, then **Run anyway**. If you'd rather not run a download, [build it yourself](https://github.com/LostMorality/spicetify-extensions/tree/main/discord-status#building-the-helper).
 
 ## What the helper does on your PC
 
@@ -83,3 +86,15 @@ cmake -S discord-status/helper -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ctest --test-dir build -C Release
 ```
+
+## Credits
+
+Made by **Pops** · [GitHub](https://github.com/LostMorality) · [More extensions](https://github.com/LostMorality/spicetify-extensions)
+
+Runs on [Spicetify](https://github.com/spicetify/cli).
+
+## License
+
+Copyright (c) 2026 Pops. Free to use, change and share under the [MIT License](https://github.com/LostMorality/spicetify-extensions/blob/main/LICENSE), as long as the copyright notice stays in.
+
+Not made by or connected to Spotify or Discord.

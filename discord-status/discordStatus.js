@@ -71,19 +71,22 @@
 
 	/* ---------- settings ---------- */
 
-	const settings = { enabled: true, feed: true, paused: false, link: true, list: "song", welcomed: false };
+	const settings = { enabled: true, feed: true, paused: false, link: true, list: "song", welcomed: false, setup: 0 };
 	try {
 		const saved = JSON.parse(Spicetify.LocalStorage.get(STORE) ?? "{}");
 		for (const key of Object.keys(settings))
 			if (typeof settings[key] === "boolean" && typeof saved[key] === "boolean") settings[key] = saved[key];
 		if (Object.hasOwn(MEMBER_LIST, saved.list)) settings.list = saved.list;
+		if (Number.isFinite(saved.setup)) settings.setup = saved.setup;
 	} catch {
 		// Unreadable settings fall back to the defaults.
 	}
 
+	const keepSettings = () => attempt("settings", () => Spicetify.LocalStorage.set(STORE, JSON.stringify(settings)));
+
 	function saveSettings(change) {
 		Object.assign(settings, change);
-		Spicetify.LocalStorage.set(STORE, JSON.stringify(settings));
+		keepSettings();
 		update(0);
 		render();
 	}
@@ -278,6 +281,7 @@
 		Object.assign(helper, { present: true, checked: true, misses: 0 });
 		helper.version = String(status.version ?? "");
 		helper.discord = String(status.discord ?? "");
+		checkSetup();
 		// It was restarted, or had not heard from here for long.
 		if (shown && !status.active) shown = undefined;
 		if (status.rejected && shown && plain < 2) {
@@ -295,7 +299,38 @@
 		helper.present = false;
 	}
 
-	const waiting = () => (panel ? 2000 : helper.misses ? 3000 : 15000);
+	// Opens the download in the browser, then watches for the helper so the rest needs no more clicks here.
+	const SETUP_TIME = 15 * 60000;
+	// Kept in the settings, so reloading Spotify halfway doesn't forget it.
+	const settingUp = () => settings.setup > Date.now() && settings.setup <= Date.now() + SETUP_TIME;
+
+	function download() {
+		settings.setup = Date.now() + SETUP_TIME;
+		keepSettings();
+		window.open(HELPER_URL, "_blank", "noopener");
+		render();
+	}
+
+	function checkSetup() {
+		const done = settingUp() && !outdated();
+		if (settings.welcomed && !done) return;
+		// Whoever has had the helper once is never seen as new again.
+		settings.welcomed = true;
+		if (done) settings.setup = 0;
+		keepSettings();
+		if (done) attempt("ready", () => Spicetify.showNotification("Discord Status is ready."));
+	}
+
+	// Right after installing: shows the menu and starts the download, once ever.
+	function firstStart() {
+		if (!IS_WINDOWS || !helper.checked || helper.present || settings.welcomed || destroyed) return;
+		saveSettings({ welcomed: true });
+		if (!panel) openPanel();
+		// If Spotify didn't keep that, every start would download it again.
+		if (/"welcomed":true/.test(Spicetify.LocalStorage.get(STORE) ?? "")) download();
+	}
+
+	const waiting = () => (panel || settingUp() ? 2000 : helper.misses ? 3000 : 15000);
 
 	// One request at a time, and whatever is newest goes next.
 	async function talk() {
@@ -371,7 +406,7 @@
 	function stateText() {
 		if (!IS_WINDOWS) return "Windows only";
 		if (!helper.checked) return "Checking";
-		if (!helper.present) return "Helper missing";
+		if (!helper.present) return settingUp() ? "Setting up" : "Helper missing";
 		if (!settings.enabled) return "Off";
 		if (isPrivate()) return "Private session";
 		if (!latest) return "Nothing to show";
@@ -413,7 +448,7 @@
 		const missingText = el("p");
 		const getButton = el("button", "ds-get", {
 			type: "button",
-			on: { click: () => window.open(HELPER_URL, "_blank", "noopener") },
+			on: { click: download },
 		});
 		const missing = el("div", "ds-missing", {}, missingText, getButton);
 		const hint = el(
@@ -473,12 +508,15 @@
 				for (const { value, node: choice } of choices) choice.setAttribute("aria-checked", value === settings.list);
 				missing.hidden = IS_WINDOWS && (!helper.checked || (ready && !old));
 				getButton.hidden = !IS_WINDOWS;
+				const waits = !ready && settingUp();
 				missingText.textContent = !IS_WINDOWS
 					? "Spotify can't reach Discord by itself, and the helper that does it only runs on Windows."
 					: old
 						? "There is a newer helper. Download it and open it once."
-						: "Spotify can't reach Discord by itself. Download the small helper and open it once. It starts with Windows after that.";
-				getButton.textContent = old ? "Update the helper" : "Get the helper";
+						: waits
+							? "The helper is downloading in your browser. Open DiscordStatus.exe when it's there, and the rest happens by itself."
+							: "Spotify can't reach Discord by itself. Download the small helper and open it once. It starts with Windows after that.";
+				getButton.textContent = old ? "Update the helper" : waits ? "Download again" : "Get the helper";
 				place();
 			},
 		};
@@ -646,9 +684,11 @@
 	};
 
 	tick();
-	for (let i = 0; i < 50 && !helper.checked && !destroyed; i++) await new Promise((resolve) => setTimeout(resolve, 100));
-	if (IS_WINDOWS && helper.checked && !helper.present && !settings.welcomed && !destroyed) {
-		saveSettings({ welcomed: true });
-		Spicetify.showNotification("Discord Status needs its small helper. Click the new button at the top.");
+	// Right after the PC starts, a helper that is there can need a moment.
+	for (let i = 0; i < 10 && IS_WINDOWS && !helper.present && !settings.welcomed && !destroyed; i++) {
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		askedAt = -Infinity;
+		await talk();
 	}
+	attempt("first start", firstStart);
 })();

@@ -46,7 +46,7 @@ Spotify's own volume bar just keeps going. You pick where it ends: 125%, 150% or
 - **Find it:** press the **Volume Boost** button next to the volume bar.
 - **Use it:** drag the volume bar as usual. It catches at 100%, so you don't go over by accident.
 - **No crackling:** loud parts are held just under the limit.
-- **One extra step:** it needs a small Windows program, because Spotify can't go past 100% by itself. The menu has a **Get the helper** button. Open the file once and you're done. It isn't code-signed, so Windows may warn you about it the first time.
+- **One extra step:** it needs a small Windows program, because Spotify can't go past 100% by itself. It downloads by itself after you install the extension. Open the file once and you're done. It isn't code-signed, so Windows may warn you about it the first time.
 
 [Everything it does, with pictures](volume-boost/README.md)
 
@@ -61,7 +61,7 @@ Your friends see the cover, song, artists and a time bar on your Discord profile
 - **Find it:** press the **Discord Status** button at the top of Spotify.
 - **Swipe Feed:** while you swipe, it says **Browsing the Swipe Feed** with the song you stopped at.
 - **Private when you are:** nothing shows in a private session, and paused songs are hidden unless you turn them on.
-- **One extra step:** it needs a small Windows program, because Spotify can't reach Discord by itself. The menu has a **Get the helper** button. Open the file once and you're done. It isn't code-signed, so Windows may warn you about it the first time.
+- **One extra step:** it needs a small Windows program, because Spotify can't reach Discord by itself. It downloads by itself after you install the extension. Open the file once and you're done. It isn't code-signed, so Windows may warn you about it the first time.
 
 [Everything it does, with pictures](discord-status/README.md)
 
@@ -108,6 +108,14 @@ Everything here was tested on Windows 11. Swipe Feed has nothing in it that need
 
 Want to fix something yourself? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Credits
+
+Made by **Pops** · [GitHub](https://github.com/LostMorality)
+
+Runs on [Spicetify](https://github.com/spicetify/cli), and installs from the [Spicetify Marketplace](https://github.com/spicetify/marketplace).
+
 ## License
 
-[MIT](LICENSE). Not made by or connected to Spotify.
+Copyright (c) 2026 Pops. Free to use, change and share under the [MIT License](LICENSE), as long as the copyright notice stays in.
+
+Not made by or connected to Spotify or Discord.
