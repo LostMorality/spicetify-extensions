@@ -1,0 +1,32 @@
+cmake_minimum_required(VERSION 3.20)
+project(DiscordStatus LANGUAGES CXX RC)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+if(MSVC)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+  add_compile_options(/W4 /utf-8)
+else()
+  add_compile_options(-Wall -Wextra)
+  add_link_options(-static)
+endif()
+
+add_executable(DiscordStatus WIN32 src/main.cpp src/app.rc)
+target_compile_definitions(DiscordStatus PRIVATE UNICODE _UNICODE _WIN32_WINNT=0x0A00)
+target_link_libraries(DiscordStatus PRIVATE ole32 uuid iphlpapi ws2_32 shell32 advapi32 user32)
+if(MSVC)
+  target_link_options(DiscordStatus PRIVATE /MANIFEST:NO) # app.rc brings it
+else()
+  # Some MinGW builds add a manifest of their own. An empty one in its place leaves only ours.
+  file(WRITE "${CMAKE_BINARY_DIR}/manifest/default-manifest.o" "/* empty */\n")
+  target_link_options(DiscordStatus PRIVATE -municode -s "-B${CMAKE_BINARY_DIR}/manifest")
+endif()
+
+enable_testing()
+add_executable(json_test tests/json_test.cpp)
+target_include_directories(json_test PRIVATE src)
+add_test(NAME json COMMAND json_test)
