@@ -188,7 +188,7 @@ Remove the theme in the Marketplace, or install another one. Want to keep your p
 
 ## Help
 
-[Installing and removing](https://github.com/LostMorality/spicetify-extensions#install) · [Report a problem](https://github.com/LostMorality/spicetify-extensions/issues)
+[Installing and removing](https://github.com/LostMorality/spicetify-extensions#install) · Something wrong? Message **nolifepops** on Discord
 
 ## Credits
 

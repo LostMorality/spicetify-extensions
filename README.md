@@ -4,7 +4,7 @@ Extra features and a theme for the Spotify desktop app. Free, and made to look l
 
 You need [Spicetify](https://spicetify.app), the mod that lets Spotify run extensions.
 
-**[Install](#install)** · **[Extensions](#extensions-at-a-glance)** · **[Updating and removing](#updating-and-removing)** · **[Issues](#issues)** · **[License](#license)**
+**[Install](#install)** · **[Extensions](#extensions-at-a-glance)** · **[Updating and removing](#updating-and-removing)** · **[Something wrong?](#something-wrong)** · **[License](#license)**
 
 ---
 
@@ -132,13 +132,13 @@ spicetify apply
 | **Remove** | Remove the extension in the Marketplace. Installed by hand? Run `spicetify config extensions swipeFeed.js-` (with the minus at the end), then `spicetify apply`. |
 | **Remove a helper** | Windows Settings → Apps → **Volume Boost for Spotify (helper)** or **Discord Status for Spotify (helper)** → Uninstall. |
 
-## Issues
+## Something wrong?
 
 **Spotify says "Something went wrong" when it starts?** Press **Reload page**.
 
 **All your extensions and the Marketplace are gone after starting Spotify?** Close Spotify and open it again. Spicetify itself sometimes fails to start, and that happens without these extensions too.
 
-[Open an issue](https://github.com/LostMorality/spicetify-extensions/issues) and say what you did and what went wrong.
+Still stuck? Message **nolifepops** on Discord and say what you did and what went wrong.
 
 Everything here was tested on Windows 11. Discover Feed and Wallpaper Studio have nothing in them that needs Windows, but they haven't been tried on macOS or Linux yet.
 

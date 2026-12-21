@@ -71,7 +71,7 @@ Remove the extension in the Marketplace, then uninstall **Volume Boost for Spoti
 
 ## Help
 
-[Installing and removing](https://github.com/LostMorality/spicetify-extensions#install) · [Report a problem](https://github.com/LostMorality/spicetify-extensions/issues)
+[Installing and removing](https://github.com/LostMorality/spicetify-extensions#install) · Something wrong? Message **nolifepops** on Discord
 
 ## Building the helper
 

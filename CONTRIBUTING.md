@@ -1,6 +1,6 @@
 # Contributing
 
-Bug reports and fixes are welcome. For a new feature, open an issue first so we can agree on it before you spend time on it.
+Bug reports and fixes are welcome. For a new feature, message **nolifepops** on Discord first so we can agree on it before you spend time on it.
 
 ## Working on an extension
 
