@@ -142,8 +142,6 @@ Still stuck? Message **nolifepops** on Discord and say what you did and what wen
 
 Everything here was tested on Windows 11. Discover Feed and Wallpaper Studio have nothing in them that needs Windows, but they haven't been tried on macOS or Linux yet.
 
-Want to fix something yourself? See [CONTRIBUTING.md](CONTRIBUTING.md).
-
 ## Credits
 
 Made by **Pops** · [GitHub](https://github.com/LostMorality) · Discord: **nolifepops**
