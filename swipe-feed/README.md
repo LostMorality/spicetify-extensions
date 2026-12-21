@@ -75,7 +75,7 @@ The feed keeps playing when you minimize Spotify or open another window over it.
 
 ## New songs each time
 
-Each visit starts with songs you haven't swiped to yet, in a different order. A feed only repeats songs once it has nothing new left. An artist's own feed can be short, so that happens there first.
+Each visit starts with songs you haven't swiped to yet, in a different order. A feed only repeats songs once it stops finding new ones. An artist's own feed can be short, so that happens there first.
 
 ## Keys
 

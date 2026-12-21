@@ -1,6 +1,269 @@
 // NAME: Discover Feed
 // AUTHOR: Pops
+// VERSION: 1.1.0
 // DESCRIPTION: Swipe through songs, look up genres and find similar music.
+
+// Update notice: start (shared by all of our extensions)
+// The update notice. All of our extensions carry this same part and share one notice between them.
+// It runs on its own, so it still works when a Spotify update breaks the rest.
+(function updateNotice() {
+	"use strict";
+
+	const ME = {"id":"discover-feed","name":"Discover Feed","version":"1.1.0","files":["swipeFeed.js"],"icon":"<path d=\"M4.5 1.5h7A1.5 1.5 0 0 1 13 3v7.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 10.500V3a1.5 1.5 0 0 1 1.5-1.5zm0 1.5v7.5h7V3zM5 13.5h6V15H5z\"/><path d=\"M7 4.7v4l3.2-2z\"/>"};
+	const REPO = "LostMorality/spicetify-extensions";
+	const NOTES = [
+		`https://raw.githubusercontent.com/${REPO}/main/versions.json`,
+		`https://cdn.jsdelivr.net/gh/${REPO}@main/versions.json`
+	];
+	const STORE = "lostmorality:updates";
+	const MINUTE = 60000;
+	const EVERY = 360 * MINUTE;
+	const SOON = 30 * MINUTE;
+	// How long a version is left alone when Spotify came back without it.
+	const REST = 720 * MINUTE;
+
+	const loaded = document.currentScript?.src ?? "";
+	// A script from another site is always loaded fresh, so a reload is all it needs. One from
+	// Spotify's own folder was put there by hand and has to be replaced by hand.
+	const remote = /^https?:/.test(loaded) && new URL(loaded).origin !== location.origin;
+	const files = remote ? ME.files.map((name) => new URL(name, loaded.split("?")[0]).href) : [];
+
+	function makeHub() {
+		const items = new Map();
+		let nextCheck = 0;
+		let busy = false;
+		let open = null;
+
+		const read = () => {
+			try {
+				const saved = JSON.parse(localStorage.getItem(STORE) ?? "{}");
+				return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+			} catch {
+				return {};
+			}
+		};
+		const remember = (list, what) => {
+			try {
+				const saved = read();
+				for (const { id, version } of list) saved[id] = { version, what, at: Date.now() };
+				localStorage.setItem(STORE, JSON.stringify(saved));
+			} catch {}
+		};
+		const newer = (a, b) => {
+			const [x, y] = [a, b].map((version) => version.split(".").map(Number));
+			for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+			return false;
+		};
+		const get = async (url) => {
+			const answer = await fetch(`${url}?time=${Date.now()}`, { cache: "no-store", signal: AbortSignal.timeout(20000) });
+			if (!answer.ok) throw new Error(`${answer.status}`);
+			return answer.text();
+		};
+		async function getNotes() {
+			for (const url of NOTES) {
+				try {
+					const notes = JSON.parse(await get(url));
+					if (notes && typeof notes === "object") return notes;
+				} catch {}
+			}
+			return null;
+		}
+		// The site that hands out the files can be hours behind. Until it has the new ones, a reload
+		// would only bring the old version back.
+		async function ready(item, version) {
+			try {
+				const texts = await Promise.all(item.files.map(get));
+				return texts.every((text) => text.slice(0, 600).split(/\r?\n/).some((line) => line.endsWith(`VERSION: ${version}`)));
+			} catch {
+				return false;
+			}
+		}
+
+		async function check() {
+			if (busy || open || Date.now() < nextCheck || navigator.onLine === false) return;
+			busy = true;
+			nextCheck = Date.now() + SOON;
+			try {
+				const notes = await getNotes();
+				if (!notes) return;
+				const saved = read();
+				let waiting = false;
+				const found = [];
+				for (const item of [...items.values()]) {
+					const note = notes[item.id];
+					if (typeof note?.version !== "string" || !/^\d+(\.\d+){1,2}$/.test(note.version)) continue;
+					if (!newer(note.version, item.version)) continue;
+					const before = saved[item.id];
+					if (before?.version === note.version) {
+						if (before.what === "dismissed") continue;
+						const since = Date.now() - before.at;
+						if (since >= 0 && since < REST) continue;
+					}
+					if (item.remote && !(await ready(item, note.version))) {
+						waiting = true;
+						continue;
+					}
+					const news = (Array.isArray(note.news) ? note.news : []).filter((line) => typeof line === "string" && line);
+					found.push({ ...item, version: note.version, news: news.slice(0, 4).map((line) => line.slice(0, 120)) });
+				}
+				if (!waiting) nextCheck = Date.now() + EVERY;
+				// Those a reload can update go first. The others get their turn at the next check.
+				const byReload = found.filter((item) => item.remote);
+				const list = byReload.length ? byReload : found;
+				if (!list.length) return;
+				if (byReload.length && byReload.length < found.length) nextCheck = Date.now() + SOON;
+				await calm();
+				// That can take long, and one of them may have been replaced by its new version meanwhile.
+				const still = list.filter(({ id, version }) => newer(version, items.get(id).version));
+				if (still.length) show(still);
+			} catch {
+			} finally {
+				busy = false;
+			}
+		}
+
+		// Never pops up over typing, another dialog, or while nobody can see it. After half an hour it
+		// no longer waits for dialogs, in case one of them never goes away.
+		async function calm() {
+			const from = Date.now();
+			const dialog = () =>
+				[...document.querySelectorAll("dialog[open], [role=dialog], [aria-modal=true], generic-modal")].some(
+					(box) => box.checkVisibility({ visibilityProperty: true })
+				);
+			const taken = () =>
+				document.visibilityState !== "visible" ||
+				document.fullscreenElement ||
+				document.activeElement?.matches?.("input:not([type=range], [type=checkbox]), textarea, [contenteditable=true]") ||
+				(Date.now() - from < SOON && dialog());
+			while (taken()) await new Promise((done) => setTimeout(done, 3000));
+		}
+
+		const make = (tag, name, ...inside) => {
+			const node = document.createElement(tag);
+			if (name) node.className = name;
+			node.append(...inside);
+			return node;
+		};
+		const draw = (icon) => {
+			const box = make("span", "lmu-icon");
+			box.setAttribute("aria-hidden", "true");
+			box.innerHTML = `<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor">${icon}</svg>`;
+			return box;
+		};
+
+		function show(list) {
+			const byReload = list[0].remote;
+			if (!document.getElementById("lmu-style")) {
+				const style = make("style", "", CSS);
+				style.id = "lmu-style";
+				document.head.append(style);
+			}
+			const title = make("h2", "", list.length === 1 ? "Update available" : `${list.length} updates available`);
+			title.id = "lmu-title";
+			title.tabIndex = -1;
+			title.autofocus = true;
+			const rows = list.map(({ name, icon, version, news }) => {
+				const text = make("div", "lmu-text", make("h3", "", name, make("span", "", version)));
+				if (news.length) text.append(make("ul", "", ...news.map((line) => make("li", "", line))));
+				return make("li", "lmu-row", draw(icon), text);
+			});
+			const dismiss = make("button", "lmu-button", "Dismiss");
+			const update = make("button", "lmu-button lmu-main", "Update");
+			dismiss.type = update.type = "button";
+			const hint = byReload ? "Spotify reloads for a moment." : "Opens the download page.";
+			const box = make(
+				"dialog",
+				"lmu-box",
+				make("header", "", title),
+				make("ul", "lmu-list", ...rows),
+				make("footer", "", make("p", "", hint), dismiss, update)
+			);
+			box.setAttribute("role", "dialog"); // the feed looks for this and leaves the keys alone
+			box.setAttribute("aria-labelledby", title.id);
+
+			const close = () => {
+				box.close();
+				box.remove();
+				open = null;
+			};
+			const no = () => {
+				remember(list, "dismissed");
+				close();
+			};
+			dismiss.addEventListener("click", no);
+			box.addEventListener("cancel", (event) => {
+				event.preventDefault();
+				if (!update.disabled) no();
+			});
+			for (const kind of ["keydown", "keyup"]) box.addEventListener(kind, (event) => event.stopPropagation());
+			update.addEventListener("click", () => {
+				if (byReload) {
+					remember(list, "tried");
+					dismiss.disabled = update.disabled = true;
+					update.textContent = "Updating";
+					location.reload();
+				} else {
+					remember(list, "dismissed");
+					window.open(`https://github.com/${REPO}#readme`, "_blank", "noopener");
+					close();
+				}
+			});
+			document.body.append(box);
+			open = box;
+			box.showModal();
+		}
+
+		setTimeout(check, 12000);
+		setInterval(check, 5 * MINUTE);
+		return { add: (item) => void items.set(item.id, item) };
+	}
+
+	const CSS = `
+.lmu-box {
+	box-sizing: border-box; width: min(440px, calc(100vw - 32px)); max-height: min(560px, calc(100vh - 32px)); margin: auto; padding: 0;
+	border: 1px solid rgba(var(--spice-rgb-text, 255, 255, 255), .12); border-radius: 12px; overflow: hidden;
+	background: linear-gradient(var(--spice-card, #282828), var(--spice-card, #282828)), #181818;
+	color: var(--spice-text, #fff); font-size: .875rem; line-height: 1.45; box-shadow: 0 24px 64px rgba(0, 0, 0, .55);
+}
+.lmu-box[open] { display: flex; flex-direction: column; animation: lmu-in .2s ease-out; }
+.lmu-box::backdrop { background: rgba(0, 0, 0, .6); animation: lmu-fade .2s ease-out; }
+@keyframes lmu-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes lmu-fade { from { opacity: 0; } }
+.lmu-box :is(h2, h3, p, ul, li) { margin: 0; padding: 0; list-style: none; }
+.lmu-box header { padding: 20px 24px 4px; }
+.lmu-box h2 { color: inherit; font-size: 1.25rem; font-weight: 700; line-height: 1.3; outline: none; }
+.lmu-box .lmu-list { padding: 0 24px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(var(--spice-rgb-text, 255, 255, 255), .3) transparent; }
+.lmu-box .lmu-row { display: flex; gap: 14px; padding: 14px 0; }
+.lmu-box .lmu-row + .lmu-row { border-top: 1px solid rgba(var(--spice-rgb-text, 255, 255, 255), .1); }
+.lmu-icon {
+	display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 8px;
+	background: rgba(var(--spice-rgb-text, 255, 255, 255), .1); color: var(--spice-text, #fff);
+}
+.lmu-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lmu-box h3 { display: flex; align-items: baseline; gap: 8px; color: inherit; font-size: .9375rem; font-weight: 700; }
+.lmu-box h3 span { color: var(--spice-subtext, #b3b3b3); font-size: .75rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.lmu-box .lmu-text ul { margin-top: 4px; color: var(--spice-subtext, #b3b3b3); }
+.lmu-box .lmu-text li { position: relative; padding-left: 14px; }
+.lmu-box .lmu-text li::before { content: ""; position: absolute; left: 2px; top: .6em; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.lmu-box footer { display: flex; align-items: center; gap: 8px; padding: 14px 24px 20px; }
+.lmu-box footer p { flex: 1; color: var(--spice-subtext, #b3b3b3); font-size: .75rem; }
+.lmu-button {
+	flex: none; min-height: 36px; padding: 0 18px; border: 0; border-radius: 18px; background: none; color: var(--spice-text, #fff);
+	font: inherit; font-weight: 700; cursor: pointer; transition: background .15s, transform .1s;
+}
+.lmu-button:hover { background: rgba(var(--spice-rgb-text, 255, 255, 255), .1); }
+.lmu-button.lmu-main { min-width: 96px; background: var(--spice-text, #fff); color: var(--spice-card, #181818); }
+.lmu-button.lmu-main:hover { transform: scale(1.03); }
+.lmu-button:disabled { opacity: .6; cursor: default; transform: none; }
+.lmu-button:focus-visible { outline: 2px solid var(--spice-text, #fff); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .lmu-box, .lmu-box::backdrop, .lmu-button { animation: none !important; transition: none; } }`;
+
+	try {
+		const hub = (globalThis.__lostMoralityUpdates ??= makeHub());
+		hub.add({ id: ME.id, name: ME.name, version: ME.version, icon: ME.icon, remote, files });
+	} catch {}
+})();
+// Update notice: end
 
 (async function swipeFeed() {
 	"use strict";
@@ -5542,6 +5805,8 @@ ${TILE_CSS}`;
 
 	// Spotify's own files name the queries this version uses. They are only read when the server
 	// no longer knows the one above.
+	const searched = new Set(); // a search that ran out of time goes on after these
+	const failed = new Map(); // and takes these last, the ones that failed most at the very end
 	async function findHashes() {
 		const missing = new Map(
 			Object.keys(QUERY_HASHES).map((name) => [name, new RegExp(`"${name}","query","([0-9a-f]{64})"`)])
@@ -5549,9 +5814,12 @@ ${TILE_CSS}`;
 		const main = [...document.scripts].map((script) => script.src).filter((src) => src.startsWith(`${location.origin}/`));
 		const files = new Set([...main, "/xpui.js"]);
 		const listed = files.size;
+		const stopAt = performance.now() + 45000;
 		// The main file has one long list with the names of all the others, which are added while this goes on.
 		for (const file of files) {
-			const text = await fetch(file)
+			if (searched.has(file)) continue;
+			if (performance.now() > stopAt) return;
+			const text = await fetch(file, { signal: AbortSignal.timeout(8000) })
 				.then((response) => (response.ok ? response.text() : ""))
 				.catch(() => "");
 			for (const [name, pattern] of missing) {
@@ -5561,11 +5829,16 @@ ${TILE_CSS}`;
 				missing.delete(name);
 			}
 			if (!missing.size) return;
-			if (files.size > listed) continue;
+			if (files.size > listed) {
+				if (text) searched.add(file);
+				else failed.set(file, (failed.get(file) ?? 0) + 1);
+				continue;
+			}
 			const lists = text.match(/(?:\d+:"[\w-]+",){20,}/g) ?? [];
 			const names = lists.flatMap((list) => [...list.matchAll(/:"([\w-]+)"/g)].map(([, found]) => found));
 			const likely = (found) => /watch-?feed/i.test(found);
-			names.sort((x, y) => likely(y) - likely(x));
+			const fails = (found) => failed.get(`/${found}.js`) ?? 0;
+			names.sort((x, y) => fails(x) - fails(y) || likely(y) - likely(x));
 			for (const found of names.slice(0, 600)) files.add(`/${found}.js`);
 		}
 	}
@@ -5584,7 +5857,8 @@ ${TILE_CSS}`;
 			return { errors: [error] };
 		});
 		if (!response?.data && response?.errors?.some(outdated)) {
-			hashSearch ??= findHashes();
+			// Cut short, it may be tried again later.
+			hashSearch ??= findHashes().finally(() => setTimeout(() => (hashSearch = null), 300000));
 			await hashSearch;
 			if (foundHashes.has(name) && foundHashes.get(name) !== used.sha256Hash) response = await send();
 		}
@@ -5595,14 +5869,20 @@ ${TILE_CSS}`;
 	let countryPromise;
 	function userCountry() {
 		countryPromise ??= (async () => {
-			try {
-				const user = await P.UserAPI?.getUser?.();
-				const fromUser = user?.country ?? user?.market;
-				if (/^[A-Z]{2}$/.test(fromUser ?? "")) return fromUser;
-				const state = await P.ProductStateAPI?.getValues?.();
-				if (/^[A-Z]{2}$/.test(state?.country ?? "")) return state.country;
-			} catch {}
-			return /^[A-Z]{2}$/.test(P.initialProductState?.country ?? "") ? P.initialProductState.country : "US";
+			// Each place can fail by itself.
+			const places = [
+				async () => {
+					const user = await P.UserAPI?.getUser?.();
+					return user?.country || user?.market;
+				},
+				async () => (await P.ProductStateAPI?.getValues?.())?.country,
+				async () => P.initialProductState?.country,
+			];
+			for (const look of places) {
+				const country = await timed("country", look()).catch(() => null);
+				if (/^[A-Z]{2}$/.test(country ?? "")) return country;
+			}
+			return "US";
 		})();
 		return countryPromise;
 	}
