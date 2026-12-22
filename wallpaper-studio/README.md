@@ -141,7 +141,7 @@ Spotify used to hide little surprises in its app. These are drawn again by nolif
 | **May the 4th:** a lightsaber as the song bar, with stars | Star Wars, December 2015 |
 | **Upside Down:** a flashlight as the song bar, floating spores and faded colors | Stranger Things |
 | **Candy Cane:** a candy cane as the song bar, with snow | Christmas 2019 |
-| **Rainbow Cat:** a cat that runs along the song bar | 2011 |
+| **Rainbow Cat:** a pixel cat that runs along the song bar and through space | 2011 |
 | **Rainbow volume:** the volume bar turns into a rainbow at 100% | Pride month, June 2018 |
 | **THX1138:** type it in Spotify's search and the lightsaber appears | Star Wars, December 2015 |
 
@@ -282,7 +282,7 @@ Made by **Pops** · [GitHub](https://github.com/LostMorality) · Discord: **noli
 - Runs on [Spicetify](https://github.com/spicetify/cli).
 - Genres are checked with [Wikidata](https://www.wikidata.org), whose data is free for everyone (CC0).
 - Sharpening uses two models by [Philip Hofmann](https://github.com/Phhofm/models), 4xNomos2_realplksr_dysample and 4xLSDIRCompactC3 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). They were changed for this theme: made smaller and put in another file format.
-- The ready-made wallpapers are free photos (CC0 or public domain). [Who took them](https://github.com/LostMorality/spicetify-extensions/blob/wallpapers/README.md).
+- The ready-made wallpapers are free photos (CC0 or public domain). The Rainbow Cat is drawn for this theme. [Who took them](https://github.com/LostMorality/spicetify-extensions/blob/wallpapers/README.md).
 - Other photos in these pictures, all CC0: [Lake Bled](https://commons.wikimedia.org/wiki/File:Lake-bled-1951708.jpg) · [desert at night](https://commons.wikimedia.org/wiki/File:Clear_Desert_Night_Sky_(Unsplash).jpg) · [foggy forest](https://commons.wikimedia.org/wiki/File:Evergreen_forest_wreathed_in_fog_(Unsplash).jpg) · [dunes](https://commons.wikimedia.org/wiki/File:Adventurous_Desert_Hikes_(Unsplash).jpg) · [snowy mountain](https://commons.wikimedia.org/wiki/File:Chairlift_on_foggy_mountain_(Unsplash).jpg).
 
 ## License

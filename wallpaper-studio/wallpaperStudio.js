@@ -1,6 +1,6 @@
 // NAME: Wallpaper Studio
 // AUTHOR: Pops
-// VERSION: 1.2.1
+// VERSION: 1.2.2
 // DESCRIPTION: Your own picture, GIF or video as your Spotify theme. Change everything.
 
 // Update notice: start (shared by all of our extensions)
@@ -9,7 +9,7 @@
 (function updateNotice() {
 	"use strict";
 
-	const ME = {"id":"wallpaper-studio","name":"Wallpaper Studio","version":"1.2.1","files":["wallpaperStudio.js","user.css"],"icon":"<path d=\"M2.75 2h10.5C14.22 2 15 2.78 15 3.75v8.5c0 .97-.78 1.75-1.75 1.75H2.75C1.78 14 1 13.22 1 12.25v-8.5C1 2.78 1.78 2 2.75 2zm0 1.5a.25.25 0 0 0-.25.25v6.19l2.72-2.72a.75.75 0 0 1 1.06 0l2.22 2.22 1.22-1.22a.75.75 0 0 1 1.06 0l2.72 2.72V3.75a.25.25 0 0 0-.25-.25H2.75zm10.5 9a.25.25 0 0 0 .25-.25v-.19L10.25 9.81l-1.22 1.22a.75.75 0 0 1-1.06 0L5.75 8.81 2.5 12.06v.19c0 .14.11.25.25.25h10.5zM11 7a1.25 1.25 0 1 0 0-2.5A1.25 1.25 0 0 0 11 7z\"/>"};
+	const ME = {"id":"wallpaper-studio","name":"Wallpaper Studio","version":"1.2.2","files":["wallpaperStudio.js","user.css"],"icon":"<path d=\"M2.75 2h10.5C14.22 2 15 2.78 15 3.75v8.5c0 .97-.78 1.75-1.75 1.75H2.75C1.78 14 1 13.22 1 12.25v-8.5C1 2.78 1.78 2 2.75 2zm0 1.5a.25.25 0 0 0-.25.25v6.19l2.72-2.72a.75.75 0 0 1 1.06 0l2.22 2.22 1.22-1.22a.75.75 0 0 1 1.06 0l2.72 2.72V3.75a.25.25 0 0 0-.25-.25H2.75zm10.5 9a.25.25 0 0 0 .25-.25v-.19L10.25 9.81l-1.22 1.22a.75.75 0 0 1-1.06 0L5.75 8.81 2.5 12.06v.19c0 .14.11.25.25.25h10.5zM11 7a1.25 1.25 0 1 0 0-2.5A1.25 1.25 0 0 0 11 7z\"/>"};
 	const REPO = "LostMorality/spicetify-extensions";
 	const NOTES = [
 		`https://raw.githubusercontent.com/${REPO}/main/versions.json`,
@@ -299,7 +299,7 @@
 		"https://raw.githubusercontent.com/LostMorality/spicetify-extensions/wallpapers/",
 	];
 	// From walls/walls.json: every photo, and the sets that take turns. A holiday's photo has the name of that holiday.
-	const { walls: WALLS, sets: WALL_SETS } = {"walls":{"newyear":{"sha256":"cc94cbb84b9635223977f0791a44722ff6de0d2315367db52ee2ed1329f41eeb"},"valentine":{"sha256":"dfc5554ea2e1d55cb1e1cf29fbf614abd6feb5ec82278d39b8530bceccc9249d"},"women":{"sha256":"a8a3151d963e62baecd0f7c2b8b3f156d8a8221b222a4896542a49a4196afb74"},"patrick":{"file":"patrick-2.webp","sha256":"eea54e337695624207811d97c5c6f1cc5bbf5a96319eae9306454fbb5e50f422"},"fools":{"file":"fools-2.webp","sha256":"180f3596df4ef5c898babe8a2374144b710a853eb76a7f2d1d0b0ae4f0e07807"},"easter":{"file":"easter-2.webp","sha256":"d1d45e40c6e3a8ce6527e7f9e1df3a44c6a9a800e08cc5542e9d52f17df7ec4a"},"earth":{"file":"earth-2.webp","sha256":"7cd49acd94be73178bd0b9534b457c83a284b3682a66df8dd250c832e835a401"},"mother":{"sha256":"22943d8cbe7fe0cce7b2f6f131f4b6f0aee951ffd8a2130f2c820bb4e0ab2312"},"father":{"file":"father-2.webp","sha256":"03f84f241cb79d0f18370aa7c1c39f59e90b961fb4fd507641d8be6905ee98ca"},"pride":{"file":"pride-2.webp","sha256":"50c4a7de6e580ae38031a6c7fad13674f48bd2016f2342cc6aa052949b492f0e"},"halloween":{"file":"halloween-2.webp","sha256":"ef92199089bc0944f3fa6ba0e45c9f7b2506dd8074188c61f4fc0ddb5d7393f1"},"christmas":{"sha256":"1aa18118e611d99ce814bb812049aabe1f17512cc333ab09f84771738753741f"},"mlk":{"file":"mlk-2.webp","sha256":"026a869c6c06c47811a2196e705c19fafcfbeae142b3409ad8905e1ae035908a"},"blackhistory":{"sha256":"1e6ffa2592013c581323fefe423580e09fdfa4c1bb0aa64e0e8e401d0f8832f6"},"presidents":{"sha256":"6378c3ca51fdbb31502a5692e812653de5e4631569531f6abbef862640701369"},"mardi":{"file":"mardi-2.webp","sha256":"c2c825cee9ed29c8851e355c6f05c8a387cb270b37e59f3a2f97a46a9f92dc16"},"cinco":{"file":"cinco-2.webp","sha256":"a07da7cd57426dfb9a493cba8ce1fbf08f16ca9b15d56cbf475308bfc4d80935"},"memorial":{"sha256":"d9bf26697076b86dc651eaae975457e61a49e0d40f36c895c1f857d137d4eb5f"},"juneteenth":{"file":"juneteenth-2.webp","sha256":"bca6740e129e3cb69eddece18596a76accb021c19c8fa52ca220db273496b619"},"july4":{"sha256":"5722a6b28ca7fed0e68a02fcbfa73eaee726211294f51f4346544e390358daa5"},"labor":{"file":"labor-2.webp","sha256":"9aa3d0e5e410c3aaced6901dbb47267aff51f5aba73577e393e43fb2afa23a69"},"veterans":{"sha256":"093aedaa1a99334544ca1349f248594090e13efd17f3ea259b5f63de84dedf0d"},"thanksgiving":{"sha256":"f3b3aae878e01053b86b2a096a820b0b16088a282f3207f54ee63227260ebe9b"},"lunar":{"sha256":"77d6cf2b4cb5b040ea699a4d00bd3b5e5ff456ed12611ace472537a71219d0ce"},"ramadan":{"sha256":"8284f7c011bb53965f9427b490848ac4a0324d4bc2393d3afa98950507d95def"},"eid":{"file":"eid-2.webp","sha256":"72c4ae19af09bbd33dea68cdb55e78e480b82d089fc40f4c0735c71ad51cef5b"},"nowruz":{"sha256":"129799599f1220f2cc6e622902593ca5fe68d9bb6d30df6024fdfdc8c87f1fe0"},"holi":{"file":"holi-2.webp","sha256":"42f234fde0afa39cfe4b068b424aa596f377d27ba381f1d62090eb994fcf29b9"},"songkran":{"file":"songkran-2.webp","sha256":"e45a76f5ae15d92e1ab653df61f7590034e338fa9f4cf84586d5d644bedf053e"},"vesak":{"sha256":"d7e077daf3d2364c770bca54d4e6ed7c495c44940fa64112847bf26cbd507229"},"canada":{"file":"canada-2.webp","sha256":"fe631985f265d45543e93a7137959b39a858531bf1b578aef3242aaa233b3ec7"},"bastille":{"sha256":"8b16e31536dedcf241f07deb86a36c3b5a5f9bc61c27ae362884041f204893ad"},"rosh":{"file":"rosh-2.webp","sha256":"3ea48cc1b5d267785fe5cd3fcf71eed4f8092faee3640c96a260677e1e0bf0e5"},"midautumn":{"file":"midautumn-2.webp","sha256":"23d5cb747bca9c3e1aaa7d1a782cfb22331cb60963afdebfad7db814e82f9f34"},"oktoberfest":{"file":"oktoberfest-2.webp","sha256":"cb1b317f933abc4cdce229ad9268ace8d331b11fc4e4b7f469813711e75d500c"},"navratri":{"file":"navratri-2.webp","sha256":"41f7f929b6d5c90902ef8e9b8ba266065007dfb48a9819f86773529aad70e7ec"},"diwali":{"file":"diwali-2.webp","sha256":"badad50b6328652f4f6ec9e62865433bf8c817a0648204c6197213e61e4bf255"},"dead":{"file":"dead-2.webp","sha256":"19edf8b040a35c3512b5c20f278fe8fa54dc02f3e9eb16dd6d0bdbbf844b2603"},"bonfire":{"sha256":"2d9ba549f4c79bcd349574ce5f9ce11eca9ec7fdfc95c447dc06328aa8c6464a"},"hanukkah":{"file":"hanukkah-2.webp","sha256":"7f423dd3088bd3f5ba987ff21773f0ad38adb89965180d20f19f9a3b6f9e8c36"},"spring":{"sha256":"5325050f24595b72f8784b079bc931f89f307ac13a6b2a0816f7eae3d7843207"},"summer":{"sha256":"e7a4a6e19e19412a2f8b07c539b4fa0bf0a864a81528b2a761808784a356e148"},"autumn":{"sha256":"bbaf830b017176ce0c59b9c8b84035c6460b4f63300bcc6b93f2c32654a3ef6a"},"winter":{"sha256":"e9f7414b087aa487fd064d49d86ec12d9ebf3a3dd09e5a39cedefb4fb691de83"},"may4":{"sha256":"c6d51b28a7cac271fd96293057d0ced59c522521e414049d91d53f50d80271c6"},"upside":{"file":"upside-2.webp","sha256":"f2cedaebfcd4ac1d738123cac203553496cdc95d481cb94ab1eeba1ec8148871"},"candy":{"file":"candy-2.webp","sha256":"4ada0c509b951c135b8723383cb06528437bd29aa8376bcfab12b1b202e566c5"},"cat":{"file":"cat-2.webp","sha256":"91db226b367b2e0b001bf1358736472e5499c0b8cc10350bec689090ed87cace"},"alps":{"name":"Alps at dusk","sha256":"f3dbb8839ead8387acfa56c9666050140dee513ec5535478e0798a0a89f23c28"},"milkyway":{"name":"Milky Way","sha256":"be59ff5200b9ab63b49f7b653e731a1209f8d1c523302be627625557d95cf362"},"peaks":{"name":"Glowing peaks","sha256":"9113f59580bdc5b9cb0e36959ad7d97e267ca7613a536f853b8354cafe0417b2"},"aurora":{"name":"Northern lights","sha256":"6d822f676b6a781d25b04d2df33d394734548d04b3bdc6e2a9925097dc40fc4a"},"snowlight":{"name":"Lights over snow","sha256":"a250f1dc94fa6a22d77fdf3d6573b2431153deecc4a1ec0bfe3b92b587e18e4a"},"surf":{"name":"Surf from above","sha256":"dd861d52bb782b38d43f13807fc7235112e95c35054ea9fa56da74b69f3d7cc4"},"patagonia":{"name":"Patagonia","sha256":"a08253597f997af17bd3d0eb7066df03fa143a326ddc5f3c8618c23ad00398d2"},"dunes":{"name":"Sand dunes","sha256":"6cb52be86f49b4760b0367ee810861aa22b9cd71c406931e3a7eb2948e249840"},"hallstatt":{"name":"Hallstatt","sha256":"bdb35beaa40334c8449eaeddc57d5355aeac5ae9f5fb6af413b6a2a07af62f1e"},"emeraldbay":{"name":"Emerald Bay","sha256":"c89cde3d052df086baecfbc2c99573a6cdd352daf517cee87c1c8a6d0f946a61"},"braies":{"name":"Lake Braies","sha256":"95393a8f76116159139433391b735bf65aaf650c2475e1686a27a51dad33321e"},"wetroad":{"name":"Wet road","sha256":"11aadb02e8304778bb37ec8350e974668d00737ed8b0b37b3712265b1ce162e5"},"wetleaves":{"name":"Wet leaves","sha256":"1f52454e6d7dad1c25fb6bd8619e770d53cd1534bbe6e922a73a1f76a6d01b76"},"mist":{"name":"Forest in the mist","sha256":"44607e05d83211ee3c017d794e28f733f46f30ff80b268616876d26fd1347846"},"citynight":{"name":"City at night","sha256":"7144307bacf57f9cf6d8680ee7b4dd5586e537bdacfc3c17c9d8d523a35e1bb5"},"kwanzaa":{"colors":["#b5232c","#1f7d3c","#8f1c24","#14100f"]},"passover":{"colors":["#3f63b8","#8297bd","#5273c4","#1b2a55"]}},"sets":{"nights":{"name":"Night skies","walls":["milkyway","peaks","aurora","snowlight"]},"places":{"name":"Places","walls":["surf","patagonia","dunes","hallstatt","emeraldbay","braies"]},"rainy":{"name":"Rainy days","walls":["wetroad","wetleaves"]}}};
+	const { walls: WALLS, sets: WALL_SETS } = {"walls":{"newyear":{"sha256":"cc94cbb84b9635223977f0791a44722ff6de0d2315367db52ee2ed1329f41eeb"},"valentine":{"sha256":"dfc5554ea2e1d55cb1e1cf29fbf614abd6feb5ec82278d39b8530bceccc9249d"},"women":{"sha256":"a8a3151d963e62baecd0f7c2b8b3f156d8a8221b222a4896542a49a4196afb74"},"patrick":{"file":"patrick-2.webp","sha256":"eea54e337695624207811d97c5c6f1cc5bbf5a96319eae9306454fbb5e50f422"},"fools":{"file":"fools-2.webp","sha256":"180f3596df4ef5c898babe8a2374144b710a853eb76a7f2d1d0b0ae4f0e07807"},"easter":{"file":"easter-2.webp","sha256":"d1d45e40c6e3a8ce6527e7f9e1df3a44c6a9a800e08cc5542e9d52f17df7ec4a"},"earth":{"file":"earth-2.webp","sha256":"7cd49acd94be73178bd0b9534b457c83a284b3682a66df8dd250c832e835a401"},"mother":{"sha256":"22943d8cbe7fe0cce7b2f6f131f4b6f0aee951ffd8a2130f2c820bb4e0ab2312"},"father":{"file":"father-2.webp","sha256":"03f84f241cb79d0f18370aa7c1c39f59e90b961fb4fd507641d8be6905ee98ca"},"pride":{"file":"pride-2.webp","sha256":"50c4a7de6e580ae38031a6c7fad13674f48bd2016f2342cc6aa052949b492f0e"},"halloween":{"file":"halloween-2.webp","sha256":"ef92199089bc0944f3fa6ba0e45c9f7b2506dd8074188c61f4fc0ddb5d7393f1"},"christmas":{"sha256":"1aa18118e611d99ce814bb812049aabe1f17512cc333ab09f84771738753741f"},"mlk":{"file":"mlk-2.webp","sha256":"026a869c6c06c47811a2196e705c19fafcfbeae142b3409ad8905e1ae035908a"},"blackhistory":{"sha256":"1e6ffa2592013c581323fefe423580e09fdfa4c1bb0aa64e0e8e401d0f8832f6"},"presidents":{"sha256":"6378c3ca51fdbb31502a5692e812653de5e4631569531f6abbef862640701369"},"mardi":{"file":"mardi-2.webp","sha256":"c2c825cee9ed29c8851e355c6f05c8a387cb270b37e59f3a2f97a46a9f92dc16"},"cinco":{"file":"cinco-2.webp","sha256":"a07da7cd57426dfb9a493cba8ce1fbf08f16ca9b15d56cbf475308bfc4d80935"},"memorial":{"sha256":"d9bf26697076b86dc651eaae975457e61a49e0d40f36c895c1f857d137d4eb5f"},"juneteenth":{"file":"juneteenth-2.webp","sha256":"bca6740e129e3cb69eddece18596a76accb021c19c8fa52ca220db273496b619"},"july4":{"sha256":"5722a6b28ca7fed0e68a02fcbfa73eaee726211294f51f4346544e390358daa5"},"labor":{"file":"labor-2.webp","sha256":"9aa3d0e5e410c3aaced6901dbb47267aff51f5aba73577e393e43fb2afa23a69"},"veterans":{"sha256":"093aedaa1a99334544ca1349f248594090e13efd17f3ea259b5f63de84dedf0d"},"thanksgiving":{"sha256":"f3b3aae878e01053b86b2a096a820b0b16088a282f3207f54ee63227260ebe9b"},"lunar":{"sha256":"77d6cf2b4cb5b040ea699a4d00bd3b5e5ff456ed12611ace472537a71219d0ce"},"ramadan":{"sha256":"8284f7c011bb53965f9427b490848ac4a0324d4bc2393d3afa98950507d95def"},"eid":{"file":"eid-2.webp","sha256":"72c4ae19af09bbd33dea68cdb55e78e480b82d089fc40f4c0735c71ad51cef5b"},"nowruz":{"sha256":"129799599f1220f2cc6e622902593ca5fe68d9bb6d30df6024fdfdc8c87f1fe0"},"holi":{"file":"holi-2.webp","sha256":"42f234fde0afa39cfe4b068b424aa596f377d27ba381f1d62090eb994fcf29b9"},"songkran":{"file":"songkran-2.webp","sha256":"e45a76f5ae15d92e1ab653df61f7590034e338fa9f4cf84586d5d644bedf053e"},"vesak":{"sha256":"d7e077daf3d2364c770bca54d4e6ed7c495c44940fa64112847bf26cbd507229"},"canada":{"file":"canada-2.webp","sha256":"fe631985f265d45543e93a7137959b39a858531bf1b578aef3242aaa233b3ec7"},"bastille":{"sha256":"8b16e31536dedcf241f07deb86a36c3b5a5f9bc61c27ae362884041f204893ad"},"rosh":{"file":"rosh-2.webp","sha256":"3ea48cc1b5d267785fe5cd3fcf71eed4f8092faee3640c96a260677e1e0bf0e5"},"midautumn":{"file":"midautumn-2.webp","sha256":"23d5cb747bca9c3e1aaa7d1a782cfb22331cb60963afdebfad7db814e82f9f34"},"oktoberfest":{"file":"oktoberfest-2.webp","sha256":"cb1b317f933abc4cdce229ad9268ace8d331b11fc4e4b7f469813711e75d500c"},"navratri":{"file":"navratri-2.webp","sha256":"41f7f929b6d5c90902ef8e9b8ba266065007dfb48a9819f86773529aad70e7ec"},"diwali":{"file":"diwali-2.webp","sha256":"badad50b6328652f4f6ec9e62865433bf8c817a0648204c6197213e61e4bf255"},"dead":{"file":"dead-2.webp","sha256":"19edf8b040a35c3512b5c20f278fe8fa54dc02f3e9eb16dd6d0bdbbf844b2603"},"bonfire":{"sha256":"2d9ba549f4c79bcd349574ce5f9ce11eca9ec7fdfc95c447dc06328aa8c6464a"},"hanukkah":{"file":"hanukkah-2.webp","sha256":"7f423dd3088bd3f5ba987ff21773f0ad38adb89965180d20f19f9a3b6f9e8c36"},"spring":{"sha256":"5325050f24595b72f8784b079bc931f89f307ac13a6b2a0816f7eae3d7843207"},"summer":{"sha256":"e7a4a6e19e19412a2f8b07c539b4fa0bf0a864a81528b2a761808784a356e148"},"autumn":{"sha256":"bbaf830b017176ce0c59b9c8b84035c6460b4f63300bcc6b93f2c32654a3ef6a"},"winter":{"sha256":"e9f7414b087aa487fd064d49d86ec12d9ebf3a3dd09e5a39cedefb4fb691de83"},"may4":{"sha256":"c6d51b28a7cac271fd96293057d0ced59c522521e414049d91d53f50d80271c6"},"upside":{"file":"upside-2.webp","sha256":"f2cedaebfcd4ac1d738123cac203553496cdc95d481cb94ab1eeba1ec8148871"},"candy":{"file":"candy-2.webp","sha256":"4ada0c509b951c135b8723383cb06528437bd29aa8376bcfab12b1b202e566c5"},"cat":{"file":"cat-3.webm","sha256":"014e9b7969bd642eb50667b3186988c33b92d18378f1c94e1d89257af1b6ec9e"},"alps":{"name":"Alps at dusk","sha256":"f3dbb8839ead8387acfa56c9666050140dee513ec5535478e0798a0a89f23c28"},"milkyway":{"name":"Milky Way","sha256":"be59ff5200b9ab63b49f7b653e731a1209f8d1c523302be627625557d95cf362"},"peaks":{"name":"Glowing peaks","sha256":"9113f59580bdc5b9cb0e36959ad7d97e267ca7613a536f853b8354cafe0417b2"},"aurora":{"name":"Northern lights","sha256":"6d822f676b6a781d25b04d2df33d394734548d04b3bdc6e2a9925097dc40fc4a"},"snowlight":{"name":"Lights over snow","sha256":"a250f1dc94fa6a22d77fdf3d6573b2431153deecc4a1ec0bfe3b92b587e18e4a"},"surf":{"name":"Surf from above","sha256":"dd861d52bb782b38d43f13807fc7235112e95c35054ea9fa56da74b69f3d7cc4"},"patagonia":{"name":"Patagonia","sha256":"a08253597f997af17bd3d0eb7066df03fa143a326ddc5f3c8618c23ad00398d2"},"dunes":{"name":"Sand dunes","sha256":"6cb52be86f49b4760b0367ee810861aa22b9cd71c406931e3a7eb2948e249840"},"hallstatt":{"name":"Hallstatt","sha256":"bdb35beaa40334c8449eaeddc57d5355aeac5ae9f5fb6af413b6a2a07af62f1e"},"emeraldbay":{"name":"Emerald Bay","sha256":"c89cde3d052df086baecfbc2c99573a6cdd352daf517cee87c1c8a6d0f946a61"},"braies":{"name":"Lake Braies","sha256":"95393a8f76116159139433391b735bf65aaf650c2475e1686a27a51dad33321e"},"wetroad":{"name":"Wet road","sha256":"11aadb02e8304778bb37ec8350e974668d00737ed8b0b37b3712265b1ce162e5"},"wetleaves":{"name":"Wet leaves","sha256":"1f52454e6d7dad1c25fb6bd8619e770d53cd1534bbe6e922a73a1f76a6d01b76"},"mist":{"name":"Forest in the mist","sha256":"44607e05d83211ee3c017d794e28f733f46f30ff80b268616876d26fd1347846"},"citynight":{"name":"City at night","sha256":"7144307bacf57f9cf6d8680ee7b4dd5586e537bdacfc3c17c9d8d523a35e1bb5"},"kwanzaa":{"colors":["#b5232c","#1f7d3c","#8f1c24","#14100f"]},"passover":{"colors":["#3f63b8","#8297bd","#5273c4","#1b2a55"]}},"sets":{"nights":{"name":"Night skies","walls":["milkyway","peaks","aurora","snowlight"]},"places":{"name":"Places","walls":["surf","patagonia","dunes","hallstatt","emeraldbay","braies"]},"rainy":{"name":"Rainy days","walls":["wetroad","wetleaves"]}}};
 	const STORE = "wallpaper-studio:settings";
 	const root = document.documentElement;
 	const cleanup = [];
@@ -1342,7 +1342,7 @@ void main() {
 		may4: { name: "May the 4th", kind: "spotify", hint: "The lightsaber from 2015, and stars", first: every(5, 4), days: 1, values: { bar: "saber", weather: "stars", weatherAmount: 0.8 } },
 		upside: { name: "Upside Down", kind: "spotify", hint: "The flashlight from Stranger Things, and spores", values: { bar: "torch", weather: "spores", weatherAmount: 0.7, color: 0.45, dim: 0.5, vignette: 0.9 } },
 		candy: { name: "Candy Cane", kind: "spotify", hint: "Snow and a candy cane, from Christmas 2019", values: { bar: "candy", weather: "snow", weatherAmount: 0.6 } },
-		cat: { name: "Rainbow Cat", kind: "spotify", hint: "The cat that ran along the bar in 2011", values: { bar: "cat" } },
+		cat: { name: "Rainbow Cat", kind: "spotify", hint: "A pixel cat runs through space on a rainbow", values: { bar: "cat", weather: "off" }, withWall: { blur: 0 } },
 	};
 	CHOICES.holiday = ["off", ...Object.keys(HOLIDAYS)];
 	const DATED = Object.keys(HOLIDAYS).filter((key) => HOLIDAYS[key].first);
@@ -2528,9 +2528,19 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		return { name: wallName(id), type: "flow", palette: { ...readPalette(pixels), swatches: colors } };
 	};
 
+	async function movingWall(id, blob) {
+		const { video, close } = await openVideo(blob);
+		try {
+			return { name: wallName(id), type: "video", blob, palette: paletteOf(canvasOf(video, video.videoWidth, video.videoHeight)), y: WALLS[id].y };
+		} finally {
+			close();
+		}
+	}
+
 	const loadWall = remembering(async (id) => {
 		if (WALLS[id].colors) return colorWall(id);
 		const data = await getFile({ name: wallFile(id), sha256: WALLS[id].sha256 }, WALL_FILES, 60000);
+		if (/\.webm$/.test(wallFile(id))) return movingWall(id, new Blob([data], { type: "video/webm" }));
 		const blob = new Blob([data], { type: "image/webp" });
 		const bitmap = await createImageBitmap(blob);
 		const palette = paletteOf(bitmap);
@@ -2538,12 +2548,12 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		return { name: wallName(id), type: "image", blob, palette, y: WALLS[id].y };
 	}, 4);
 
-	// Photos that an update replaced don't stay on the PC.
+	// Wallpapers that an update replaced don't stay on the PC.
 	async function dropOldWalls() {
 		const wanted = new Set(Object.keys(WALLS).map(wallFile));
 		const kept = await stored("files", "readonly", (store) => store.getAllKeys());
 		for (const name of kept) {
-			if (/\.webp$/.test(name) && !wanted.has(name)) await stored("files", "readwrite", (store) => store.delete(name));
+			if (/\.web[pm]$/.test(name) && !wanted.has(name)) await stored("files", "readwrite", (store) => store.delete(name));
 		}
 	}
 
@@ -2563,9 +2573,14 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 
 	const isPlaying = () => attempt("play state", () => Spicetify.Player.isPlaying()) !== false;
 
+	// Wallpapers that come with the theme stand still for anyone who asked Windows for less motion. Own videos were picked to move.
+	const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
+	lessMotion.addEventListener("change", moveOrRest);
+	cleanup.push(() => lessMotion.removeEventListener("change", moveOrRest));
+
 	function moveOrRest() {
 		playing = isPlaying();
-		const moving = !document.hidden && (!live.withMusic || playing);
+		const moving = !document.hidden && (!live.withMusic || playing) && !(lessMotion.matches && shown?.key.startsWith("wall:"));
 		stage.classList.toggle("ws-rest", !moving);
 		for (const video of stage.querySelectorAll("video")) {
 			if (video.playbackRate !== live.speed) video.playbackRate = live.speed;
@@ -2728,7 +2743,7 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		};
 		active = { show: find("show"), look: find("look"), holiday: holidayNow() };
 		styled = active.look ? { ...settings, ...lookNamed(active.look.look) } : settings;
-		live = active.holiday ? { ...styled, ...HOLIDAYS[active.holiday].values } : styled;
+		live = active.holiday ? { ...styled, ...HOLIDAYS[active.holiday].values, ...(holidayWall() && HOLIDAYS[active.holiday].withWall) } : styled;
 	}
 	const ruleNow = () => active.show;
 
@@ -3914,26 +3929,14 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 
 	const SABERS = { blue: "#2e77d0", green: "#1ed760", red: "#e0192a", purple: "#a13bff", yellow: "#fdaf21", white: "#cfe4ff" };
 
-	const CAT = [
-		"..............k.....k.",
-		".............kgk...kgk",
-		"kk.kkkkkkkkkkkggkkkggk",
-		"kgkkgggggggggogggggggk",
-		"kgggggoggggggogkwgwkgk",
-		".kkkggggggoggopggkggpk",
-		"...kgggggggggoggkkkggk",
-		"...kggggoggggogggggggk",
-		"...kgggggggggkkkkkkkk.",
-		"...kggkkkkggk.........",
-		"...kkkk..kkkk.........",
-	];
-	const FUR = { k: "#3a3350", g: "#f0a35a", o: "#c9702c", w: "#ffffff", p: "#ff8fb0" };
+	// Eight drawings of the running cat side by side, made by tools/makecat.py.
+	const CAT = `url("data:image/png;base64,${"iVBORw0KGgoAAAANSUhEUgAAATAAAAAYBAMAAACPXbwvAAAAMFBMVEUAAAD0oE8zJT//6c8e12DPaioSij//ip3///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAYYRHGAAAAEHRSTlMA//////////8AAAAAAAAAon2N0AAAAwxJREFUeNrtlkGP20QUx38eG7Z7gNiJ1EMPu5PJXjhAzUbcUFUBd8QBzv0K/SR8BT5BPwCgrlWOq41SVYJLdzLOBfXSSRZRpd1kzCGJPbFNKpCWC33Hn/N/7//eOH4D7+L/EQpAyLegm4hg71PR6Um4nL/ci24kxP5ZhEda6wFvQf96iHsOJELprUd7IuFy7v8svbgPv6SP96I2odKAODJ7USVsmojE0JlqFjAYeeIvVgArcT8rk7WgUrjXa5v9smLTRMTPnfosBh+bzUTVT2TA9F5WDnkH/f1cm15b+q6ETRNRea6o7SzyMzm10efZV2fw8HsODkFILWqoRVjaB+V5raGy70r4pJlLuPhK2T/u2uGVMmRZxvQk5+p428APPHgDDO6qOgJETVgiW+VXDbQ8k3VhiwlBXhTbkg/hIAaXFLCE5Uq//033SfKdew62iSqvG2GJwjJ/2VHY2vdW2DQhcMm6pDcLnQAZGRdvso6Nf1xml0+pI6FsXeij0msDlX17FZsmQrDJAoMpDv/8On8RfPvr0mCTxdr+6yQ4hN8o7B1q6OQTc6smjLZIfKSfLh6MboXHj18v6mhk79BacQeFwMbF7++9OJglz1+NK0QRLBaLVzOovG5R7/acmrBEVf7JtqO2vlsqligA+rPNeuoDxQigP1OAM53qc1hHQuq60ENxt5glzhovfQvaqbiLovJv78yHFnAA5B0LFMFpZWyNqiXmdEPooYAgITB46VuQV7GOIiCXOgGbDM/9DTI8N31CWSIXz748N/0g1ZXX40kMRfBZJVyj9Tu/bfJ4EoNN0nGjb18oX87jYp6kj6ol7oog1TqejU+9xRauDEL6KO+PEd2e593lRZiaWW9lPNSPnS6CodNar7GDYaq7ybO0RBCmWu/sc2dmPZcXhJuVHgGiG40g/9RW83HWXMPkaHrtSS0Ga679bN0Pwn5ncO4jG55Ou8GFv6vlhWMi8RaUumpcK/od+YhuZ+y9PSi1PmP1z29NUgmp6qyWqOVCpISEXaVQEoS8+Svou/iP4y8OzjpX5ZoaCgAAAABJRU5ErkJggg=="}")`;
 	// What sits at the end of the part that was played.
 	const ENDS = {
 		candy: () => svg("24 24", flat("#ffffff", dot(12, 12, 11)) + flat("#e0242f", around(5, () => fill("M12 12C14.500 8.500 14.300 4.500 12 1a11 11 0 0 1 7.300 2.800C19 7.800 16.200 11.200 12 12z")))),
 		pumpkin: () => svg("24 24", flat("#ffe25e", oval(12, 14.5, 8, 5.500)) + flat("#4d9a3a", pumpkin.stem) + flat("#f57c14", pumpkin.body)),
 		sparkler: () => svg("24 24", flat("#ffe08a", around(12, (n) => line(n % 2 ? "M12 7V5" : "M12 7V1.500", 1.500))) + flat("#ffffff", dot(12, 12, 3))),
-		cat: () => svg("22 11", CAT.flatMap((line, y) => [...line].map((dot, x) => (FUR[dot] ? `<path fill="${FUR[dot]}" d="M${x} ${y}h1v1h-1z"/>` : ""))).join(""), 'shape-rendering="crispEdges"'),
+		cat: () => "<i></i>",
 		torch: () => svg("40 18", flat("#7d8596", box(1, 5, 22, 8, 2)) + flat("#a7aebb", fill("M24 5.500l7-3.800v14.600l-7-3.800z") + box(32, 1, 3, 16, 1.500)) + flat("#fff0b8", box(36, 2.500, 2.400, 13, 1.200)) + flat("#e0463c", box(10, 7.800, 6, 2.400, 1.200))),
 	};
 	const HILT = svg("46 14", flat("#c4c9d2", box(1, 3, 39, 8, 1.500)) + flat("#7d8596", box(0, 2, 4, 10, 1.500) + box(20, 2, 4, 10, 1.200) + box(38, 1, 5, 12, 1.500)) + flat("#3a3f4a", box(6.500, 3, 2, 8, 0) + box(10.500, 3, 2, 8, 0) + box(14.500, 3, 2, 8, 0)) + flat("#e0463c", box(27, 5.600, 7, 2.800, 1.400)));
@@ -3967,7 +3970,10 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 				if (look.shine) end.style.filter = `drop-shadow(0 0 5px rgba(${look.shine}, .85))`;
 				end.classList.toggle("ws-turning", !!look.spin);
 			}
-			if (live.bar === "cat") node.style.setProperty("--ws-rainbow", RAINBOW);
+			if (live.bar === "cat") {
+				node.style.setProperty("--ws-rainbow", RAINBOW);
+				node.style.setProperty("--ws-cat", CAT);
+			}
 			if (live.bar === "saber") {
 				const next = () => {
 					const all = Object.keys(SABERS);

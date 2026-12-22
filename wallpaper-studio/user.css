@@ -1,5 +1,5 @@
 /* Wallpaper Studio
-   VERSION: 1.2.1
+   VERSION: 1.2.2
 */
 /* Wallpaper Studio by Pops. The script next to this file adds "ws-on" and sets the values used here. */
 
@@ -121,7 +121,9 @@
 [data-bar="cat"] { --ws-tall: 14px; }
 [data-bar="cat"] .ws-bar-rest { height: 4px; margin-top: -2px; }
 [data-bar="cat"] .ws-bar-done { border-radius: 0; background: 0 0 / 16px 14px repeat-x var(--ws-rainbow); animation: ws-ripple .6s steps(2) infinite; }
-[data-bar="cat"] .ws-bar-end { width: 44px; translate: -35% -50%; }
+[data-bar="cat"] .ws-bar-end { width: 38px; height: 24px; translate: -35% -50%; }
+[data-bar="cat"] .ws-bar-end i { display: block; width: 38px; height: 24px; background: var(--ws-cat) 0 0 / 304px 24px; image-rendering: pixelated; animation: ws-run .64s steps(8) infinite; }
+@keyframes ws-run { to { background-position-x: -304px; } }
 @keyframes ws-ripple { to { background-position-x: 16px; } }
 
 [data-bar="torch"] { --ws-tall: 4px; }

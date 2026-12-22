@@ -24,10 +24,10 @@
 		"news": ["First version. Saves your playlists and library to a file, and brings them back."]
 	},
 	"wallpaper-studio": {
-		"version": "1.2.1",
+		"version": "1.2.2",
 		"news": [
-			"26 holidays and seasons have new wallpapers that show what they are about.",
-			"Passover and Kwanzaa show their own colors."
+			"Rainbow Cat has a new pixel cat that really runs along the song bar.",
+			"It also has a moving wallpaper: the cat flying through the stars on its rainbow."
 		]
 	}
 }
