@@ -149,7 +149,7 @@ The lightsaber comes in six colors. The stars, the spores and the rest of the lo
 
 ### Made by nolifepops
 
-42 holidays and 4 seasons, each with its own wallpaper. All new ideas, not from Spotify.
+42 holidays and 4 seasons, each with its own wallpaper or colors. All new ideas, not from Spotify.
 
 <p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-holidays.png" alt="Eight of the holidays: New Year, Lunar New Year, St. Patrick's Day, 4th of July, Halloween, Day of the Dead, Hanukkah and Christmas" width="760"></p>
 

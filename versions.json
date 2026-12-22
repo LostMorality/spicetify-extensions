@@ -24,12 +24,10 @@
 		"news": ["First version. Saves your playlists and library to a file, and brings them back."]
 	},
 	"wallpaper-studio": {
-		"version": "1.2.0",
+		"version": "1.2.1",
 		"news": [
-			"The presets come with their own wallpapers now.",
-			"46 new looks for holidays and seasons, on the Fun page. They can come and go by themselves.",
-			"Old Spotify surprises, like the lightsaber, have their own part now.",
-			"Genre rules fit better. Spotify's genres get checked against Wikidata now."
+			"26 holidays and seasons have new wallpapers that show what they are about.",
+			"Passover and Kwanzaa show their own colors."
 		]
 	}
 }
