@@ -2,7 +2,7 @@
 
 The photos that come with the presets and holidays of [Wallpaper Studio](https://github.com/LostMorality/spicetify-extensions/tree/main/wallpaper-studio). The theme downloads one the first time it is needed.
 
-Every photo is free to use (CC0 or public domain). They were cut to 16:9 and made 2560 x 1440. Files that aren't shown anymore stay for earlier versions of the theme. Thanks to everyone who took them:
+Every photo is free to use (CC0 or public domain). They were cut to 16:9 and made 2560 x 1440. `cat-3.webm` is a drawing made by nolifepops for this theme, with the same MIT license. Files that aren't shown anymore stay for earlier versions of the theme. Thanks to everyone who took them:
 
 | File | Photo | By | License |
 | --- | --- | --- | --- |
@@ -53,7 +53,6 @@ Every photo is free to use (CC0 or public domain). They were cut to 16:9 and mad
 | `may4.webp` | [Stars & lasers (Unsplash)](https://commons.wikimedia.org/wiki/File:Stars_%26_lasers_(Unsplash).jpg) | Tobias Cornille tobiasc | CC0 |
 | `upside-2.webp` | [Upside Down (pxhere 743351)](https://pxhere.com/en/photo/743351) | CC0-Photographers | CC0 |
 | `candy-2.webp` | [Candy Cane (pxhere 1263704)](https://pxhere.com/en/photo/1263704) | CC0-Photographers | CC0 |
-| `cat-2.webp` | [Rainbow Cat (pxhere 852196)](https://pxhere.com/en/photo/852196) | CC0-Photographers | CC0 |
 | `alps.webp` | [Early evening at Alps](https://commons.wikimedia.org/wiki/File:Early_evening_at_Alps.jpg) | Aleš Krivec | CC0 |
 | `milkyway.webp` | [Trees against purple night sky (Unsplash)](https://commons.wikimedia.org/wiki/File:Trees_against_purple_night_sky_(Unsplash).jpg) | Ryan Hutton huthut10 | CC0 |
 | `peaks.webp` | [Shooting stars over Annapurna mountains (Unsplash)](https://commons.wikimedia.org/wiki/File:Shooting_stars_over_Annapurna_mountains_(Unsplash).jpg) | Arto Marttinen wandervisions | CC0 |
@@ -97,3 +96,4 @@ Every photo is free to use (CC0 or public domain). They were cut to 16:9 and mad
 | `cat.webp` | [Sublime purple night sky (Unsplash)](https://commons.wikimedia.org/wiki/File:Sublime_purple_night_sky_(Unsplash).jpg) | Vincentiu Solomon vincentiu | CC0 |
 | `passover.webp` | [Sea of Galilee, Israel (Unsplash f9fJ6nxndoo)](https://commons.wikimedia.org/wiki/File:Sea_of_Galilee,_Israel_(Unsplash_f9fJ6nxndoo).jpg) | Chris Gallimore chrisgallimore | CC0 |
 | `kwanzaa.webp` | [Rondebosch, Cape Town, South Africa (Unsplash)](https://commons.wikimedia.org/wiki/File:Rondebosch,_Cape_Town,_South_Africa_(Unsplash).jpg) | Carolinie Cavalli caroliniecavalli | CC0 |
+| `cat-2.webp` | [Rainbow Cat (pxhere 852196)](https://pxhere.com/en/photo/852196) | CC0-Photographers | CC0 |
