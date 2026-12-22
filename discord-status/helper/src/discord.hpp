@@ -5,8 +5,10 @@
 #pragma once
 #include <windows.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <map>
@@ -166,7 +168,7 @@ private:
             const ULONGLONG now = GetTickCount64();
             if (pipe_ && client != connectedAs_) drop(Idle);
             // It hangs, or is stuck while closing. Another Discord may be fine, so that one goes first.
-            if (pipe_ && askedAt_ && now - askedAt_ >= kAnswer) {
+            if (pipe_ && !asked_.empty() && now - asked_.front().second >= kAnswer) {
                 avoid_ = number_;
                 drop(Missing);
                 retryAt = 0;
@@ -198,7 +200,7 @@ private:
                 if (times.size() < kBurst) {
                     times.push_back(now);
                     sent_ = wanted;
-                    if (answers_ && !askedAt_) askedAt_ = now;
+                    if (answers_) asked_.emplace_back(wanted, now);
                     if (!pipe_.send(Pipe::Frame, "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":" + std::to_string(pid) +
                                                      ",\"activity\":" + (activity.empty() ? "null" : activity) +
                                                      "},\"nonce\":\"" + std::to_string(wanted) + "\"}"))
@@ -207,7 +209,7 @@ private:
                 }
                 wake = times.front() + kWindow;
             }
-            if (pipe_ && askedAt_ && askedAt_ + kAnswer < wake) wake = askedAt_ + kAnswer;
+            if (pipe_ && !asked_.empty()) wake = std::min(wake, asked_.front().second + kAnswer);
 
             HANDLE events[] = {stop_.get(), changed_.get(), pipe_.readable()};
             const ULONGLONG from = GetTickCount64();
@@ -230,7 +232,7 @@ private:
         pipe_.close();
         connectedAs_.clear();
         sent_ = 0;
-        askedAt_ = 0;
+        asked_.clear();
         answers_ = false;
         state = next;
     }
@@ -284,8 +286,10 @@ private:
             if (kind == Pipe::Close) return false;
             if (kind == Pipe::Ping && !pipe_.send(Pipe::Pong, body)) return false;
             if (kind != Pipe::Frame) continue;
-            if (body.find("\"nonce\":\"") != std::string::npos) {
-                askedAt_ = 0;
+            if (const auto at = body.find("\"nonce\":\""); at != std::string::npos) {
+                // Answers come in order, so this one also settles everything asked before it.
+                const auto answered = std::strtoull(body.c_str() + at + 9, nullptr, 10);
+                while (!asked_.empty() && asked_.front().first <= answered) asked_.pop_front();
                 answers_ = true;
             }
             if (body.find("\"evt\":\"READY\"") != std::string::npos) ready = true;
@@ -310,8 +314,8 @@ private:
     // The Discord in use, and one to try last.
     int number_ = -1, avoid_ = -1;
     ULONG server_ = 0;
-    // When it got the oldest change it has not answered yet. Only counts for one that does answer.
-    ULONGLONG askedAt_ = 0;
+    // Number and time of each change it has not answered yet. Only kept for one that does answer.
+    std::deque<std::pair<unsigned long long, ULONGLONG>> asked_;
     bool answers_ = false;
 
     Handle stop_{CreateEventW(nullptr, TRUE, FALSE, nullptr)};
