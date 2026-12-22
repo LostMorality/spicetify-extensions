@@ -1,6 +1,6 @@
 // NAME: Wallpaper Studio
 // AUTHOR: Pops
-// VERSION: 1.1.0
+// VERSION: 1.2.0
 // DESCRIPTION: Your own picture, GIF or video as your Spotify theme. Change everything.
 
 // Update notice: start (shared by all of our extensions)
@@ -9,7 +9,7 @@
 (function updateNotice() {
 	"use strict";
 
-	const ME = {"id":"wallpaper-studio","name":"Wallpaper Studio","version":"1.1.0","files":["wallpaperStudio.js","user.css"],"icon":"<path d=\"M2.75 2h10.5C14.22 2 15 2.78 15 3.75v8.5c0 .97-.78 1.75-1.75 1.75H2.75C1.78 14 1 13.22 1 12.25v-8.5C1 2.78 1.78 2 2.75 2zm0 1.5a.25.25 0 0 0-.25.25v6.19l2.72-2.72a.75.75 0 0 1 1.06 0l2.22 2.22 1.22-1.22a.75.75 0 0 1 1.06 0l2.72 2.72V3.75a.25.25 0 0 0-.25-.25H2.75zm10.5 9a.25.25 0 0 0 .25-.25v-.19L10.25 9.81l-1.22 1.22a.75.75 0 0 1-1.06 0L5.75 8.81 2.5 12.06v.19c0 .14.11.25.25.25h10.5zM11 7a1.25 1.25 0 1 0 0-2.5A1.25 1.25 0 0 0 11 7z\"/>"};
+	const ME = {"id":"wallpaper-studio","name":"Wallpaper Studio","version":"1.2.0","files":["wallpaperStudio.js","user.css"],"icon":"<path d=\"M2.75 2h10.5C14.22 2 15 2.78 15 3.75v8.5c0 .97-.78 1.75-1.75 1.75H2.75C1.78 14 1 13.22 1 12.25v-8.5C1 2.78 1.78 2 2.75 2zm0 1.5a.25.25 0 0 0-.25.25v6.19l2.72-2.72a.75.75 0 0 1 1.06 0l2.22 2.22 1.22-1.22a.75.75 0 0 1 1.06 0l2.72 2.72V3.75a.25.25 0 0 0-.25-.25H2.75zm10.5 9a.25.25 0 0 0 .25-.25v-.19L10.25 9.81l-1.22 1.22a.75.75 0 0 1-1.06 0L5.75 8.81 2.5 12.06v.19c0 .14.11.25.25.25h10.5zM11 7a1.25 1.25 0 1 0 0-2.5A1.25 1.25 0 0 0 11 7z\"/>"};
 	const REPO = "LostMorality/spicetify-extensions";
 	const NOTES = [
 		`https://raw.githubusercontent.com/${REPO}/main/versions.json`,
@@ -293,6 +293,13 @@
 		best: { name: "sharpen-best.bin", sha256: "bd104717d42fdeb311e1699bca3e2b5fe5a7582ea5900b73cad826baab00195f" },
 		light: { name: "sharpen-light.bin", sha256: "92997350184e7798527d319ae0a5af889f2154aa5392522c7bc5df567f171e22" },
 	};
+	// The ready-made wallpapers have a branch of their own, so the theme itself stays small.
+	const WALL_FILES = [
+		"https://cdn.jsdelivr.net/gh/LostMorality/spicetify-extensions@wallpapers/",
+		"https://raw.githubusercontent.com/LostMorality/spicetify-extensions/wallpapers/",
+	];
+	// From walls/walls.json: every photo, and the sets that take turns. A holiday's photo has the name of that holiday.
+	const { walls: WALLS, sets: WALL_SETS } = {"walls":{"newyear":{"sha256":"cc94cbb84b9635223977f0791a44722ff6de0d2315367db52ee2ed1329f41eeb"},"valentine":{"sha256":"dfc5554ea2e1d55cb1e1cf29fbf614abd6feb5ec82278d39b8530bceccc9249d"},"women":{"sha256":"a8a3151d963e62baecd0f7c2b8b3f156d8a8221b222a4896542a49a4196afb74"},"patrick":{"sha256":"4f74ebba6ca673ce7bd4bfecb1594bfcf89252c4a471a137967abd0851ad9654"},"fools":{"sha256":"bdb855ad0e48bd32a98039c78888d23397601270a8a5c74fcba83e0546b4bf70"},"easter":{"sha256":"a0faa1f47661d5a2bdac38c82a099e49745ec78bf50442c4f9945dc1124e3bc7"},"earth":{"sha256":"5a4b48e2b96153f93c617ef989e4b589f16d2a3cc9b5997f2951d3812e6bfeff"},"mother":{"sha256":"22943d8cbe7fe0cce7b2f6f131f4b6f0aee951ffd8a2130f2c820bb4e0ab2312"},"father":{"sha256":"1de2dbc4dad5736e137a9578b1f60f24b9edc9cf539efa794af6080519f8f91e"},"pride":{"sha256":"d48e0bcd850089f8c70d90e23c4d29abd0b958b33ff0242de20ff4225654f66d"},"halloween":{"sha256":"f8ea65f5aeb53232dd85180827e80b36ff12dbecee53b2ec2093367c41ff5a83"},"christmas":{"sha256":"1aa18118e611d99ce814bb812049aabe1f17512cc333ab09f84771738753741f"},"mlk":{"sha256":"7df9dcfb9e84845bbee22d9a397eccfa30825272f1b45865a24b0103bdc48a2d"},"blackhistory":{"sha256":"1e6ffa2592013c581323fefe423580e09fdfa4c1bb0aa64e0e8e401d0f8832f6"},"presidents":{"sha256":"6378c3ca51fdbb31502a5692e812653de5e4631569531f6abbef862640701369"},"mardi":{"sha256":"7e906d99556cc09d4174aa4d13ddd19a916fd738b51bdccaac83e7867d0b96fa"},"cinco":{"sha256":"a18376250b24d70868b0b4386957192a9c15c788e7db5bb24309f4a0d71314a3"},"memorial":{"sha256":"d9bf26697076b86dc651eaae975457e61a49e0d40f36c895c1f857d137d4eb5f"},"juneteenth":{"sha256":"2347f4a930ea1c1f44bf36b09aecb47b09406bdeeaf84ddb0ffe7ce19e9e693d"},"july4":{"sha256":"5722a6b28ca7fed0e68a02fcbfa73eaee726211294f51f4346544e390358daa5"},"labor":{"sha256":"287e53e7714b3b73d5a1c4a0651eaa04f27822c6cff818c09b82b9b9cde73721"},"veterans":{"sha256":"093aedaa1a99334544ca1349f248594090e13efd17f3ea259b5f63de84dedf0d"},"thanksgiving":{"sha256":"f3b3aae878e01053b86b2a096a820b0b16088a282f3207f54ee63227260ebe9b"},"kwanzaa":{"sha256":"f096cb10be730ceee4260b7e2edd653396f746fdbf88e1632311b55835a26b46"},"lunar":{"sha256":"77d6cf2b4cb5b040ea699a4d00bd3b5e5ff456ed12611ace472537a71219d0ce"},"ramadan":{"sha256":"8284f7c011bb53965f9427b490848ac4a0324d4bc2393d3afa98950507d95def"},"eid":{"sha256":"1a87da9eb6eaf1a9e49266b2925ab45c649483d0b91abd695612addaf54b7caf"},"nowruz":{"sha256":"129799599f1220f2cc6e622902593ca5fe68d9bb6d30df6024fdfdc8c87f1fe0"},"holi":{"sha256":"9fd1e4ab62052e867b28419b1fd6e38ae87469a809483fb8ca2610b84f63fe91"},"passover":{"sha256":"3914c0253f40655476de364495a7e0b86a710b730dd01f5978a308b7b9379f0f"},"songkran":{"sha256":"b2a8fe017305950abe92fef6028fe763006e1a5b32614915a0f3d79cd66b94ad"},"vesak":{"sha256":"d7e077daf3d2364c770bca54d4e6ed7c495c44940fa64112847bf26cbd507229"},"canada":{"sha256":"3db081882e0894f51c5901cc58ab0ecae80ec9402a90d3df60a84b916746d9f0"},"bastille":{"sha256":"8b16e31536dedcf241f07deb86a36c3b5a5f9bc61c27ae362884041f204893ad"},"rosh":{"sha256":"386e7416aaf8c2fc51e811b18ce6e51cbe9df73ecd869b099567267bc96cdd36"},"midautumn":{"sha256":"87e61b62db8d9e6fd6f0676f9389d4eeb002191ab582a99661813955bda79c0e"},"oktoberfest":{"sha256":"ed48a106cdb76997ec3e677eb5317ecaf26a9cae6c145121c2653de2dfcb00b4"},"navratri":{"sha256":"2c6bc515ae7105f101015d0c0675234d778a83c64c3a1dc0fd9bba0630084618"},"diwali":{"sha256":"dfb9e1f5b127dafe370ccb2ded7deca13b37b64068ac16f8ceefee3bc06cd1e9"},"dead":{"sha256":"ada592603a552dcadbcfb4fad5957687c0485457f3dfec43841e14a914f0ff65"},"bonfire":{"sha256":"2d9ba549f4c79bcd349574ce5f9ce11eca9ec7fdfc95c447dc06328aa8c6464a"},"hanukkah":{"sha256":"85cd2d50ee13fd5e63c95879942b2e31914e95127b4034281b11b8190ac4832b"},"spring":{"sha256":"5325050f24595b72f8784b079bc931f89f307ac13a6b2a0816f7eae3d7843207"},"summer":{"sha256":"e7a4a6e19e19412a2f8b07c539b4fa0bf0a864a81528b2a761808784a356e148"},"autumn":{"sha256":"bbaf830b017176ce0c59b9c8b84035c6460b4f63300bcc6b93f2c32654a3ef6a"},"winter":{"sha256":"e9f7414b087aa487fd064d49d86ec12d9ebf3a3dd09e5a39cedefb4fb691de83"},"may4":{"sha256":"c6d51b28a7cac271fd96293057d0ced59c522521e414049d91d53f50d80271c6"},"upside":{"sha256":"270a046aefc230ad1931854c060e6fa7ee552f5cb1a5ca140c537f36f2941c28"},"candy":{"sha256":"08708f5627e5ea2ec60205011f4cbc2c69bb9624bf0e8bbf441da127c554c8b1"},"cat":{"sha256":"3c59f1ff59a6cfc2cfffea7fb1426b877d45060c26624373508730523e8722f9"},"alps":{"name":"Alps at dusk","sha256":"f3dbb8839ead8387acfa56c9666050140dee513ec5535478e0798a0a89f23c28"},"milkyway":{"name":"Milky Way","sha256":"be59ff5200b9ab63b49f7b653e731a1209f8d1c523302be627625557d95cf362"},"peaks":{"name":"Glowing peaks","sha256":"9113f59580bdc5b9cb0e36959ad7d97e267ca7613a536f853b8354cafe0417b2"},"aurora":{"name":"Northern lights","sha256":"6d822f676b6a781d25b04d2df33d394734548d04b3bdc6e2a9925097dc40fc4a"},"snowlight":{"name":"Lights over snow","sha256":"a250f1dc94fa6a22d77fdf3d6573b2431153deecc4a1ec0bfe3b92b587e18e4a"},"surf":{"name":"Surf from above","sha256":"dd861d52bb782b38d43f13807fc7235112e95c35054ea9fa56da74b69f3d7cc4"},"patagonia":{"name":"Patagonia","sha256":"a08253597f997af17bd3d0eb7066df03fa143a326ddc5f3c8618c23ad00398d2"},"dunes":{"name":"Sand dunes","sha256":"6cb52be86f49b4760b0367ee810861aa22b9cd71c406931e3a7eb2948e249840"},"hallstatt":{"name":"Hallstatt","sha256":"bdb35beaa40334c8449eaeddc57d5355aeac5ae9f5fb6af413b6a2a07af62f1e"},"emeraldbay":{"name":"Emerald Bay","sha256":"c89cde3d052df086baecfbc2c99573a6cdd352daf517cee87c1c8a6d0f946a61"},"braies":{"name":"Lake Braies","sha256":"95393a8f76116159139433391b735bf65aaf650c2475e1686a27a51dad33321e"},"wetroad":{"name":"Wet road","sha256":"11aadb02e8304778bb37ec8350e974668d00737ed8b0b37b3712265b1ce162e5"},"wetleaves":{"name":"Wet leaves","sha256":"1f52454e6d7dad1c25fb6bd8619e770d53cd1534bbe6e922a73a1f76a6d01b76"},"mist":{"name":"Forest in the mist","sha256":"44607e05d83211ee3c017d794e28f733f46f30ff80b268616876d26fd1347846"},"citynight":{"name":"City at night","sha256":"7144307bacf57f9cf6d8680ee7b4dd5586e537bdacfc3c17c9d8d523a35e1bb5"}},"sets":{"nights":{"name":"Night skies","walls":["milkyway","peaks","aurora","snowlight"]},"places":{"name":"Places","walls":["surf","patagonia","dunes","hallstatt","emeraldbay","braies"]},"rainy":{"name":"Rainy days","walls":["wetroad","wetleaves"]}}};
 	const STORE = "wallpaper-studio:settings";
 	const root = document.documentElement;
 	const cleanup = [];
@@ -1136,14 +1143,44 @@ void main() {
 
 	/* ---------- settings ---------- */
 
+	// Where someone lives, as far as the clock tells. Only used for which days are on at first, and for the seasons.
+	const ZONE = attempt("time zone", () => Intl.DateTimeFormat().resolvedOptions().timeZone) ?? "";
+	const IN_USA = /^(US\/|Pacific\/Honolulu|America\/(New_York|Detroit|Chicago|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Nome|Adak|Metlakatla|Yakutat|Menominee|Louisville|Indianapolis|Indiana\/|Kentucky\/|North_Dakota\/))/.test(ZONE);
+	// Every zone with its main city south of the equator, from the time zone database, plus the old names some computers still use.
+	const IN_SOUTH = new RegExp(`^(${[
+		"(Australia|Antarctica|Brazil|Chile)/.+",
+		"Africa/(Blantyre|Brazzaville|Bujumbura|Dar_es_Salaam|Gaborone|Harare|Johannesburg|Kigali|Kinshasa|Luanda|Lubumbashi|Lusaka|Maputo|Maseru|Mbabane|Nairobi|Windhoek)",
+		"America/(Araguaina|Argentina/.+|Asuncion|Bahia|Belem|Buenos_Aires|Campo_Grande|Catamarca|Cordoba|Coyhaique|Cuiaba|Eirunepe|Fortaleza|Guayaquil|Jujuy|La_Paz|Lima|Maceio|Manaus|Mendoza|Montevideo|Noronha|Porto_Acre|Porto_Velho|Punta_Arenas|Recife|Rio_Branco|Rosario|Santarem|Santiago|Sao_Paulo)",
+		"Asia/(Dili|Jakarta|Jayapura|Makassar|Pontianak|Ujung_Pandang)",
+		"Atlantic/(South_Georgia|St_Helena|Stanley)",
+		"Indian/(Antananarivo|Chagos|Christmas|Cocos|Comoro|Kerguelen|Mahe|Mauritius|Mayotte|Reunion)",
+		"Pacific/(Apia|Auckland|Bougainville|Chatham|Easter|Efate|Enderbury|Fakaofo|Fiji|Funafuti|Galapagos|Gambier|Guadalcanal|Kanton|Marquesas|Nauru|Niue|Norfolk|Noumea|Pago_Pago|Pitcairn|Port_Moresby|Rarotonga|Tahiti|Tongatapu|Wallis)",
+	].join("|")})$`).test(ZONE);
+	// Some days are at another time, or only known, in a few countries.
+	const COUNTRY = IN_USA ? "usa" : Object.entries({
+		canada: /^(Canada\/.+|America\/(Atikokan|Blanc-Sablon|Cambridge_Bay|Coral_Harbour|Creston|Dawson|Dawson_Creek|Edmonton|Fort_Nelson|Glace_Bay|Goose_Bay|Halifax|Inuvik|Iqaluit|Moncton|Montreal|Nipigon|Pangnirtung|Rainy_River|Rankin_Inlet|Regina|Resolute|St_Johns|Swift_Current|Thunder_Bay|Toronto|Vancouver|Whitehorse|Winnipeg|Yellowknife))$/,
+		britain: /^(GB|GB-Eire|Europe\/(London|Belfast|Guernsey|Isle_of_Man|Jersey))$/,
+		ireland: /^(Eire|Europe\/Dublin)$/,
+		france: /^Europe\/Paris$/,
+		mexico: /^(Mexico\/.+|America\/(Bahia_Banderas|Cancun|Chihuahua|Ciudad_Juarez|El_Salvador|Ensenada|Guatemala|Hermosillo|Matamoros|Mazatlan|Merida|Mexico_City|Monterrey|Ojinaga|Santa_Isabel|Tijuana))$/,
+		oceania: /^(Australia\/.+|NZ|NZ-CHAT|Pacific\/(Auckland|Chatham))$/,
+	}).find(([, zones]) => zones.test(ZONE))?.[0] ?? "";
+	const USUAL_DAYS = [
+		"newyear", "lunar", "valentine", "patrick", "fools", "easter", "earth", "may4", "mother", "father", "halloween", "christmas",
+		...({
+			usa: ["mlk", "presidents", "mardi", "cinco", "memorial", "juneteenth", "july4", "labor", "veterans", "thanksgiving"],
+			canada: ["canada", "thanksgiving"], britain: ["bonfire"], france: ["bastille"],
+		}[COUNTRY] ?? []),
+	];
+
 	const DEFAULTS = {
-		source: "pictures", current: "", set: "", sharpen: "auto", effects: "auto",
+		source: "pictures", current: "", set: "", wall: "nights", presetWalls: true, holidayWalls: true, sharpen: "auto", effects: "auto",
 		dim: 0.25, blur: 0, color: 1, vignette: 0, grain: 0, drift: false, change: "fade", fade: 0.8, speed: 1, withMusic: false, coverBlur: 40,
 		solid: 0.45, apart: false, solidLeft: 0.45, solidMain: 0.45, solidRight: 0.45, solidPlayer: 0.45, frost: 24, round: 10, gap: 8,
 		colors: "picture", accent: "#1ed760", tinge: 1, light: false, readable: true, headers: false, font: "",
 		viz: "off", vizPlace: "bottom", vizFront: false, vizColor: "theme", vizOwn: "#ff4fa3", vizPower: 1, vizSize: 0.4, vizSolid: 0.85,
 		vizBars: 64, vizSoft: 0.5, vizMirror: false, vizDelay: 0, pulse: 0, glow: 0, weather: "off", weatherAmount: 0.5,
-		bar: "off", saber: "blue", loud: false, lights: "off", holiday: "off", byDate: false,
+		bar: "off", saber: "blue", loud: false, lights: "off", holiday: "off", byDate: false, days: USUAL_DAYS,
 		rotate: "off", minutes: 10, shuffle: false,
 		css: "", cssOn: false,
 		sets: [], looks: [], rules: [], welcomed: false,
@@ -1156,12 +1193,12 @@ void main() {
 		pulse: [0, 1], glow: [0, 1], weatherAmount: [0.1, 1],
 	};
 	const CHOICES = {
-		sharpen: ["auto", "best", "fast", "off"], effects: ["auto", "full", "light"], source: ["pictures", "cover", "colors"], rotate: ["off", "song", "time"],
+		sharpen: ["auto", "best", "fast", "off"], effects: ["auto", "full", "light"], source: ["pictures", "ready", "cover", "colors"], wall: [...Object.keys(WALL_SETS), ...Object.keys(WALLS)], rotate: ["off", "song", "time"],
 		colors: ["picture", "album", "own"], change: ["fade", "zoom", "slide", "none"],
 		viz: ["off", "bars", "blocks", "wave", "ring", "frame", "sparks"], vizPlace: ["bottom", "middle", "top"], vizColor: ["theme", "album", "rainbow", "own"],
-		weather: ["off", "snow", "rain", "stars", "petals", "confetti", "fireworks", "bats", "spores"],
-		bar: ["off", "saber", "candy", "pumpkin", "sparkler", "cat", "torch"], saber: ["blue", "green", "red", "purple", "yellow", "white"],
-		lights: ["off", "colorful", "warm", "spooky"], holiday: ["off", "christmas", "halloween", "newyear", "may4", "upside"],
+		weather: ["off", "snow", "rain", "stars", "petals", "confetti", "fireworks", "bats", "spores", "hearts", "clovers", "ducks", "eggs", "leaves", "marigolds", "lanterns", "fireflies", "moons", "powder", "poppies"],
+		bar: ["off", "saber", "candy", "pumpkin", "sparkler", "cat", "torch", "lantern", "heart", "gold", "paint", "duck", "bunny", "pride", "stars", "skull", "diya", "turkey", "candle", "moon", "blossom", "sun", "leaf", "ice", "tulip", "globe", "letter", "tie", "dove", "book", "tophat", "mask", "maraca", "poppy", "burst", "hardhat", "medal", "kinara", "fanous", "sprouts", "cup", "drop", "lotus", "maple", "rosette", "apple", "mooncake", "pretzel", "sticks", "campfire"], saber: ["blue", "green", "red", "purple", "yellow", "white"],
+		lights: ["off", "colorful", "warm", "spooky", "gold", "lanterns", "hearts", "green", "pastel", "rainbow", "flag", "banner", "blue", "icy", "mardi", "heritage", "redwhite"],
 	};
 	const HEX = ["accent", "vizOwn"];
 	// What a look is made of. Everything else is about your pictures or this computer.
@@ -1181,46 +1218,158 @@ void main() {
 		Party: { ...CALM, dim: 0.35, blur: 0, solid: 0.3, frost: 0, viz: "bars", vizColor: "rainbow", pulse: 0.5, glow: 0.4 },
 		Cinema: { ...CALM, dim: 0.2, blur: 0, solid: 0.35, frost: 8, vignette: 0.7, grain: 0.35, drift: true },
 	};
+	// With their own wallpapers off, the presets leave your picture where it is.
+	const sceneValues = ({ values }, walls = settings.presetWalls) => (values.source === "ready" && !walls ? { ...values, source: "pictures" } : values);
 	// A scene also decides what is shown, so it can't be part of a rule. It starts from the same place every time.
 	const READY_KEYS = [
-		"source", "rotate", "dim", "blur", "coverBlur", "color", "vignette", "grain", "drift", "change", "fade", "withMusic", "solid", "apart", "frost", "colors", "tinge",
+		"source", "wall", "rotate", "dim", "blur", "coverBlur", "color", "vignette", "grain", "drift", "change", "fade", "withMusic", "solid", "apart", "frost", "colors", "tinge",
 		"viz", "vizPlace", "vizFront", "vizColor", "vizPower", "vizSize", "vizSolid", "vizBars", "vizSoft", "vizMirror", "pulse", "glow", "weather", "weatherAmount",
 	];
 	const scene = (hint, change) => ({ hint, values: { ...Object.fromEntries(READY_KEYS.map((key) => [key, DEFAULTS[key]])), ...change } });
 	const albumScene = (hint, change) => ({ ...scene(hint, { colors: "album", frost: 0, ...change }), album: true });
 	const READY_MADE = {
-		Static: scene("Your picture, nothing extra", { dim: 0.2, solid: 0.5 }),
-		Animated: scene("Drifting, with stars", { drift: true, rotate: "time", fade: 2.5, frost: 8, solid: 0.35, weather: "stars" }),
-		Slideshow: scene("New picture each song", { rotate: "song", change: "zoom", fade: 1.2, frost: 12, solid: 0.4 }),
-		Rainy: scene("Dark, calm, rain", { dim: 0.45, blur: 3, color: 0.75, vignette: 0.5, frost: 0, solid: 0.45, weather: "rain", weatherAmount: 0.6 }),
+		Static: scene("A picture, nothing extra", { source: "ready", wall: "alps", dim: 0.2, solid: 0.5 }),
+		Animated: scene("Drifting, with stars", { source: "ready", wall: "nights", drift: true, rotate: "time", fade: 2.5, frost: 8, solid: 0.35, weather: "stars" }),
+		Slideshow: scene("New picture each song", { source: "ready", wall: "places", rotate: "song", change: "zoom", fade: 1.2, frost: 12, solid: 0.4 }),
+		Rainy: scene("Dark, calm, rain", { source: "ready", wall: "rainy", dim: 0.45, blur: 3, color: 0.75, vignette: 0.5, frost: 0, solid: 0.45, weather: "rain", weatherAmount: 0.6 }),
 		"Cover Art": albumScene("The cover, big and clear", { source: "cover", coverBlur: 0, change: "zoom", fade: 1.2, dim: 0.3, solid: 0.3 }),
 		Dynamic: albumScene("Soft cover with a glow", { source: "cover", fade: 1.5, solid: 0.35, glow: 0.3 }),
 		"Album Colors": albumScene("Only its colors, calm", { source: "colors", fade: 2, dim: 0, color: 1.4, solid: 0.2, tinge: 1.5 }),
 		Aura: albumScene("Its colors and a wave", { source: "colors", fade: 2, dim: 0.15, solid: 0.25, viz: "wave", vizSolid: 0.5, vizSoft: 0.8 }),
-		Tinted: albumScene("Your picture, its colors", { dim: 0.2, solid: 0.45, tinge: 3 }),
-		Visualizer: albumScene("Bars in its colors", { colors: "picture", dim: 0.4, solid: 0.25, viz: "bars", vizColor: "album", vizMirror: true, vizSize: 0.6, pulse: 0.25 }),
+		Tinted: albumScene("A picture, its colors", { source: "ready", wall: "mist", dim: 0.2, solid: 0.45, tinge: 3 }),
+		Visualizer: albumScene("Bars in its colors", { source: "ready", wall: "citynight", colors: "picture", dim: 0.4, solid: 0.25, viz: "bars", vizColor: "album", vizMirror: true, vizSize: 0.6, pulse: 0.25 }),
 		Halo: albumScene("A ring on the cover", { source: "cover", solid: 0.2, viz: "ring", vizColor: "album", vizPlace: "middle", vizSize: 0.6, pulse: 0.15 }),
 		Concert: albumScene("Beats on all four sides", { source: "cover", coverBlur: 10, dim: 0.5, color: 1.6, solid: 0.15, viz: "frame", vizColor: "album", vizSize: 0.5, vizSolid: 1, vizPower: 1.3, pulse: 0.35, glow: 0.7 }),
 		Embers: albumScene("Sparks in its colors", { source: "colors", fade: 2, dim: 0.5, color: 1.3, solid: 0.15, viz: "sparks", vizColor: "album", vizSize: 1, vizSolid: 1, vizPower: 2, vizBars: 160, glow: 0.5, vignette: 0.4 }),
 		"Old Film": albumScene("Black and white, grainy", { source: "cover", coverBlur: 2, dim: 0.35, color: 0.1, solid: 0.3, vignette: 0.8, grain: 0.6, drift: true, fade: 2 }),
 	};
 
-	// A holiday goes over everything else while it lasts, and changes no settings. Days are month * 100 + day.
+	/* holidays and seasons */
+
+	// Noon, so a change to summer time never moves a day.
+	const dayAt = (year, month, day) => new Date(year, month - 1, day, 12);
+	const later = (date, days) => dayAt(date.getFullYear(), date.getMonth() + 1, date.getDate() + days);
+	// Holidays that follow the moon: the days in a part of the year that are day `day` of month `month` there. Chromium knows these calendars.
+	function moonDays(calendar, month, day, from, to) {
+		const reader = new Intl.DateTimeFormat(`en-u-ca-${calendar}`, { month: "numeric", day: "numeric" });
+		if (reader.resolvedOptions().calendar !== calendar) return [];
+		const found = [];
+		for (let date = from; date <= to; date = later(date, 1)) {
+			const parts = Object.fromEntries(reader.formatToParts(date).map(({ type, value }) => [type, value]));
+			if (parts.day === String(day) && (!month || month.test(parts.month))) found.push(date);
+		}
+		return found;
+	}
+	function easterDay(year) {
+		const [a, b, c] = [year % 19, Math.floor(year / 100), year % 100];
+		const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+		const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+		const n = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114;
+		return dayAt(year, Math.floor(n / 31), (n % 31) + 1);
+	}
+	// The first day in every year and how many days it lasts.
+	const every = (month, day) => (year) => [dayAt(year, month, day)];
+	// The first, second, third... of a day of the week in a month. 0 is Sunday.
+	const nth = (year, month, weekday, count) => dayAt(year, month, 1 + ((weekday - dayAt(year, month, 1).getDay() + 7) % 7) + (count - 1) * 7);
+	const lastOf = (year, month, weekday) => later(nth(year, month + 1, weekday, 1), -7);
+	const wholeYear = (year) => [dayAt(year, 1, 1), dayAt(year, 12, 31)];
+	function motherDay(year) {
+		if (COUNTRY === "britain" || COUNTRY === "ireland") return later(easterDay(year), -21);
+		if (COUNTRY === "mexico") return dayAt(year, 5, 10);
+		// In France it moves a week when it would be on Pentecost.
+		if (COUNTRY === "france") return +lastOf(year, 5, 0) === +later(easterDay(year), 49) ? nth(year, 6, 0, 1) : lastOf(year, 5, 0);
+		return nth(year, 5, 0, 2);
+	}
+	// Until the first Sunday in October, or until Germany's national day on the 3rd when that is later.
+	const oktoberfestEnd = (day) => new Date(Math.max(nth(day.getFullYear(), 10, 0, 1), dayAt(day.getFullYear(), 10, 3)));
+	// A season lasts until the next one starts.
+	const seasonEnd = (day) => later(dayAt(day.getFullYear(), day.getMonth() + 4, 1), -1);
+	// The calendar inside Chromium is a day off in these two years, because the new moon comes within minutes of midnight in China.
+	const NEW_YEARS = { 2027: dayAt(2027, 2, 6), 2030: dayAt(2030, 2, 3) };
+	const lunarNewYear = (year) => (NEW_YEARS[year] ? [NEW_YEARS[year]] : moonDays("chinese", /^1$/, 1, dayAt(year, 1, 20), dayAt(year, 2, 22)));
+	const season = (north) => (year) => [dayAt(year, IN_SOUTH ? ((north + 5) % 12) + 1 : north, 1)];
+
+	// One goes over everything else while it lasts, and changes no settings.
+	const festive = (accent, bar, lights, weather, weatherAmount, more = {}) => ({ colors: "own", accent, tinge: 2, bar, lights, weather, weatherAmount, ...more });
 	const HOLIDAYS = {
-		christmas: { name: "Christmas", days: [1201, 1226], values: { bar: "candy", lights: "colorful", weather: "snow", weatherAmount: 0.6 } },
-		halloween: { name: "Halloween", days: [1020, 1031], values: { bar: "pumpkin", lights: "spooky", weather: "bats", weatherAmount: 0.5 } },
-		newyear: { name: "New Year", days: [1231, 101], values: { bar: "sparkler", lights: "warm", weather: "fireworks", weatherAmount: 0.5 } },
-		may4: { name: "May the 4th", days: [504, 504], values: { bar: "saber", weather: "stars", weatherAmount: 0.8 } },
-		upside: { name: "Upside Down", values: { bar: "torch", weather: "spores", weatherAmount: 0.7, color: 0.45, dim: 0.5, vignette: 0.9 } },
+		newyear: { name: "New Year", kind: "popular", hint: "Fireworks, gold lights and a sparkler", first: every(12, 31), days: 2, values: festive("#ffcf4d", "sparkler", "warm", "fireworks", 0.5) },
+		valentine: { name: "Valentine's Day", kind: "popular", hint: "Falling hearts, all in pink", first: every(2, 10), days: 5, values: festive("#ff5c8a", "heart", "hearts", "hearts", 0.5) },
+		women: { name: "Women's Day", kind: "popular", hint: "Petals in the wind and a tulip", first: every(3, 8), days: 1, values: festive("#b57bff", "tulip", "pastel", "petals", 0.6) },
+		patrick: { name: "St. Patrick's Day", kind: "popular", hint: "Clovers, a rainbow and a pot of gold", first: every(3, 14), days: 4, values: festive("#3ccf5a", "gold", "green", "clovers", 0.55) },
+		fools: { name: "April Fools", kind: "popular", hint: "Rubber ducks, and the picture upside down", first: every(4, 1), days: 1, values: festive("#ffd21f", "duck", "colorful", "ducks", 0.5, { flip: true }) },
+		easter: { name: "Easter", kind: "popular", hint: "Painted eggs, pastel lights and a bunny", first: (year) => [later(easterDay(year), -2)], days: 4, values: festive("#f59ac4", "bunny", "pastel", "eggs", 0.5) },
+		earth: { name: "Earth Day", kind: "popular", hint: "Fireflies, green lights and a globe", first: every(4, 22), days: 1, values: festive("#4fc46a", "globe", "green", "fireflies", 0.6) },
+		mother: { name: "Mother's Day", kind: "popular", hint: "Petals, soft lights and a love letter", first: (year) => [later(motherDay(year), -1)], days: 2, values: festive("#ff8fb0", "letter", "pastel", "petals", 0.6) },
+		father: { name: "Father's Day", kind: "popular", hint: "Stars, blue lights and a necktie", first: (year) => [later(COUNTRY === "oceania" ? nth(year, 9, 0, 1) : nth(year, 6, 0, 3), -1)], days: 2, values: festive("#5b9bff", "tie", "blue", "stars", 0.6) },
+		pride: { name: "Pride", kind: "popular", hint: "Rainbow lights and confetti", first: every(6, 1), days: 30, values: festive("#c86bff", "pride", "rainbow", "confetti", 0.4) },
+		halloween: { name: "Halloween", kind: "popular", hint: "Bats, orange and purple lights and a pumpkin", first: every(10, 20), days: 12, values: festive("#ff8a1f", "pumpkin", "spooky", "bats", 0.5) },
+		christmas: { name: "Christmas", kind: "popular", hint: "Snow, colored lights and a candy cane", first: every(12, 1), days: 26, values: festive("#f0414b", "candy", "colorful", "snow", 0.6) },
+		mlk: { name: "MLK Day", kind: "usa", hint: "Stars, warm lights and a dove", first: (year) => [nth(year, 1, 1, 3)], days: 1, values: festive("#e8b75a", "dove", "warm", "stars", 0.7) },
+		blackhistory: { name: "Black History", kind: "usa", hint: "Red, gold and green, and a book", first: every(2, 1), last: (day) => later(dayAt(day.getFullYear(), 3, 1), -1), days: 28, values: festive("#f0a92b", "book", "heritage", "stars", 0.6) },
+		presidents: { name: "Presidents' Day", kind: "usa", hint: "Stars, flag colors and a top hat", first: (year) => [nth(year, 2, 1, 3)], days: 1, values: festive("#5b8cff", "tophat", "flag", "stars", 0.6) },
+		mardi: { name: "Mardi Gras", kind: "usa", hint: "Purple, green and gold confetti and a mask", first: (year) => [later(easterDay(year), -51)], sparks: ["#9b4be0", "#2fbf55", "#ffcf4d"], days: 5, values: festive("#b266ff", "mask", "mardi", "confetti", 0.5) },
+		cinco: { name: "Cinco de Mayo", kind: "usa", hint: "Confetti, paper flags and a maraca", first: every(5, 5), sparks: ["#1fa35a", "#ffffff", "#e8323c", "#ffcf4d"], days: 1, values: festive("#2fbf6b", "maraca", "banner", "confetti", 0.45) },
+		memorial: { name: "Memorial Day", kind: "usa", hint: "Falling poppies and flag colors", first: (year) => [later(lastOf(year, 5, 1), -2)], days: 3, values: festive("#e8434a", "poppy", "flag", "poppies", 0.35) },
+		juneteenth: { name: "Juneteenth", kind: "usa", hint: "Red, white and blue fireworks and a star", first: every(6, 19), sparks: ["#ff3b4a", "#ffffff", "#4d86ff"], days: 1, values: festive("#f0434f", "burst", "flag", "fireworks", 0.45) },
+		july4: { name: "4th of July", kind: "usa", hint: "Red, white and blue fireworks", first: every(7, 1), days: 4, sparks: ["#ff3b4a", "#ffffff", "#4d86ff"], values: festive("#5b8cff", "stars", "flag", "fireworks", 0.5) },
+		labor: { name: "Labor Day", kind: "usa", hint: "Confetti, flag colors and a hard hat", first: (year) => [later(nth(year, 9, 1, 1), -2)], sparks: ["#ff3b4a", "#ffffff", "#4d86ff"], days: 3, values: festive("#ffc233", "hardhat", "flag", "confetti", 0.35) },
+		veterans: { name: "Veterans Day", kind: "usa", hint: "Stars, flag colors and a medal", first: every(11, 11), days: 1, values: festive("#e0b04a", "medal", "flag", "stars", 0.7) },
+		thanksgiving: { name: "Thanksgiving", kind: "usa", hint: "Autumn leaves, warm lights and a turkey", first: (year) => [later(COUNTRY === "canada" ? nth(year, 10, 1, 2) : nth(year, 11, 4, 4), -3)], days: 4, values: festive("#f0933a", "turkey", "warm", "leaves", 0.45) },
+		kwanzaa: { name: "Kwanzaa", kind: "usa", hint: "Seven candles in red, black and green", first: every(12, 26), days: 7, values: festive("#e8434a", "kinara", "heritage", "stars", 0.6) },
+		lunar: { name: "Lunar New Year", kind: "world", hint: "Sky lanterns, red and gold", first: (year) => lunarNewYear(year).map((day) => later(day, -1)), days: 16, evening: true, values: festive("#f5402c", "lantern", "lanterns", "lanterns", 0.6) },
+		ramadan: { name: "Ramadan", kind: "world", hint: "Moons, gold lights and a lantern", first: (year) => moonDays("islamic-umalqura", /^9$/, 1, ...wholeYear(year)), last: (day) => later(moonDays("islamic-umalqura", /^10$/, 1, later(day, 28), later(day, 31))[0], -1), days: 30, values: festive("#b48cff", "fanous", "gold", "moons", 0.4) },
+		eid: { name: "Eid", kind: "world", hint: "Moons and stars, green and gold", first: (year) => [...moonDays("islamic-umalqura", /^10$/, 1, dayAt(year, 1, 1), dayAt(year, 12, 31)), ...moonDays("islamic-umalqura", /^12$/, 10, dayAt(year, 1, 1), dayAt(year, 12, 31))].map((day) => later(day, -1)), days: 4, values: festive("#2fc99a", "moon", "gold", "moons", 0.5) },
+		nowruz: { name: "Nowruz", kind: "world", hint: "Petals, pastel lights and fresh sprouts", first: (year) => moonDays("persian", /^1$/, 1, dayAt(year, 3, 18), dayAt(year, 3, 23)), days: 13, values: festive("#5fc27a", "sprouts", "pastel", "petals", 0.6) },
+		holi: { name: "Holi", kind: "world", hint: "Clouds of colored powder", first: (year) => moonDays("chinese", null, 15, dayAt(year, 2, 27), dayAt(year, 3, 28)).slice(0, 1), days: 3, values: festive("#ff4f9a", "paint", "rainbow", "powder", 1) },
+		passover: { name: "Passover", kind: "world", hint: "Petals, blue lights and a silver cup", first: (year) => moonDays("hebrew", /^([78]|Nisan)$/, 15, dayAt(year, 3, 26), dayAt(year, 4, 26)).map((day) => later(day, -1)), days: 9, evening: true, values: festive("#7fa8ff", "cup", "blue", "petals", 0.5) },
+		songkran: { name: "Songkran", kind: "world", hint: "Water from above and paper flags", first: every(4, 13), days: 3, values: festive("#38b6e8", "drop", "banner", "rain", 0.5) },
+		vesak: { name: "Vesak", kind: "world", hint: "Sky lanterns, gold lights and a lotus", first: (year) => moonDays("chinese", /^4$/, 15, dayAt(year, 5, 1), dayAt(year, 6, 15)), days: 1, values: festive("#ff9ec4", "lotus", "gold", "lanterns", 0.5) },
+		canada: { name: "Canada Day", kind: "world", hint: "Red and white fireworks and a maple leaf", first: every(7, 1), sparks: ["#ff3b4a", "#ffffff", "#ff8a92"], days: 1, values: festive("#f0434f", "maple", "redwhite", "fireworks", 0.5) },
+		bastille: { name: "Bastille Day", kind: "world", hint: "Blue, white and red fireworks", first: every(7, 14), sparks: ["#ff3b4a", "#ffffff", "#4d86ff"], days: 1, values: festive("#5b8cff", "rosette", "flag", "fireworks", 0.5) },
+		rosh: { name: "Rosh Hashanah", kind: "world", hint: "Stars, honey gold lights and an apple", first: (year) => moonDays("hebrew", /^(1|Tishri)$/, 1, dayAt(year, 9, 4), dayAt(year, 10, 7)).map((day) => later(day, -1)), days: 3, evening: true, values: festive("#f0a92b", "apple", "gold", "stars", 0.6) },
+		midautumn: { name: "Mid-Autumn", kind: "world", hint: "Sky lanterns, red lights and a mooncake", first: (year) => moonDays("chinese", /^8$/, 15, dayAt(year, 9, 5), dayAt(year, 10, 10)).map((day) => later(day, -1)), days: 3, values: festive("#ffb84d", "mooncake", "lanterns", "lanterns", 0.5) },
+		oktoberfest: { name: "Oktoberfest", kind: "world", hint: "Blue and white, and a pretzel", first: (year) => [later(dayAt(year, 9, 15), 6 - dayAt(year, 9, 15).getDay() || 7)], last: oktoberfestEnd, sparks: ["#3f86f5", "#ffffff", "#9cc8ff"], days: 16, values: festive("#5aa9f5", "pretzel", "blue", "confetti", 0.35) },
+		navratri: { name: "Navratri", kind: "world", hint: "Confetti, bright lights and dandiya sticks", first: (year) => moonDays("chinese", null, 1, dayAt(year, 9, 18), dayAt(year, 10, 17)).slice(-1), sparks: ["#ff3f8f", "#ffcf4d", "#ff7a2a", "#2fbf8f"], days: 10, values: festive("#ff5f8f", "sticks", "rainbow", "confetti", 0.45) },
+		diwali: { name: "Diwali", kind: "world", hint: "Golden fireworks and an oil lamp", first: (year) => moonDays("chinese", null, 1, dayAt(year, 10, 17), dayAt(year, 11, 15)).map((day) => later(day, -3)), days: 5, sparks: ["#ffcf4d", "#ff9d1c", "#ff5fa2", "#ffe9a0"], values: festive("#ffab2e", "diya", "gold", "fireworks", 0.4) },
+		dead: { name: "Day of the Dead", kind: "world", hint: "Marigolds, paper flags and a sugar skull", first: every(11, 1), days: 2, values: festive("#ff9d1c", "skull", "banner", "marigolds", 0.5) },
+		bonfire: { name: "Bonfire Night", kind: "world", hint: "Fireworks, warm lights and a campfire", first: every(11, 5), sparks: ["#ff9d1c", "#ffcf4d", "#ff5a3c", "#ffe9a0"], days: 1, values: festive("#ff7a2a", "campfire", "warm", "fireworks", 0.5) },
+		hanukkah: { name: "Hanukkah", kind: "world", hint: "Stars, blue lights and a candle", first: (year) => moonDays("hebrew", /^(3|Kislev)$/, 25, dayAt(year, 11, 24), dayAt(year, 12, 31)).map((day) => later(day, -1)), days: 9, evening: true, values: festive("#5b9bff", "candle", "blue", "stars", 0.7) },
+		spring: { name: "Spring", kind: "season", hint: "Petals in the wind and a blossom", first: season(3), last: seasonEnd, days: 92, values: festive("#f48fb1", "blossom", "off", "petals", 0.6) },
+		summer: { name: "Summer", kind: "season", hint: "Fireflies and a warm sun", first: season(6), last: seasonEnd, days: 92, values: festive("#ffc233", "sun", "off", "fireflies", 0.6) },
+		autumn: { name: "Autumn", kind: "season", hint: "Falling leaves in warm colors", first: season(9), last: seasonEnd, days: 92, values: festive("#e8742c", "leaf", "off", "leaves", 0.6) },
+		winter: { name: "Winter", kind: "season", hint: "Snow, icy lights and a snowflake", first: season(12), last: seasonEnd, days: 92, values: festive("#8fd0f7", "ice", "icy", "snow", 0.7) },
+		// Spotify hid these in its own app once. Everything above is new.
+		may4: { name: "May the 4th", kind: "spotify", hint: "The lightsaber from 2015, and stars", first: every(5, 4), days: 1, values: { bar: "saber", weather: "stars", weatherAmount: 0.8 } },
+		upside: { name: "Upside Down", kind: "spotify", hint: "The flashlight from Stranger Things, and spores", values: { bar: "torch", weather: "spores", weatherAmount: 0.7, color: 0.45, dim: 0.5, vignette: 0.9 } },
+		candy: { name: "Candy Cane", kind: "spotify", hint: "Snow and a candy cane, from Christmas 2019", values: { bar: "candy", weather: "snow", weatherAmount: 0.6 } },
+		cat: { name: "Rainbow Cat", kind: "spotify", hint: "The cat that ran along the bar in 2011", values: { bar: "cat" } },
 	};
-	const holidayOn = (date = new Date()) => {
-		const day = (date.getMonth() + 1) * 100 + date.getDate();
-		return Object.keys(HOLIDAYS).find((key) => {
-			if (!HOLIDAYS[key].days) return false;
-			const [from, to] = HOLIDAYS[key].days;
-			return from <= to ? day >= from && day <= to : day >= from || day <= to;
-		}) ?? "";
-	};
+	CHOICES.holiday = ["off", ...Object.keys(HOLIDAYS)];
+	const DATED = Object.keys(HOLIDAYS).filter((key) => HOLIDAYS[key].first);
+
+	// The times one is on that begin in a year, as [first day, last day].
+	const spanCache = new Map();
+	function spansOf(key, year) {
+		const id = `${key} ${year}`;
+		if (!spanCache.has(id)) {
+			const { first, days, last = (day) => later(day, days - 1) } = HOLIDAYS[key];
+			spanCache.set(id, (attempt(`the days of ${key}`, () => first(year)) ?? []).map((day) => [day, last(day)]));
+		}
+		return spanCache.get(id);
+	}
+	const noon = (date) => dayAt(date.getFullYear(), date.getMonth() + 1, date.getDate());
+	// The one that is on now, or else the next one.
+	function nextSpan(key, date = new Date()) {
+		const day = noon(date);
+		return [-1, 0, 1, 2].flatMap((more) => spansOf(key, day.getFullYear() + more)).filter(([, last]) => last >= day).sort((a, b) => a[0] - b[0])[0] ?? null;
+	}
+	// When two are on together the shorter one shows, so Valentine's Day is not lost in Lunar New Year.
+	function holidayOn(date = new Date(), keys = settings.days) {
+		const day = noon(date);
+		// Some start in the evening of their first day.
+		const begun = (key, first) => first < day || (+first === +day && (!HOLIDAYS[key].evening || date.getHours() >= 17));
+		return keys.filter((key) => begun(key, nextSpan(key, date)?.[0])).sort((a, b) => HOLIDAYS[a].days - HOLIDAYS[b].days)[0] ?? "";
+	}
 	// One you picked yourself goes before the one of today.
 	const holidayNow = () => (settings.holiday !== "off" ? settings.holiday : settings.byDate ? holidayOn() : "");
 
@@ -1233,6 +1382,8 @@ void main() {
 		const kept = Object.fromEntries(["id", "kind", "value", "name", "show", "look"].map((part) => [part, words(rule?.[part], 200)]));
 		return kept.id && kept.value && kept.name && Object.hasOwn(KINDS, kept.kind) && (kept.show || kept.look) ? kept : null;
 	};
+
+	const readDay = (key) => DATED.includes(key) && key;
 
 	// Only values of the right kind get through, whether they come from Spotify's storage or a friend's file.
 	function cleanSettings(saved, keys = Object.keys(DEFAULTS)) {
@@ -1250,7 +1401,7 @@ void main() {
 			} else if (key === "css") {
 				if (typeof value === "string") clean[key] = value.slice(0, 50000);
 			} else if (Array.isArray(DEFAULTS[key])) {
-				const list = listOf(value, { sets: readSet, looks: readLook, rules: readRule }[key]);
+				const list = listOf(value, { sets: readSet, looks: readLook, rules: readRule, days: readDay }[key]);
 				if (list) clean[key] = list;
 			} else if (typeof value === typeof DEFAULTS[key]) clean[key] = value;
 		}
@@ -1408,17 +1559,19 @@ void main() {
 		return downloads.get(kind);
 	}
 
-	async function findModel(kind) {
-		const { name, sha256 } = MODELS[kind];
+	const findModel = (kind) => getFile(MODELS[kind], FILES, 180000);
+
+	// Downloads something once, and keeps it. Only the exact file this version was made with gets through.
+	async function getFile({ name, sha256 }, places, longest) {
 		const matches = async (data) => {
 			const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
 			return [...hash].map((byte) => byte.toString(16).padStart(2, "0")).join("") === sha256;
 		};
 		const kept = await stored("files", "readonly", (store) => store.get(name)).catch(() => null);
 		if (kept && (await matches(kept))) return kept;
-		for (const place of FILES) {
+		for (const place of places) {
 			try {
-				const answer = await fetch(place + name, { signal: AbortSignal.timeout(180000) });
+				const answer = await fetch(place + name, { signal: AbortSignal.timeout(longest) });
 				if (!answer.ok) continue;
 				const data = await answer.arrayBuffer();
 				if (!(await matches(data))) continue;
@@ -1428,7 +1581,7 @@ void main() {
 				// The next address gets its turn.
 			}
 		}
-		throw new Error("the sharpener could not be downloaded");
+		throw new Error(`${name} could not be downloaded`);
 	}
 
 	/* ---------- getting a picture, GIF or video ready ---------- */
@@ -1860,6 +2013,18 @@ void main() {
 		return Promise.race([request, limit]).finally(() => clearTimeout(timer));
 	}
 
+	// Spicetify's own way to ask Spotify isn't there after every start, and answers 401 when the sign-in ran out.
+	// Spotify's is there and renews the sign-in, so it steps in.
+	async function getJson(link) {
+		if (typeof Spicetify.CosmosAsync?.get === "function") {
+			const answer = await Spicetify.CosmosAsync.get(link);
+			if (answer?.code !== 401 || !Spicetify.Platform.RequestBuilder) return answer;
+		}
+		const { origin, pathname, searchParams } = new URL(link);
+		const { body } = await Spicetify.Platform.RequestBuilder.build().withHost(origin).withPath(pathname).withQueryParameters(Object.fromEntries(searchParams)).send();
+		return body;
+	}
+
 	// Remembers the last answers. A question that failed may be asked again after a while.
 	const FORGET = 30000;
 	function remembering(ask, most) {
@@ -1874,43 +2039,328 @@ void main() {
 		};
 	}
 
-	/* Genres. Spotify gives every song a few hashtags for its own short-video feed, like "thrash metal". */
+	// Genre finder: start (shared by Discover Feed, Song Genres and Wallpaper Studio)
+	const genreFinder = (() => {
+		let stopped = false;
+		const idOf = (uri) => String(uri ?? "").split(":")[2] ?? "";
+		const words = (text) => String(text ?? "").replace(/^#/, "").replace(/\s+/g, " ").trim().toLowerCase();
 
-	async function feedOf(uri, offset = 0) {
-		const known = Spicetify.GraphQL.Definitions?.watchFeedEntity;
-		const query = known ?? { name: "watchFeedEntity", operation: "query", sha256Hash: "d1a805f815ee0c20281330317d8c00c8fce9026686a86c38bc700ccaefb9ac5c", value: null };
-		const { data, errors } = await timed(Spicetify.GraphQL.Request(query, { watchFeedUri: uri, limit: 25, offset }));
-		const feed = data?.getWatchFeedForEntity;
-		if (!feed) throw new Error(errors?.[0]?.message ?? "no genres came back");
-		const songs = (feed.items ?? []).map((item) => item.data ?? item.content?.data).filter((song) => song?.uri);
-		return {
-			songs: songs.map((song) => ({ uri: song.uri, name: song.name, tags: (song.discoveryFeedHashtags ?? []).map((tag) => words(tag?.title).toLowerCase()).filter(Boolean) })),
-			next: feed.pagingInfo?.nextOffset ?? 0,
-		};
-	}
-
-	const mostCommon = (songs) => {
-		const counts = new Map();
-		for (const tag of songs.flatMap((song) => song.tags)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-		return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag]) => tag);
-	};
-
-	const genresOf = remembering(async (uri, { album, artist, title }) => {
-		if (album) {
-			const all = [];
-			for (let offset = 0, i = 0; i < 4; i++) {
-				const { songs, next } = await feedOf(`spotify:watch-feed:album:${idOf(album)}`, offset);
-				all.push(...songs);
-				const song = songs.find((one) => one.uri === uri) ?? songs.find((one) => one.name === title);
-				if (song?.tags.length) return song.tags;
-				if (!(next > offset)) break;
-				offset = next;
-			}
-			const near = mostCommon(all);
-			if (near.length) return near;
+		// Without a connection a request can hang, so each one gets a time limit.
+		function timed(request, time) {
+			let timer = 0;
+			const limit = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("it took too long")), time)));
+			return Promise.race([request, limit]).finally(() => clearTimeout(timer));
 		}
-		return artist ? mostCommon((await feedOf(`spotify:watch-feed:artist:${idOf(artist)}`)).songs) : [];
-	}, 100);
+
+		// Remembers the last answers. One that failed gets asked again.
+		function remembering(ask, most) {
+			const known = new Map();
+			return (key, ...more) => {
+				if (known.has(key)) return known.get(key);
+				const answer = ask(key, ...more);
+				known.set(key, answer);
+				answer.catch(() => known.get(key) === answer && known.delete(key));
+				if (known.size > most) known.delete(known.keys().next().value);
+				return answer;
+			};
+		}
+
+		/* Spotify: a few hashtags per song, made for its own short-video feed. */
+
+		const FEED = "watchFeedEntity";
+		const FEED_HASH = "d1a805f815ee0c20281330317d8c00c8fce9026686a86c38bc700ccaefb9ac5c";
+		let foundHash = "";
+		let hashSearch = null;
+
+		// Spotify's own files name the request this version uses. They are only read when the server
+		// no longer knows the one above.
+		async function findHash() {
+			const pattern = new RegExp(`"${FEED}","query","([0-9a-f]{64})"`);
+			const main = [...document.scripts].map((script) => script.src).filter((src) => src.startsWith(`${location.origin}/`));
+			const files = new Set([...main, "/xpui.js"]);
+			const listed = files.size;
+			const stopAt = performance.now() + 45000;
+			// The main file has one long list with the names of all the others, which are added while this goes on.
+			for (const file of files) {
+				if (stopped || performance.now() > stopAt) return;
+				const text = await fetch(file, { signal: AbortSignal.timeout(8000) })
+					.then((response) => (response.ok ? response.text() : ""))
+					.catch(() => "");
+				const hash = pattern.exec(text)?.[1];
+				if (hash) {
+					foundHash = hash;
+					return;
+				}
+				if (files.size > listed) continue;
+				const lists = text.match(/(?:\d+:"[\w-]+",){20,}/g) ?? [];
+				const names = lists.flatMap((list) => [...list.matchAll(/:"([\w-]+)"/g)].map(([, name]) => name));
+				const likely = (name) => /watch-?feed/i.test(name);
+				names.sort((x, y) => likely(y) - likely(x));
+				for (const name of names.slice(0, 600)) files.add(`/${name}.js`);
+			}
+		}
+
+		// Spicetify's own way to ask Spotify isn't there after every start. Spotify's is, so it steps in.
+		const canAsk = () => Spicetify.GraphQL?.Request ?? Spicetify.Platform?.GraphQLLoader;
+
+		async function ask(variables) {
+			let used = "";
+			const send = () => {
+				const known = Spicetify.GraphQL?.Definitions?.[FEED] ?? { name: FEED, operation: "query", sha256Hash: FEED_HASH, value: null };
+				const query = foundHash ? { ...known, sha256Hash: foundHash } : known;
+				used = query.sha256Hash;
+				return timed(canAsk()(query, variables), 12000);
+			};
+			const outdated = (problem) => /persisted|fallback/i.test(`${problem?.name} ${problem?.message}`);
+			let answer = await send().catch((error) => {
+				if (!outdated(error)) throw error;
+				return { errors: [error] };
+			});
+			if (!answer?.data && answer?.errors?.some(outdated)) {
+				// Cut short, it may be tried again later.
+				hashSearch ??= findHash().finally(() => setTimeout(() => (hashSearch = null), 300000));
+				await hashSearch;
+				if (foundHash && foundHash !== used) answer = await send();
+			}
+			// A song without a feed gets an empty one. Nothing at all, with an error next to it, is worth another try.
+			if (!answer?.data || (answer.errors?.length && !answer.data.getWatchFeedForEntity)) throw new Error(answer?.errors?.[0]?.message ?? "nothing came back");
+			return answer.data;
+		}
+
+		async function feedOf(uri, offset = 0) {
+			const feed = (await ask({ watchFeedUri: uri, limit: 25, offset })).getWatchFeedForEntity;
+			const songs = (feed?.items ?? []).map((item) => item?.data ?? item?.content?.data).filter((song) => song?.uri);
+			return {
+				songs: songs.map((song) => ({
+					uri: song.uri,
+					name: song.name,
+					tags: (song.discoveryFeedHashtags ?? []).map((tag) => words(tag?.title)).filter(Boolean),
+				})),
+				next: feed?.pagingInfo?.nextOffset ?? 0,
+			};
+		}
+
+		// Spotify tags songs with moods as well ("romcom", "cocktail hour"). These are the ones that name no music.
+		const MOODS = new Set(
+			`academic|acceptance|admiration|advent|adventurecore|affectionate|after hours|aggressive|agitated|alien|aliencore|alone|always single|amazed|ambivalent|
+amped|anemoiacore|angelcore|angry|angst|animal singing|animecore|annoyed|anti-anxiety|anti-depression|apathetic|apocalyptic|appreciation|aquacore|
+art deco|artisan|athleisure|authentic|autumn|avoidant|backwoods|baddie|balletcore|bitter|bittersweet|black cat|bliss|blokecore|
+blood boiling|bold|borscht|boujee|brat autumn|bravado|breakup|broken transmission|brutalism|calm|calm before the storm|calm meditation|campfire|campy|
+cathartic|charming|chatty|cheerful|children's stories|chill|chill dinner|chill guitar|chill instrumental|chill lounge|chill morning|cinnamon roll|
+classic cinema vibes|classy|clean girl|cleancore|cleansing|clowncore|club|coastal cowgirl|coastal grandmother|cocktail hour|cold|combative|comforting|
+coming of age|compassionate|confidence|conquering|contented|corecore|corporate|cottagecore|courageous|coy|cozy|cray cray|creamy|creative|creepypasta|
+cringe|crying|crypto|cubism|cuddlecore|cuddly|curious|cutecore|cutesy|cynical|dadaism|dark|dark academia|de stijl|decora|deep flow|defiant|delightful|
+delulu|desiderium|desperate|determination|devocore|diner|disappointed|distant|dollcore|doomscrolling|dopamine|downtown vibes|drained|dramatic|dreamcore|
+dreamy|drippy|druid|dynamic|dystopian|e-questrian|ecstatic|edgy|eerie|eldritch|emotional|empathy|empowering|energetic|energizing|energy|enigmatic|
+enlightened|entertaining|enthusiastic|epic|epic battle|equestrian|escapism|ethereal|euphoric|evocative|exciting|existential dread|expressionism|
+expressive|fairycore|fancy|fanficore|fantasizing|far out|farmers market|fast|fast fashion|fatigued|fearful|feel good|feel happy|femme fatale|film feels|
+film noir|flannel|flapper|flashcore|flopcore|fogcore|fomo|foodie|forceful|forlorn|freaky|freedom|french cafe|frenetic|friendly|frustrated|frutiger aero|
+frutiger metro|full on|fun|funny|futurism|game night|gamecore|gearhead|geeky|gentle|genuine|ghostly|gloomcore|gloomy|goblin mode|goblincore|golden hour|
+golden oldies|golden retriever|good mood|good vibes|gorpcore|granola vibes|grimdark|grind time|gurokawa|gurokawaii|guttural|gyaru|hacker|hallyu|happy|happy pop|
+happy instrumental|happy monday|happy morning|heartache|heartbroken|hectic|heist|high vibe|hopecore|hopeful|hopeless|hot chocolate|hubris|hype|ikigai|
+impressionism|independence|infatuated|influential|innocence|innovative|inspirational|intense|introspective|irreverent|island vibes|isolated|iykyk|
+jilted|joyful|joyride|kidcore|kindness|kitsch|kogal|lagom|laid back|late night|latkes|lethargic|light|light academia|lighthearted|limerence|liminal|lit|
+lonely|loud|lounging|love|lovecore|lovecraftian|lovesick|low energy|lowkey|lycanthropic|magical|maidcore|main character|make out|manga|manifesting|
+mashed potatoes|mayhem|mcbling|mcbling baddie|melancholy|melatonin|mellow|melodramatic|metalheads|mid-century|mid-century modern|mindful|minimalism|
+misanthropic|modernism|monk|monologue|mood|mood music|moody|mordant|morute|motivation|museum|mushy|muted|mysterious|mystical|nature sounds|nautical|
+nerdy|nervous|neutral|night drive|night music|nightrun|nonchalant|none of your business|northern lights|nostalgia|nostalgiacore|obsessed|odecore|
+old money|old west|oldies|optimistic|otherkin|outsider|over caffeinated|overthinking|paladin|pampering|panicked|party animal|passenger princess|
+passionate|pastel|pastoral|patient|peaceful|pensive|peppy|perseverance|perspective|pessimistic|pet calming|pink pilates princess|pink princess|pirate|
+pixie|plaintive|plastique chic|playful|pleasant|poetic|poptimism|posi|posicore|positive|post-apocalyptic|post-modern|powerful|princesscore|
+procrastinating|profound|prohibition|proud|pump up|pumpkin spice|punchy|puppy love|quiet|rainy day|rebellious|reflective|relaxing|relaxing acoustic|
+relaxing guitar|relaxing instrumental|relaxing lounge|relaxing meditation|relaxing morning|relaxing piano|relaxing rain|relaxing reading|relaxing spa|
+relaxing strings|relaxing violin|relief|reminiscing|restorative|retrofuturism|romantasy|romantic|romanticized|romcom|roots and culture|royalcore|sad|
+sad girl|scenecore|sci-fi|seclusion|secret admirer|sehnsucht|self-sabotaging|sensational|serotonin|shabby chic|shrine|silly|sillycore|sincere|sirencore|
+skatecore|sleep|sleeping in|sleepy weepy|slow|slowed|slushy|small room|smooth|smorgasbord|snowdrop|snowy|soft|softie|soggy|solace|solitude|somber|
+soothing|soppy|sorcerer|soulful|spacious|speakeasy|spiritual|spooky|spring|sticky|stimming|stomping grounds|stressed|suburbia|summer|sunrise|sunset|
+surf crush|surreal|surrealism|suspense|sweater weather|tailspin|tasty|teddy bear|tender|tenebrous|theatrical|thrilled|tiki|time travel|tough|tranquil|
+transcendental|travel|twilight|twinkly|uncanny|unenthused|uninhibited|unrequited love|unsettled|unwinding|upbeat|uplifting|upset|uptown vibes|vampiric|
+van life|velvety|ventcore|venting|vibing|victorian|villain|vintage|vintage hollywood|vlog|voicemail|voidcore|volatile|vulnerable|wanderlust|warlock|
+warm|warm fuzzy feeling|webcore|weightless|weirdcore|whale song|whalecore|whimsical|whimsigoth|wild|wild & free|wild west|winter|wistful|witchcore|
+witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s*/)
+		);
+		const genresIn = (tags) => tags.filter((tag) => !MOODS.has(tag));
+
+		function mostCommon(songs) {
+			const counts = new Map();
+			for (const tag of songs.flatMap((song) => genresIn(song.tags))) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+			return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag]) => tag);
+		}
+
+		// The song's own tags, or else the ones of its album or artist.
+		async function tagsOf({ uri, title, album, artist }) {
+			// This part of Spicetify can be ready later than the rest.
+			for (let i = 0; i < 100 && !stopped && !canAsk(); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+			if (idOf(album)) {
+				const from = `spotify:watch-feed:album:${idOf(album)}`;
+				const all = [];
+				let song = null;
+				let page = 0;
+				for (let offset = 0, i = 0; i < 4 && song?.uri !== uri; i++) {
+					const { songs, next } = await feedOf(from, offset);
+					all.push(...songs);
+					// An album can have two songs of the same name, so the name only counts when the song itself isn't there.
+					const found = songs.find((one) => one.uri === uri) ?? (song ? null : songs.find((one) => one.name === title));
+					if (found) [song, page] = [found, offset];
+					if (!(next > offset)) break;
+					offset = next;
+				}
+				if (song) {
+					let tags = genresIn(song.tags);
+					// Spotify sends three tags of the ones it has, and not always the same three. When moods
+					// took some of the places, a second look finds more genres.
+					if (tags.length < song.tags.length) {
+						const again = await feedOf(from, page).catch(() => null);
+						tags = [...new Set([...tags, ...genresIn(again?.songs.find((one) => one.uri === song.uri)?.tags ?? [])])];
+					}
+					if (tags.length) return { tags, own: true };
+				}
+				const near = mostCommon(all);
+				if (near.length) return { tags: near, own: false };
+			}
+			return { tags: idOf(artist) ? mostCommon((await feedOf(`spotify:watch-feed:artist:${idOf(artist)}`)).songs) : [], own: false };
+		}
+
+		/* Wikidata: the free database behind Wikipedia. It knows Spotify's ids, so nothing is matched by name. */
+
+		const wikidata = async (question) => {
+			const url = `https://www.wikidata.org/w/api.php?${new URLSearchParams({ format: "json", origin: "*", ...question })}`;
+			const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
+			if (!response.ok) throw new Error(`Wikidata answered ${response.status}`);
+			const answer = await response.json();
+			if (answer?.error) throw new Error(`Wikidata: ${answer.error.info ?? answer.error.code}`);
+			return answer;
+		};
+
+		const factsOf = remembering(async (key) => {
+			const found = await wikidata({ action: "query", list: "search", srlimit: 1, srsearch: `haswbstatement:${key}` });
+			const entity = found.query?.search?.[0]?.title;
+			if (!/^Q\d+$/.test(entity ?? "")) return [];
+			const claims = (await wikidata({ action: "wbgetclaims", property: "P136", entity })).claims?.P136 ?? [];
+			const rank = (claim) => (claim.rank === "preferred" ? 0 : 1);
+			const ids = claims
+				.filter((claim) => claim.rank !== "deprecated")
+				.sort((a, b) => rank(a) - rank(b))
+				.map((claim) => claim.mainsnak?.datavalue?.value?.id)
+				.filter(Boolean)
+				.slice(0, 50);
+			if (!ids.length) return [];
+			const { entities } = await wikidata({ action: "wbgetentities", props: "labels", languages: "en", ids: ids.join("|") });
+			return ids.map((id) => words(entities?.[id]?.labels?.en?.value)).filter(Boolean);
+		}, 200);
+
+		// The property for the Spotify id of a song, an album and an artist.
+		async function facts({ uri, album, artist }) {
+			// Only real ids: the address of a local file has names in it.
+			const about = (property, kind, from) => {
+				const id = new RegExp(`^spotify:${kind}:(\\w+)$`).exec(from ?? "")?.[1];
+				return id ? factsOf(`${property}=${id}`) : [];
+			};
+			const answers = await Promise.allSettled([about("P2207", "track", uri), about("P2205", "album", album), about("P1902", "artist", artist)]);
+			const [song, record, person] = answers.map((answer) => answer.value ?? []);
+			return { song, album: record, artist: person, complete: answers.every((answer) => answer.status === "fulfilled") };
+		}
+
+		/* Both together. A genre that several of them name counts more than one that only a single one does. */
+
+		const SAME = { "rhythm and blues": "r&b", rnb: "r&b", "korean pop": "k pop", "japanese pop": "j pop", "electronic dance": "edm", "intelligent dance": "idm", "jazzy pop": "jazz pop", "heavy metal": "metal", "african popular": "afropop", hiphop: "hip hop" };
+		const BROAD = "pop|rock|hip hop|rap|trap|drill|house|metal|punk|indie|r&b|country|soul|folk|jazz|electronic|dance|alternative|edm|reggae";
+		// "00s pop" is pop, and Spotify calls songs from all over the world "english hip hop".
+		const PLACED = new RegExp(`^(?:\\d0s|american|english|british|canadian|australian) (?=(?:${BROAD})$)`);
+		const NO_GENRE = new Set(["", "popular", "vocal", "music", "singing", "song", "album"]);
+		const NAMES = { "k pop": "k-pop", "j pop": "j-pop" };
+		const spelled = (genre) => genre.replace(/(?<=.) music$/, "").replace("hip-hop", "hip hop").trim();
+		function keyOf(genre) {
+			const plain = spelled(genre).replace(/[-‐‑–]/g, " ");
+			return Object.hasOwn(SAME, plain) ? SAME[plain] : plain;
+		}
+		const partOf = (small, big) => big.length > small.length && big.endsWith(` ${small}`);
+
+		function rank({ tags = [], own = true, song = [], album = [], artist = [] }) {
+			const sources = [
+				[song, 4],
+				[tags, own ? 2 : 1],
+				// A long list says little about one song.
+				[album, 2.5 * Math.min(1, 3 / (album.length || 1))],
+				[artist, 1],
+			];
+			const names = new Map();
+			const votes = sources.map(([list, weight], which) => {
+				const vote = new Map();
+				for (const genre of list.map(words)) {
+					const full = keyOf(genre);
+					const key = which === 1 ? full.replace(PLACED, "") : full;
+					if (NO_GENRE.has(key) || MOODS.has(genre) || vote.has(key)) continue;
+					vote.set(key, weight);
+					// Spotify's own spelling finds the most playlists.
+					if (!names.has(key) || which === 1) names.set(key, key === spelled(genre).replace(/[-‐‑–]/g, " ") ? spelled(genre) : NAMES[key] ?? key);
+				}
+				return vote;
+			});
+			const checkable = song.length + album.length + artist.length > 1;
+			return [...names]
+				.map(([key, name], place) => {
+					let score = 0;
+					let from = 0;
+					for (const vote of votes) {
+						if (vote.has(key)) {
+							score += vote.get(key);
+							from++;
+							continue;
+						}
+						// "Thrash metal" and "metal" back each other up.
+						const near = [...vote].filter(([other]) => partOf(other, key) || partOf(key, other)).map(([, weight]) => weight / 2);
+						if (near.length) {
+							score += Math.min(1, Math.max(...near));
+							from++;
+						}
+					}
+					if (from < 2 && checkable && votes[1].has(key)) score *= 0.6;
+					return { name, score, place };
+				})
+				.sort((a, b) => b.score - a.score || a.place - b.place)
+				.filter((one, i, all) => i < 2 || one.score >= all[0].score * 0.3)
+				.slice(0, 6)
+				.map(({ name }) => name);
+		}
+
+		const known = new Map();
+		async function lookUp(about) {
+			const [spotify, wiki] = await Promise.allSettled([tagsOf(about), timed(facts(about), 5000)]);
+			const more = wiki.value ?? { complete: false };
+			const genres = rank({ ...spotify.value, ...more });
+			const complete = spotify.status === "fulfilled" && more.complete === true;
+			// Nothing found is only an answer when everybody was asked.
+			if (!genres.length && !complete) throw spotify.reason ?? wiki.reason ?? new Error("not everything could be looked up");
+			// Spotify can name the album and the artist a little after the song.
+			const identified = !/^spotify:track:/.test(about.uri) || (!!about.album && !!about.artist);
+			return { genres, complete: complete && identified };
+		}
+
+		return {
+			// The genres of a song, best first. An answer that misses a part isn't kept, so the next time asks again.
+			genresOf(about) {
+				let answer = known.get(about.uri);
+				if (!answer) {
+					const forget = () => known.get(about.uri) === answer && known.delete(about.uri);
+					const asked = lookUp(about);
+					answer = asked.then(({ genres }) => genres);
+					known.set(about.uri, answer);
+					asked.then(({ complete }) => complete || forget(), forget);
+					if (known.size > 200) known.delete(known.keys().next().value);
+				}
+				return answer;
+			},
+			// Whether everybody answered. If not, there may be better genres a little later.
+			finished: (uri) => known.has(uri),
+			facts,
+			rank,
+			keyOf: (genre) => keyOf(words(genre)),
+			stop: () => (stopped = true),
+		};
+	})();
+	// Genre finder: end
+	const genresOf = (uri, about) => genreFinder.genresOf({ uri, ...about });
 
 	/* Mood: Spotify's own numbers from 0 to 1 for how lively and how cheerful a song is. */
 
@@ -1925,7 +2375,7 @@ void main() {
 	};
 	const ANALYSIS = "https://spclient.wg.spotify.com/audio-attributes/v1";
 	const moodsOf = remembering(async (uri) => {
-		const song = await timed(Spicetify.CosmosAsync.get(`${ANALYSIS}/audio-features/${idOf(uri)}?format=json`));
+		const song = await timed(getJson(`${ANALYSIS}/audio-features/${idOf(uri)}?format=json`));
 		if (!Number.isFinite(song?.energy)) throw new Error("no mood came back");
 		return Object.keys(MOODS).filter((mood) => MOODS[mood][1](song));
 	}, 100);
@@ -1934,8 +2384,9 @@ void main() {
 	// Spellings like "lo-fi", "lo fi" and "lofi" are the same.
 	const plain = (text, dash) => ` ${text.toLowerCase().replace(/(?<=\p{L})-(?=\p{L})/gu, dash).replace(/[^\p{L}\p{N}&]+/gu, " ").trim()} `;
 	const squeezed = (text) => plain(text, "").replaceAll(" ", "");
+	// Two names of the same genre fit as well, such as "rhythm and blues" and "r&b".
 	const fitsGenre = (wanted, tags) => squeezed(wanted) !== ""
-		&& tags.some((tag) => squeezed(tag) === squeezed(wanted) || ["", " "].some((dash) => plain(tag, dash).includes(plain(wanted, dash))));
+		&& tags.some((tag) => squeezed(tag) === squeezed(wanted) || genreFinder.keyOf(tag) === genreFinder.keyOf(wanted) || ["", " "].some((dash) => plain(tag, dash).includes(plain(wanted, dash))));
 
 	/* The song that plays now, with its genres and moods as soon as they are there. */
 
@@ -1943,16 +2394,20 @@ void main() {
 	const asks = (kind) => settings.rules.some((rule) => rule.kind === kind);
 
 	async function askAbout(uri, about) {
+		// Asked again later, if the song is still on by then.
+		const again = () => setTimeout(() => songNow() === uri && (askedFor = ""), 31000);
 		const answer = async (what, get) => get().catch((error) => {
 			console.warn(`[Wallpaper Studio] ${what}:`, error?.message ?? error);
-			// Asked again later, if the song is still on by then.
-			setTimeout(() => songNow() === uri && (askedFor = ""), 31000);
-			return [];
+			again();
+			return null;
 		});
+		const wanted = asks("genre") || !!panel;
 		const [genres, moods] = await Promise.all([
-			asks("genre") || panel ? answer("genres", () => genresOf(uri, about)) : [],
+			wanted ? answer("genres", () => genresOf(uri, about)) : [],
 			asks("mood") || panel ? answer("mood", () => moodsOf(uri)) : [],
 		]);
+		// Half an answer is used for now. The album and the artist can also come later than the song.
+		if (wanted && genres && !genreFinder.finished(uri)) again();
 		return { genres, moods };
 	}
 
@@ -1978,7 +2433,8 @@ void main() {
 		};
 		setTimeout(() => mine.waiting && done(), 4000);
 		askAbout(uri, aboutNow(metadataNow())).then((found) => {
-			Object.assign(mine, found);
+			// What was known already stays when asking again fails.
+			for (const [kind, list] of Object.entries(found)) if (list) mine[kind] = list;
 			mine.waiting = true;
 			done();
 		});
@@ -2034,7 +2490,7 @@ void main() {
 
 	const beatsOf = remembering(async (uri) => {
 		const link = `${ANALYSIS}/audio-analysis/${idOf(uri)}?format=json`;
-		let data = await timed(Spicetify.CosmosAsync.get(link), 20000).catch(() => null);
+		let data = await timed(getJson(link), 20000).catch(() => null);
 		if (!data?.segments?.length) data = await timed(Spicetify.getAudioData(uri), 20000);
 		if (!data?.segments?.length) throw new Error("no beats came back");
 		const { segments } = data;
@@ -2054,6 +2510,22 @@ void main() {
 			beats: Float32Array.from(data.beats ?? [], (beat) => beat.start),
 			strong: Uint8Array.from(data.beats ?? [], (beat) => (bars.has(Number(beat.start).toFixed(2)) ? 1 : 0)),
 		};
+	}, 4);
+
+	/* ---------- the ready-made wallpapers ---------- */
+
+	const wallName = (key) => WALL_SETS[key]?.name ?? WALLS[key]?.name ?? HOLIDAYS[key]?.name;
+	const wallsOf = (key) => WALL_SETS[key]?.walls ?? (Object.hasOwn(WALLS, key) ? [key] : []);
+	// The holiday that is on brings its own, unless that is switched off.
+	const holidayWall = () => settings.holidayWalls && Object.hasOwn(WALLS, active.holiday) && active.holiday;
+
+	const loadWall = remembering(async (id) => {
+		const data = await getFile({ name: `${id}.webp`, sha256: WALLS[id].sha256 }, WALL_FILES, 60000);
+		const blob = new Blob([data], { type: "image/webp" });
+		const bitmap = await createImageBitmap(blob);
+		const palette = paletteOf(bitmap);
+		bitmap.close();
+		return { name: wallName(id), type: "image", blob, palette, y: WALLS[id].y };
 	}, 4);
 
 	/* ---------- the wallpaper itself ---------- */
@@ -2218,7 +2690,7 @@ void main() {
 	const usable = {
 		show(rule) {
 			const [kind, id] = splitShow(rule.show);
-			return kind === "picture" ? pictures.has(id) : kind === "set" ? picturesOf(id).length > 0 : kind === "cover" || kind === "colors";
+			return kind === "picture" ? pictures.has(id) : kind === "set" ? picturesOf(id).length > 0 : kind === "wall" ? wallsOf(id).length > 0 : kind === "cover" || kind === "colors";
 		},
 		look: (rule) => !!lookNamed(rule.look),
 	};
@@ -2247,28 +2719,34 @@ void main() {
 		return ids[(ids.indexOf(now) + step) % ids.length];
 	};
 
-	// Where each set of a rule is at.
+	// Where each set of a rule is at, and each ready-made one.
 	const turns = new Map();
+	const wallNow = (key) => {
+		const ids = wallsOf(key);
+		if (!ids.includes(turns.get(`wall:${key}`))) turns.set(`wall:${key}`, stepIn(ids));
+		return turns.get(`wall:${key}`);
+	};
 	const setPicture = (id) => {
 		const ids = picturesOf(id);
 		if (!ids.includes(turns.get(id))) turns.set(id, stepIn(ids));
 		return turns.get(id);
 	};
 
-	let coverAsked = "";
+	// The cover or wallpaper that is being fetched, or was the last one.
+	let asked = "";
 	async function showCover(kind) {
 		const url = coverUrl();
 		// Local files and the moment before the first song have no cover.
 		if (!url) {
-			coverAsked = "";
+			asked = "";
 			return showOwn();
 		}
 		const key = `${kind}:${url}`;
-		if (coverAsked === key) return;
-		coverAsked = key;
+		if (asked === key) return;
+		asked = key;
 		try {
 			const { blob, palette } = await loadCover(url);
-			if (coverAsked !== key || destroyed) return;
+			if (asked !== key || destroyed) return;
 			const lights = palette.swatches.map((color) => toGamma(brightness(fromHex(color))));
 			await show(key, kind === "cover"
 				? { name: "Album cover", type: "image", blob, palette }
@@ -2277,10 +2755,29 @@ void main() {
 			attempt("album cover", () => {
 				throw error;
 			});
-			if (coverAsked !== key || destroyed) return;
+			if (asked !== key || destroyed) return;
 			showOwn();
 			// Another try a little later, when the failed one is forgotten.
-			setTimeout(() => coverAsked === key && (coverAsked = ""), FORGET + 1000);
+			setTimeout(() => asked === key && (asked = ""), FORGET + 1000);
+		}
+	}
+
+	async function showWall(id) {
+		const key = `wall:${id}`;
+		if (asked === key) return;
+		asked = key;
+		try {
+			const picture = await loadWall(id);
+			if (asked === key && !destroyed) await show(key, picture);
+		} catch (error) {
+			attempt(`wallpaper ${id}`, () => {
+				throw error;
+			});
+			if (asked !== key || destroyed) return;
+			if (!told.has("no wallpaper")) say("That wallpaper couldn't be downloaded. It tries again by itself", true);
+			told.add("no wallpaper");
+			showOwn();
+			setTimeout(() => asked === key && (asked = ""), FORGET + 1000);
 		}
 	}
 
@@ -2293,11 +2790,13 @@ void main() {
 		paintColors();
 	}
 
-	const whatNow = () => ruleNow()?.show ?? { cover: "cover", colors: "colors" }[settings.source] ?? "";
+	const underHoliday = () => ruleNow()?.show ?? { cover: "cover", colors: "colors", ready: `wall:${settings.wall}` }[settings.source] ?? "";
+	const whatNow = () => (holidayWall() ? `wall:${holidayWall()}` : underHoliday());
 	function showWhatFits() {
 		const [kind, id] = splitShow(whatNow());
 		if (kind === "cover" || kind === "colors") return showCover(kind);
-		coverAsked = "";
+		if (kind === "wall") return showWall(wallNow(id));
+		asked = "";
 		if (!kind) return showOwn();
 		const picture = pictures.get(kind === "set" ? setPicture(id) : id);
 		// It is being removed right now.
@@ -2318,6 +2817,9 @@ void main() {
 		const [kind, id] = splitShow(whatNow());
 		if (kind === "set") {
 			turns.set(id, stepIn(picturesOf(id), turns.get(id)));
+			showWhatFits();
+		} else if (kind === "wall") {
+			turns.set(whatNow(), stepIn(wallsOf(id), wallNow(id)));
 			showWhatFits();
 		} else if (!kind && pool().length) {
 			const current = stepIn(pool(), settings.current);
@@ -2436,6 +2938,7 @@ void main() {
 		paint("--ws-font", live.font ? `"${live.font}", sans-serif` : "inherit");
 		stage.dataset.change = live.change;
 		pictureBox.classList.toggle("ws-drift", live.drift);
+		pictureBox.classList.toggle("ws-flip", !!live.flip);
 		root.classList.toggle("ws-light", live.light);
 		root.classList.toggle("ws-lite", isLite());
 		root.classList.toggle("ws-frosted", !isLite() && live.frost > 0 && clearest < 1);
@@ -2895,7 +3398,7 @@ void main() {
 
 	/* what falls or flies over the picture */
 
-	const WEATHER = { snow: 240, rain: 260, stars: 220, petals: 70, confetti: 160, fireworks: 14, bats: 26, spores: 150 };
+	const WEATHER = { snow: 240, rain: 260, stars: 220, petals: 70, confetti: 160, fireworks: 14, bats: 26, spores: 150, hearts: 60, clovers: 64, ducks: 40, eggs: 48, leaves: 60, marigolds: 64, lanterns: 34, fireflies: 90, moons: 44, powder: 26, poppies: 60 };
 	const PARTY = ["#ff4d6d", "#ffd23b", "#3bd16f", "#4da3ff", "#c86bff", "#ff9a3b"];
 	function drawWeather(time, passed, width, height) {
 		const kind = live.weather;
@@ -2903,19 +3406,23 @@ void main() {
 		if (flakesFor !== `${kind} ${count}`) {
 			flakesFor = `${kind} ${count}`;
 			bursts = [];
-			flakes = Array.from({ length: count }, () => ({ x: Math.random(), y: Math.random(), near: 0.35 + Math.random() * 0.65, turn: Math.random() * 7 }));
+			flakes = Array.from({ length: count }, () => ({ x: Math.random(), y: Math.random(), near: 0.35 + Math.random() * 0.65, turn: Math.random() * 7, art: Math.floor(Math.random() * 97) }));
 		}
 		const unit = height / innerHeight;
-		const move = (flake, down, side) => {
+		const party = HOLIDAYS[active.holiday]?.sparks ?? PARTY;
+		// `rim` is how far outside the window something starts and ends, so big ones don't pop up.
+		const move = (flake, down, side, rim = 0.05) => {
 			flake.y += (down * flake.near * passed) / innerHeight;
 			flake.x += (side * flake.near * passed) / innerWidth;
-			if (flake.y > 1.05) [flake.y, flake.x] = [-0.05, Math.random()];
-			flake.x = ((((flake.x + 0.05) % 1.1) + 1.1) % 1.1) - 0.05;
+			if (down < 0 ? flake.y < -rim : flake.y > 1 + rim) [flake.y, flake.x] = [down < 0 ? 1 + rim : -rim, Math.random()];
+			const wide = 1 + rim * 2;
+			flake.x = ((((flake.x + rim) % wide) + wide) % wide) - rim;
 			return [flake.x * width, flake.y * height];
 		};
 		ink.fillStyle = ink.strokeStyle = live.light ? "#8fa3bd" : "#ffffff";
 		ink.lineCap = "round";
 		if (kind === "fireworks") return drawFireworks(passed, width, height, unit, count);
+		if (FLYING[kind]) return drawFlying(kind, time, unit, move);
 		for (const flake of flakes) {
 			const { near, turn } = flake;
 			ink.beginPath();
@@ -2945,7 +3452,7 @@ void main() {
 			} else if (kind === "confetti") {
 				const [x, y] = move(flake, 120, Math.sin(time * 1.4 + turn) * 40);
 				ink.globalAlpha = 0.6 + near * 0.4;
-				ink.fillStyle = PARTY[Math.floor(turn * 97) % PARTY.length];
+				ink.fillStyle = party[Math.floor(turn * 97) % party.length];
 				const [long, flat, tilt] = [near * 5 * unit, near * 4 * Math.abs(Math.sin(time * 3 + turn)) * unit + unit, turn + time];
 				const [c, s] = [Math.cos(tilt), Math.sin(tilt)];
 				ink.moveTo(x + c * long - s * flat, y + s * long + c * flat);
@@ -2965,6 +3472,32 @@ void main() {
 				ink.ellipse(x, y, near * 8 * unit, near * (2 + 2.6 * Math.abs(Math.sin(time * 1.3 + turn))) * unit, time * 0.7 + turn, 0, 7);
 				ink.fill();
 			}
+		}
+		ink.globalAlpha = 1;
+	}
+
+	function drawFlying(kind, time, unit, move) {
+		const { size, down, sway, side = 0, turn: way } = FLYING[kind];
+		const pictures = spritesOf(kind);
+		const rim = Math.max(0.05, (size * 0.6) / innerHeight);
+		for (const flake of flakes) {
+			const { near, turn, art } = flake;
+			// Powder clouds are all big. Of the rest, what is far away is small.
+			const wide = size * (way === "puff" ? 0.7 + near * 0.5 : near) * 1.25 * unit;
+			const [x, y] = move(flake, down, side + Math.sin(time * 0.8 + turn) * sway, rim);
+			let [angle, flat] = [0, 1];
+			ink.globalAlpha = 0.55 + near * 0.45;
+			if (way === "rock") angle = Math.sin(time * 0.9 + turn) * 0.28;
+			else if (way === "spin") angle = turn + time * (turn > 3.5 ? 0.5 : -0.5);
+			else if (way === "tumble") [angle, flat] = [turn + time * (turn > 3.5 ? 0.7 : -0.7), 0.25 + 0.75 * Math.abs(Math.sin(time * 0.9 + turn * 2))];
+			else if (way === "blink") ink.globalAlpha = Math.max(0, Math.sin(time * (0.7 + near * 0.6) + turn * 5));
+			else if (way === "puff") ink.globalAlpha = 0.62 + 0.34 * Math.sin(time * 0.35 + turn * 3);
+			ink.save();
+			ink.translate(x, y);
+			ink.rotate(angle);
+			ink.scale(flat, 1);
+			ink.drawImage(pictures[art % pictures.length], -wide / 2, -wide / 2, wide, wide);
+			ink.restore();
 		}
 		ink.globalAlpha = 1;
 	}
@@ -2997,10 +3530,11 @@ void main() {
 	}
 
 	function drawFireworks(passed, width, height, unit, count) {
+		const colors = HOLIDAYS[active.holiday]?.sparks ?? PARTY;
 		// A rocket goes up, and where it stops a ring of sparks opens.
 		if (bursts.length < count && Math.random() < passed * count * 0.45) {
 			const up = 0.55 + Math.random() * 0.3;
-			bursts.push({ x: (0.08 + Math.random() * 0.84) * width, y: height, goal: height * (1 - up), speed: height * (0.7 + Math.random() * 0.3), color: PARTY[Math.floor(Math.random() * PARTY.length)], sparks: null, left: 1 });
+			bursts.push({ x: (0.08 + Math.random() * 0.84) * width, y: height, goal: height * (1 - up), speed: height * (0.7 + Math.random() * 0.3), color: colors[Math.floor(Math.random() * colors.length)], sparks: null, left: 1 });
 		}
 		const each = isLite() ? 30 : 64;
 		for (const burst of bursts) {
@@ -3097,11 +3631,269 @@ void main() {
 		topButton().focus({ focusVisible: false });
 	}
 
+	/* ---------- the drawings of the holidays and seasons ---------- */
+
+	const tile = (width, height, inside) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${inside}</svg>`)}")`;
+	const around = (count, draw, center = "12 12") => Array.from({ length: count }, (_, n) => `<g transform="rotate(${(n * 360) / count} ${center})">${draw(n)}</g>`).join("");
+
+	// Drawn the way Spotify draws its icons: 24 by 24, flat, no outlines, and what is inside a shape is cut out of it.
+	// The menu shows them in one color. On the song bar and in the air the same shapes have a few flat colors.
+	const fill = (d) => `<path d="${d}"/>`;
+	const line = (d, width = 1.5) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+	const dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+	const oval = (x, y, rx, ry, turn = 0) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${turn} ${x} ${y})"/>`;
+	const box = (x, y, width, height, r) => `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${r}"/>`;
+	const move = (x, y, scale, inside, turn = 0) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${scale}) translate(-12 -12)">${inside}</g>`;
+	const flat = (color, inside) => `<g color="${color}" fill="${color}">${inside}</g>`;
+	let [cuts, uses] = [0, 0];
+	const cut = (shape, holes) => {
+		const id = `ws-cut-${++cuts}`;
+		return `<mask id="${id}" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36"><path fill="#fff" d="M-6-6h36v36H-6z"/>${flat("#000", holes)}</mask><g mask="url(#${id})">${shape}</g>`;
+	};
+	// The same drawing can be on the page twice, so every use gets its own ids.
+	const svg = (size, inside, more = "") => `<svg viewBox="0 0 ${size}" fill="currentColor" aria-hidden="true" ${more}>${inside.replaceAll("ws-cut-", `ws-cut-${++uses}-`)}</svg>`;
+
+	const HEART = "M12 21.300L3.600 12.900a5.6 5.6 0 0 1 0-7.900 5.6 5.6 0 0 1 7.900 0l.5.5.5-.5a5.6 5.6 0 0 1 7.900 0 5.6 5.6 0 0 1 0 7.900z";
+	const STAR = "M12 2.600l2.900 5.900 6.500.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.100 1.100-6.500L2.600 9.400l6.500-.9z";
+	const FLAME = "M12 1.500c2.700 3 3.700 4.900 3.700 6.900a3.700 3.700 0 0 1-7.400 0c0-2 1-3.900 3.700-6.900z";
+	const heart = fill(HEART);
+	const star = fill(STAR) + line(STAR, 1.2);
+	const clover = `${around(4, () => `<g transform="rotate(45 12 11)">${move(12, 6.400, 0.46, heart)}</g>`, "12 11")}${line("M12 12.500c0 4 .6 7 2.400 9.200", 1.8)}`;
+	const lantern = {
+		body: cut(oval(12, 11.5, 9.5, 6.7), line("M12 4v15", 1.2) + line("M8 4.500q-3.2 7 0 14M16 4.500q3.2 7 0 14", 1.2)),
+		trim: box(8, 2.2, 8, 2.4, 1) + box(8, 18.4, 8, 2.4, 1) + line("M12 21v2", 1.8),
+	};
+	const duck = {
+		body: cut(dot(14.5, 7.4, 5) + fill("M1.900 11.400c.1-.9 1.200-1.200 1.800-.5 1.300 1.500 3 2.300 5 2.300 1.300 0 2.500-.3 3.600-1h6c1.900 1.200 2.900 3 2.900 5 0 3.300-3 5.300-7 5.300H9.200c-4.600 0-7.700-3.800-7.300-11.100z"), dot(15.8, 6.4, 1.1) + line("M8 16.600c1.600 2 5.400 2 7-.4", 1.5)),
+		beak: fill("M20.300 6.200h1.700a1.600 1.600 0 0 1 0 3.2h-1.700z"),
+	};
+	const bunny = {
+		body: cut(oval(8.4, 7.2, 2.7, 6, -8) + oval(15.6, 7.2, 2.7, 6, 8) + dot(12, 15.6, 6.8), line("M8.300 5l.4 4.200M15.700 5l-.4 4.200", 1.5) + dot(9.5, 14.8, 1.05) + dot(14.5, 14.8, 1.05) + oval(12, 17.6, 1.4, 1)),
+	};
+	const egg = "M12 1.800c4.300 0 8 6.500 8 11.900a8 8.300 0 0 1-16 0c0-5.400 3.700-11.900 8-11.900z";
+	const eggs = (base, band) => flat(band, fill(egg)) + flat(base, cut(fill(egg), line("M2.500 11.500l3.2-2.400L8.800 11.500l3.2-2.400 3.2 2.400 3.100-2.400 3.2 2.400", 1.9) + line("M2 16.200h20", 2.2)));
+	const crescent = cut(dot(10.8, 13, 9.2), dot(14.9, 9.4, 7.8)) + move(18, 7.2, 0.4, star);
+	const pumpkin = {
+		body: cut(oval(7.3, 14.2, 5.4, 6.8) + oval(16.7, 14.2, 5.4, 6.8) + oval(12, 14.2, 5.6, 7.4), fill("M6.600 13.300l2-3.300 2 3.300zM13.4 13.300l2-3.300 2 3.300z") + fill("M6.300 15.700c2 .8 9.400.8 11.400 0-.6 2.900-2.900 4.300-5.700 4.300s-5.100-1.400-5.700-4.300z")),
+		stem: line("M12 6.200c0-1.900.8-3.100 2.400-3.800", 2.4),
+	};
+	const eye = (x) => dot(x, 11.4, 1.7) + around(6, () => dot(x, 9.6, 1.1), `${x} 11.4`);
+	const skull = cut(fill("M12 1.900a9.300 9.300 0 0 1 9.300 9.300c0 2.900-1.200 5.100-3.100 6.500v2.300a2 2 0 0 1-2 2H7.800a2 2 0 0 1-2-2v-2.300c-1.900-1.400-3.100-3.600-3.100-6.500A9.300 9.300 0 0 1 12 1.900z"), eye(7.9) + eye(16.1) + fill("M12 14.200l1.300 2.300h-2.600z") + line("M9.900 19.400v3M14.100 19.400v3", 1.1) + dot(12, 5.4, 1.1) + dot(9.6, 5.9, 0.6) + dot(14.4, 5.9, 0.6));
+	const bowl = cut(fill("M1.800 13.800c0-.6.4-1 1-1h18.400c.6 0 1 .4 1 1 0 4.600-3.700 8.400-8.300 8.400h-3.800c-4.600 0-8.300-3.800-8.300-8.400z"), dot(6.8, 16.4, 1.1) + dot(12, 17.4, 1.1) + dot(17.2, 16.4, 1.1));
+	const flame = `<g class="ws-flame">${fill(FLAME)}</g>`;
+	const feather = (turn) => `<g transform="rotate(${turn} 12 15)">${line("M12 9.500V5", 4.4)}</g>`;
+	const FAN = [-78, -39, 0, 39, 78];
+	const bird = cut(dot(12, 16.2, 5.6) + dot(12, 11.4, 3.3), dot(10.8, 11, 0.7) + dot(13.2, 11, 0.7) + fill("M10.900 12.700h2.200L12 14.500z"));
+	const behindBird = dot(12, 16.2, 6.8) + dot(12, 11.4, 4.5);
+	const petals = around(5, () => fill("M12 11.700c-3.500-2-4.700-4.600-4.100-6.900.4-1.600 1.700-2.500 2.900-2.500.6 0 .9.300 1.200 1 .3-.7.6-1 1.200-1 1.200 0 2.500.9 2.900 2.500.6 2.300-.6 4.900-4.100 6.900z"), "12 12.4");
+	const blossom = cut(petals, dot(12, 12.4, 2.7)) + dot(12, 12.4, 1.5);
+	const sun = dot(12, 12, 5.2) + around(8, () => line("M12 2.200v1.600", 2.4));
+	const MAPLE = "M12 1.500l1.900 3.800 2.200-1.100-.7 5.6 3-3 .7 2.300 3-.4-1.500 3.4 1.500 1.100-5.6 4.100.7 2.300-4.600-.7h-1.200l-4.600.7.7-2.300-5.6-4.100 1.500-1.100-1.500-3.4 3 .4.7-2.300 3 3-.7-5.6 2.200 1.100z";
+	const maple = cut(fill(MAPLE) + line(MAPLE, 0.8), line("M12 18.900v-8.400M12 15.400l-3.4-2.900M12 15.400l3.4-2.900", 1.1)) + line("M12 19v3.300", 1.5);
+	const beech = cut(fill("M12 1.500c5 3.800 7 7.900 6.300 12.100C17.700 17.400 15.200 19.400 12 20c-3.2-.6-5.700-2.600-6.300-6.400C5 9.400 7 5.300 12 1.500z"), line("M12 19.900V7M12 11l2.700-2.200M12 11L9.300 8.800M12 15.200l3.4-2.700M12 15.200l-3.4-2.700", 1.1)) + line("M12 19.900v2.500", 1.5);
+	const snowflake = around(6, () => line("M12 12V2.200M12 6.200L9.200 3.900M12 6.200l2.800-2.300", 1.7));
+	const burst = around(8, (n) => line(n % 2 ? "M12 7.600V5.6" : "M12 7.600V2", 2)) + dot(12, 12, 1.9);
+	const splash = around(8, (n) => line(`M12 12V${[3.8, 6, 3.4, 5.4, 4, 6, 3.2, 5.6][n]}`, 3.8)) + dot(12, 12, 5.4);
+	const drops = dot(18.2, 3.2, 1.4) + dot(3, 7.6, 1.2) + dot(21.2, 17.6, 1.2) + dot(6.6, 21, 1.3);
+
+	const tulip = {
+		head: fill("M12 14.800c-4.200 0-6.600-2.700-6.600-6.500V2.700l3.500 2.600L12 1.300l3.100 4 3.500-2.600v5.600c0 3.800-2.400 6.500-6.600 6.500z"),
+		stem: line("M12 14.500v7.500", 1.8) + fill("M11.600 22c-4.700.1-7.700-2.300-8-6.900 4.500.1 7.700 2.500 8 6.900zM12.400 22c4.700.1 7.700-2.300 8-6.900-4.500.1-7.700 2.500-8 6.900z"),
+	};
+	const land = fill("M4.200 5.600C6 3.400 8.300 2.200 10.900 2c.9 1.200.6 2.400-.6 3.100-1 .6-.8 1.700-1.900 2.400-.9.6-.7 1.500.4 1.700 2.300.3 4 1.600 3.800 3.400-.2 2-1.900 2.300-2.200 4.200-.2 1.400-.8 2.600-1.700 2.700-1.500-.8-1.300-2.800-1.700-4.300C6.500 13.300 3.500 13.700 2.300 10.800c.1-2 .8-3.700 1.900-5.200zM15.300 3.300c2.600 1 4.700 2.900 5.800 5.400-.9 1.400-2.400.7-3.200 1.800-.8 1-2.200.6-2.500-.7-.3-1.500 1-2 .9-3.300-.1-1.200-1.700-1.700-1-3.200zM17.400 14.200c1.500-.9 3-.6 4 .4-.8 2.700-2.400 4.800-4.700 6.200-1-.5-1.200-1.900-.6-3 .6-1.200.1-2.900 1.300-3.600z");
+	const letter = cut(box(1.6, 4.4, 20.8, 15.4, 2.4), line("M2.400 6.600l6.200 4.900M21.600 6.600l-6.200 4.900", 1.5) + move(12, 13.4, 0.42, heart));
+	const tie = cut(fill("M9 1.600h6l1.300 2.600-2.100 3.200H9.800L7.700 4.200zM10.100 8.700h3.800l3 9.600L12 22.600l-4.900-4.300z"), line("M6 15.200l9-4.200M7 20l11-5.200", 1.4));
+	const dove = cut(fill("M22.300 6.400l-3-.2c-.6-1.700-2-2.700-3.700-2.700-2.300 0-3.900 1.700-4 4.100L1.600 2.700c.1 4.900 2.100 8.500 5.500 10.600-1.500 1.200-3.300 1.900-5.400 2.100 2.300 3.100 5.500 4.700 9.200 4.700 5.500 0 8.900-4 9-9.900z"), dot(15.9, 7, 1) + line("M11.400 9.200c.4 2.500 1.500 4.200 3.300 5.200", 1.4));
+	const pages = [fill("M1.600 4.800c3.400-1.100 6.700-.8 9.600.9v14.900c-2.900-1.700-6.200-2-9.600-.9z"), fill("M22.400 4.800c-3.400-1.100-6.700-.8-9.600.9v14.900c2.900-1.700 6.200-2 9.600-.9z")];
+	const print = line("M4 9.200c1.700-.4 3.300-.3 4.800.3M4 12.600c1.700-.4 3.300-.3 4.800.3M4 16c1.700-.4 3.300-.3 4.800.3", 1.3);
+	const topHat = { hat: box(1.4, 17, 21.2, 3.4, 1.7) + fill("M5 3.400h14l-1 14.600H6z"), band: line("M4 13.800h16", 2.4) };
+	const mask = {
+		face: cut(fill("M1.300 9.400c3.600-1.700 7.200-1.500 10.700.8 3.500-2.300 7.100-2.500 10.700-.8.4 6-2 9.900-5.600 9.900-2.400 0-4-1.700-5.100-3.400-1.100 1.700-2.700 3.400-5.100 3.400-3.600 0-6-3.900-5.600-9.900z"), oval(7.1, 13.3, 2.6, 1.7, 12) + oval(16.900, 13.3, 2.6, 1.7, -12)),
+		plume: [-38, 0, 38].map((turn) => `<g transform="rotate(${turn} 12 13)">${line("M12 6.600V3", 3.4)}</g>`),
+	};
+	const maraca = { handle: line("M10.400 13.600L3.600 20.400", 2.8), head: oval(15.400, 8.600, 5.700, 6.800, 45), marks: `<g transform="rotate(45 15.400 8.600)">${line("M8 6.400h15M8 10.800h15", 1.4)}</g>` };
+	const poppy = cut(dot(12, 7, 5.3) + dot(7, 12, 5.3) + dot(17, 12, 5.3) + dot(12, 17, 5.3), line("M5.800 5.800l12.400 12.400M18.200 5.800L5.800 18.200", 1.1) + dot(12, 12, 3.9)) + dot(12, 12, 2.4);
+	const rays = around(12, () => fill("M12 .8l2.400 6h-4.800z")) + dot(12, 12, 7.4);
+	const hardHat = cut(fill("M3 16.200a9 9 0 0 1 18 0z") + box(9.600, 4.600, 4.800, 9, 1.6), line("M8.400 15.800V9.400M15.600 15.800V9.400", 1.4)) + box(1.2, 17.2, 21.6, 3.2, 1.6);
+	const medal = { ribbon: cut(fill("M6 1.400h12l-3 8.200H9z"), line("M12 0v10.500", 1.6)), disc: dot(12, 16.2, 6.4) };
+	const SEVEN = [3, 6, 9, 12, 15, 18, 21];
+	const kinara = { candle: (x) => line(`M${x} 17.400v${x === 12 ? -9.400 : -6.400}`, 1.9), fire: (x) => oval(x, x === 12 ? 4.6 : 7.6, 1, 1.8), foot: box(1.4, 18.6, 21.2, 3.2, 1.4) };
+	const fanous = { cap: dot(12, 2, 1.3) + fill("M12 3l5 4.800H7z") + box(6.400, 20.200, 11.200, 2.4, 1.1), glass: fill("M7.200 9h9.600l2 4.700-2 5.300H7.200l-2-5.300z"), bars: line("M10.200 8.500l-1.200 5.200 1.200 5.800M13.800 8.500l1.200 5.200-1.200 5.800", 1.3) };
+	const sprouts = { green: [0, 1, 2, 3, 4].map((n) => line(`M${8 + n * 2} 12.400Q${7 + n * 2.500} 7 ${3.600 + n * 4.200} ${[5.6, 3, 2, 3, 5.6][n]}`, 2)).join(""), ribbon: box(5.400, 11.600, 13.200, 3.2, 1), bowl: fill("M3.600 16.200h16.800c0 3.700-2.700 6.200-5.800 6.200H9.400c-3.100 0-5.800-2.500-5.800-6.200z") };
+	const cup = cut(fill("M5 1.800h14v5.700a7 7 0 0 1-14 0z"), line("M4 6.200h16", 1.4)) + line("M12 14v6", 2.6) + box(6.600, 19.600, 10.800, 2.8, 1.4);
+	const drop = cut(fill("M11 2c4 4.800 7 8.500 7 12.900a7 7 0 0 1-14 0C4 10.500 7 6.800 11 2z"), line("M7.400 14.800c0 2.200 1.300 3.700 3.200 4", 1.6)) + fill("M19.200 2.400c1.300 1.600 2.200 2.800 2.200 4.100a2.200 2.200 0 0 1-4.400 0c0-1.300.9-2.500 2.200-4.100z");
+	const LEAF = "M12 4.500c2.700 3.200 3.700 6 3.700 8.600 0 2.900-1.400 5.200-3.700 6.700-2.300-1.500-3.700-3.800-3.700-6.700 0-2.600 1-5.400 3.700-8.600z";
+	const leafAt = (turn, more = "") => `<g transform="rotate(${turn} 12 20)">${fill(LEAF)}${more}</g>`;
+	const wideLeaf = (turn) => leafAt(turn, line(LEAF, 2.2));
+	const lotus = [cut(leafAt(-76) + leafAt(76), wideLeaf(-38) + wideLeaf(38)), cut(leafAt(-38) + leafAt(38), wideLeaf(0)), leafAt(0)];
+	const rosette = { ring: "M12 5.100a4.700 4.700 0 1 0 .01 0z", tails: fill("M7.400 15.600L4.800 22.600l3.900-1 2.200 1.500 1-6.500zM16.600 15.600l2.600 7-3.900-1-2.200 1.500-1-6.500z") };
+	const apple = { fruit: fill("M12 7.400c1.300-1 2.900-1.500 4.500-1.200 3.200.6 5 3.400 4.600 7.200-.5 4.700-3.300 9-6.300 9-1 0-1.800-.5-2.800-.5s-1.800.5-2.800.5c-3 0-5.800-4.300-6.300-9-.4-3.800 1.400-6.600 4.600-7.200 1.600-.3 3.200.2 4.500 1.200z"), leaf: fill("M12.500 5.400c-.2-2.500 1.400-4.200 4.300-4.300.2 2.600-1.400 4.300-4.300 4.300z"), shine: line("M6 13.400c-.1-2.200.8-3.700 2.500-4.300", 1.5) };
+	const mooncake = { cake: around(10, () => dot(12, 4.300, 3)) + dot(12, 12, 8.600), print: `<circle cx="12" cy="12" r="6.800" fill="none" stroke="currentColor" stroke-width="1.200"/>` + around(4, () => oval(12, 8.800, 1.500, 2.300)) + dot(12, 12, 1.100) };
+	const PRETZEL = "M6.600 19.600C10 16.800 20.200 13.800 20.600 8.400c.3-4.300-6.200-6-8.600-.8-2.400-5.200-8.900-3.500-8.600.8.4 5.400 10.600 8.400 14 11.200";
+	const salt = dot(5.200, 6.200, 0.7) + dot(18.800, 6.200, 0.7) + dot(5.700, 11.700, 0.7) + dot(18.300, 11.700, 0.7) + dot(12, 15.700, 0.7);
+	const stick = (turn) => `<g transform="rotate(${turn} 12 12)">${line("M12 2.200v19.600", 3.6)}</g>`;
+	const wraps = (turn) => `<g transform="rotate(${turn} 12 12)">${line("M9 6.200h6M9 17.800h6", 1.7)}</g>`;
+	const campfire = { logs: line("M3.600 21.400l16.800-4.400M20.400 21.400L3.600 17", 2.8), big: move(12, 14.400, 1.25, fill(FLAME)), small: move(12, 14.400, 0.6, fill(FLAME)) };
+	const CANE = "M8.400 21.400V7.600a4.400 4.400 0 0 1 8.800 0v2.200";
+	const caneBands = line("M5.500 19.600l6-3.400M5.500 14.400l6-3.400M5.600 8.600l5.400-1M9.600 1.600l2 4.800M15 5.800l4.200-2.600", 1.5);
+
+	// The icons of the menu, by the name of the holiday.
+	const ICONS = {
+		newyear: burst,
+		lunar: lantern.body + lantern.trim,
+		valentine: heart,
+		patrick: clover,
+		holi: splash + drops,
+		eid: crescent,
+		fools: duck.body + duck.beak,
+		easter: bunny.body,
+		pride: cut(heart, line("M0 7.700h24M0 11.700h24M0 15.700h24", 1.3)),
+		july4: cut(dot(12, 12, 10), move(12, 11.8, 0.68, star)),
+		halloween: pumpkin.body + pumpkin.stem,
+		dead: skull,
+		diwali: fill(FLAME) + bowl,
+		thanksgiving: cut(FAN.map(feather).join(""), behindBird) + bird,
+		hanukkah: line(`M12 6.500v15M8 21.700h8${[2.5, 5, 7.5, 10].map((r) => `M${12 - r} 7.300v1a${r} ${r} 0 0 0 ${2 * r} 0v-1`).join("")}`, 1.4) + [2, 4.5, 7, 9.5, 14.5, 17, 19.5, 22].map((x) => dot(x, 4.6, 1)).join("") + dot(12, 3, 1.2),
+		christmas: cut(fill("M12 2.200l4.800 6.100h-2.200l3.900 5h-2.600l4.300 5.700H3.800l4.300-5.700H5.500l3.900-5H7.200z") + line("M12 2.200l4.800 6.100h-2.200l3.900 5h-2.600l4.300 5.700H3.800l4.300-5.700H5.500l3.900-5H7.200z", 1.2), dot(12, 8, 1) + dot(10, 12.6, 1) + dot(14.4, 15.8, 1) + dot(8.800, 16.6, 1)) + box(10.4, 20.4, 3.2, 2.4, 0.6),
+		women: tulip.head + tulip.stem,
+		earth: cut(dot(12, 12, 10.4), land),
+		mother: letter,
+		father: tie,
+		mlk: dove,
+		blackhistory: cut(pages.join(""), print + move(17.600, 12.600, 0.36, star)),
+		presidents: cut(topHat.hat, topHat.band),
+		mardi: mask.face + cut(mask.plume.join(""), fill("M-1 7.800c5-1.700 9-1.200 13 .8 4-2 8-2.500 13-.8V20H-1z")),
+		cinco: cut(maraca.head, maraca.marks) + maraca.handle,
+		memorial: poppy,
+		juneteenth: cut(rays, move(12, 11.800, 0.52, star)),
+		labor: hardHat,
+		veterans: medal.ribbon + cut(medal.disc, move(12, 16, 0.4, star)),
+		kwanzaa: SEVEN.map((x) => kinara.candle(x) + kinara.fire(x)).join("") + kinara.foot,
+		ramadan: fanous.cap + cut(fanous.glass, fanous.bars),
+		nowruz: sprouts.green + sprouts.ribbon + sprouts.bowl,
+		passover: cup,
+		songkran: drop,
+		vesak: lotus.join(""),
+		canada: cut(dot(12, 12, 10.6), move(12, 12.200, 0.62, maple)),
+		bastille: cut(dot(12, 9.800, 8.200), line(rosette.ring, 1.5)) + cut(rosette.tails, dot(12, 9.800, 9.500)),
+		rosh: cut(apple.fruit, apple.shine) + apple.leaf,
+		midautumn: cut(mooncake.cake, mooncake.print),
+		oktoberfest: cut(line(PRETZEL, 3.4), salt),
+		navratri: cut(stick(-45), line("M19.400 4.600L4.600 19.400", 6.200) + wraps(-45)) + cut(stick(45), wraps(45)),
+		bonfire: cut(campfire.big, campfire.small) + campfire.logs,
+		candy: cut(line(CANE, 4.6), caneBands),
+		cat: cut(fill("M3.400 2.400l5.200 3.400a13 13 0 0 1 6.800 0l5.200-3.400.5 8.800c.6 6.300-3.600 10.400-9.100 10.400s-9.700-4.100-9.100-10.400z"), dot(8, 12.400, 1.4) + dot(16, 12.400, 1.4) + fill("M10.700 15.200h2.600L12 16.800z") + line("M12 16.800c-.5 1.300-1.700 1.700-2.800 1.300M12 16.800c.5 1.300 1.700 1.700 2.800 1.300", 1)),
+		spring: blossom,
+		summer: sun,
+		autumn: maple,
+		winter: snowflake,
+		may4: line("M10.900 13.100L21 3", 2.6) + cut(`<g transform="rotate(-45 6 18)">${box(0, 16, 11.6, 4, 1)}</g>`, `<g transform="rotate(-45 6 18)">${line("M2.800 15v6M5.200 15v6", 1.1)}</g>`),
+		upside: box(1.5, 9.2, 9.5, 5.6, 1.2) + fill("M12.200 8.700l3.4-2.400c.5-.3 1.200 0 1.200.7v10c0 .7-.7 1-1.200.7l-3.4-2.400z") + line("M19 8.200l2.400-1.500M19.300 12h2.900M19 15.800l2.400 1.500", 1.7),
+	};
+	const marigold = (outer, inner, middle) => flat(outer, around(10, () => dot(12, 4.6, 2.8)) + dot(12, 12, 7)) + flat(inner, around(8, () => dot(12, 7.4, 2.2)) + dot(12, 12, 4.4)) + flat(middle, dot(12, 12, 2.3));
+	const skyLantern = (color, light) => flat(color, fill("M6.200 4.600C7.800 2 16.200 2 17.800 4.600c1.700 5.300 1.500 10.200-.2 15.400H6.400C4.700 14.800 4.500 9.900 6.200 4.600z")) + flat(light, move(12, 14.6, 0.75, fill(FLAME)) + box(6.6, 19.6, 10.8, 2.4, 1.2));
+
+	/* what falls or flies: how big, how fast in pixels a second, and how it turns */
+
+	const FLYING = {
+		hearts: { size: 30, down: 42, sway: 30, turn: "rock", art: ["#ff4d79", "#ff8fb1", "#e3163f"].map((color) => flat(color, heart)) },
+		clovers: { size: 30, down: 48, sway: 38, turn: "spin", art: ["#1fa34a", "#4cc764"].map((color) => flat(color, clover)) },
+		ducks: { size: 42, down: 62, sway: 18, turn: "spin", art: [flat("#1d1d1d", dot(15.8, 6.4, 1.6)) + flat("#e8a800", fill("M7 15h9v4H7z")) + flat("#ffd21f", duck.body) + flat("#ff7a1a", duck.beak)] },
+		eggs: { size: 32, down: 55, sway: 14, turn: "spin", art: [eggs("#ff9cc4", "#ffffff"), eggs("#6cc4f0", "#fff1b8"), eggs("#ffd45c", "#ff7f6b"), eggs("#a78bfa", "#d9f99d")] },
+		leaves: { size: 34, down: 58, sway: 62, side: 26, turn: "tumble", art: [flat("#d9481c", maple), flat("#f0a11e", maple), flat("#c8751d", beech), flat("#a83217", beech)] },
+		marigolds: { size: 30, down: 46, sway: 34, turn: "spin", art: [marigold("#f5820b", "#ffab1f", "#ffd95c"), marigold("#ffb31a", "#ffd23b", "#fff0a3")] },
+		poppies: { size: 32, down: 44, sway: 40, turn: "spin", art: ["#d81f2a", "#f0434a"].map((color) => flat("#24161a", dot(12, 12, 4.6)) + flat(color, cut(poppy, dot(12, 12, 3.2))) + flat("#3d5a35", dot(12, 12, 1.5))) },
+		// These two rise.
+		lanterns: { size: 46, down: -30, sway: 12, side: 7, turn: "rock", glow: "255, 160, 50", art: [skyLantern("#ff9a3d", "#fff0b8"), skyLantern("#f5792f", "#ffe08a")] },
+		fireflies: { size: 26, down: -9, sway: 26, side: 6, turn: "blink", glow: "215, 255, 110", art: [flat("#fbffd0", dot(12, 12, 2.7))] },
+		moons: { size: 30, down: 26, sway: 16, turn: "rock", art: ["#ffdf7e", "#f3f0df"].map((color) => flat(color, crescent)) },
+		powder: { size: 300, down: 12, sway: 20, side: 14, turn: "puff", art: ["255, 47, 126", "255, 196, 0", "0, 184, 148", "116, 84, 255", "255, 112, 32", "0, 160, 255"].map((color) => ({ glow: color })) },
+	};
+
+	// Drawn once to a small canvas. Drawing an SVG for every flake in every frame would be slow.
+	const SPRITE = 128;
+	const sprites = new Map();
+	function spritesOf(kind) {
+		if (sprites.has(kind)) return sprites.get(kind);
+		const { art, glow } = FLYING[kind];
+		const list = art.map((one) => {
+			const sheet = el("canvas", "", { width: SPRITE, height: SPRITE });
+			const pen = sheet.getContext("2d");
+			const shine = one.glow ?? glow;
+			if (shine) {
+				const half = SPRITE / 2;
+				const light = pen.createRadialGradient(half, half, 0, half, half, half);
+				const steps = one.glow ? [[0, 0.85], [0.35, 0.6], [0.7, 0.2], [1, 0]] : [[0, 0.7], [0.4, 0.28], [1, 0]];
+				for (const [at, strong] of steps) light.addColorStop(at, `rgba(${shine}, ${strong})`);
+				pen.fillStyle = light;
+				pen.fillRect(0, 0, SPRITE, SPRITE);
+			}
+			if (typeof one !== "string") return sheet;
+			const picture = new Image();
+			// With a glow the drawing itself is smaller, so there is room around it.
+			const edge = glow ? SPRITE * 0.22 : 2;
+			picture.onload = () => pen.drawImage(picture, edge, edge, SPRITE - edge * 2, SPRITE - edge * 2);
+			picture.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${SPRITE}" height="${SPRITE}">${one}</svg>`)}`;
+			return sheet;
+		});
+		sprites.set(kind, list);
+		return list;
+	}
+
+	/* the song bars of the holidays: the color of the part that was played, and what sits at its end */
+
+	const stripes = (turn, wide, ...colors) => `repeating-linear-gradient(${turn}deg, ${colors.map((color, n) => `${color} ${n * wide}px ${(n + 1) * wide}px`).join(", ")})`;
+	const RAINBOW_COLORS = ["#e8323c", "#ff8c1a", "#ffd91a", "#22a84a", "#2476e8", "#8a3cc8"];
+	const layers6 = `linear-gradient(${RAINBOW_COLORS.map((color, n) => `${color} ${(n / 6) * 100}% ${((n + 1) / 6) * 100}%`).join(", ")})`;
+	const BARS = {
+		lantern: { name: "Red lantern", fill: "linear-gradient(90deg, #7d0a12, #d81f26 60%, #f3c14b)", shine: "255, 90, 50", wide: 28, art: flat("#9c1016", oval(12, 11.5, 9.3, 6.5)) + flat("#e8272f", lantern.body) + flat("#f3bd45", lantern.trim) },
+		heart: { name: "Heart", fill: "linear-gradient(90deg, #6d0a35, #c4245c)", shine: "255, 77, 121", wide: 24, art: flat("#ff4d79", heart) },
+		gold: { name: "Pot of gold", fill: layers6, tall: 12, wide: 28, art: flat("#ffce2e", dot(7.6, 8, 3.4) + dot(16.4, 8, 3.4) + dot(12, 5.6, 3.6)) + flat("#4b5366", fill("M4.600 13h14.800c1.500 1.600 2.300 3.300 2.300 5 0 2.700-2.600 4.300-5.200 4.300h-9c-2.600 0-5.200-1.600-5.200-4.300 0-1.700.8-3.4 2.300-5z")) + flat("#8a93a8", box(2.4, 9.8, 19.2, 3.4, 1.7)) },
+		paint: { name: "Color powder", fill: "linear-gradient(90deg, #ff2f7e, #ffc400, #00b894, #7454ff, #ff7020)", tall: 9, wide: 28, art: flat("#8f74ff", dot(12.4, 16.8, 4.6) + dot(19.6, 4.4, 1.5)) + flat("#00c9a4", dot(17, 12.4, 4.8) + dot(4.2, 19.8, 1.4)) + flat("#ffc400", dot(12, 7.8, 4.8) + dot(20.6, 19.4, 1.5)) + flat("#ff2f7e", dot(7.4, 13, 5) + dot(4, 5, 1.6)) + flat("#ff7a2a", dot(13, 12.8, 3)) },
+		duck: { name: "Rubber duck", fill: "linear-gradient(#8fdcff, #2f9fe0)", tall: 9, wide: 32, art: flat("#1d1d1d", dot(15.8, 6.4, 1.6)) + flat("#e8a800", fill("M7 15h9v4H7z")) + flat("#ffd21f", duck.body) + flat("#ff7a1a", duck.beak) },
+		bunny: { name: "Easter bunny", fill: stripes(110, 9, "#ffb3d1", "#fff0b0", "#b6e8c9", "#bcd8ff"), tall: 9, wide: 30, art: flat("#ff9cbd", oval(8.4, 7.2, 1.8, 5, -8) + oval(15.6, 7.2, 1.8, 5, 8) + dot(12, 17.6, 1.8)) + flat("#2b2230", dot(9.5, 14.8, 1.6) + dot(14.5, 14.8, 1.6)) + flat("#ffffff", bunny.body) },
+		pride: { name: "Rainbow heart", fill: layers6, tall: 12, wide: 28, art: flat("#ffffff", heart + line(HEART, 3)) + cut(RAINBOW_COLORS.map((color, n) => flat(color, `<path d="M0 ${2 + n * 3.3}h24v3.500H0z"/>`)).join(""), cut(fill("M-6-6h36v36H-6z"), heart)) },
+		stars: { name: "Stars and stripes", fill: stripes(180, 2, "#d2233c", "#ffffff"), tall: 10, wide: 28, art: flat("#2b50a8", dot(12, 12, 11)) + flat("#ffffff", move(12, 11.8, 0.72, star)) },
+		skull: { name: "Sugar skull", fill: "linear-gradient(90deg, #7c1fa0, #e8327c 45%, #ff9d1c)", shine: "255, 140, 40", wide: 28, art: flat("#e8327c", dot(7.9, 11.4, 3.2)) + flat("#14b8a6", dot(16.1, 11.4, 3.2)) + flat("#ff9d1c", box(8.8, 4, 6.4, 3, 1)) + flat("#2b2230", box(9, 14, 6, 7.5, 0.5) + dot(7.9, 11.4, 1.3) + dot(16.1, 11.4, 1.3)) + flat("#ffffff", skull) },
+		diya: { name: "Oil lamp", fill: "linear-gradient(90deg, #6b1a5e, #d9471f 55%, #ffce4d)", shine: "255, 180, 50", wide: 30, flame: true, art: flat("#ffb52e", flame) + flat("#ffce4d", box(5, 14, 14, 5, 1)) + flat("#c4512a", bowl) },
+		turkey: { name: "Turkey", fill: "linear-gradient(90deg, #6b3410, #d9731c 60%, #f2b632)", wide: 32, art: cut(FAN.map((turn, n) => flat(["#e0462a", "#f5a623", "#ffd05c", "#f5a623", "#e0462a"][n], feather(turn))).join(""), behindBird) + flat("#ffb01f", dot(12, 13, 1.6)) + flat("#24140a", dot(10.8, 11, 1) + dot(13.2, 11, 1)) + flat("#8f5228", bird) },
+		candle: { name: "Candle", fill: "linear-gradient(90deg, #17327a, #3f86f5 70%, #dbeaff)", shine: "120, 180, 255", wide: 28, flame: true, art: flat("#ffb01f", move(12, 9.5, 0.8, flame)) + flat("#ffffff", box(8.8, 10.4, 6.4, 9, 1)) + flat("#3f86f5", cut(box(8.8, 10.4, 6.4, 9, 1), line("M7 15.500l10-4M7 20.500l10-4", 1.7))) + flat("#f3bd45", box(5, 19.6, 14, 2.8, 1.4)) },
+		moon: { name: "Moon and star", fill: "linear-gradient(90deg, #0b5b4b, #16a37f 65%, #ffe08a)", shine: "255, 220, 120", wide: 28, art: flat("#ffe08a", crescent) },
+		tulip: { name: "Tulip", fill: "linear-gradient(90deg, #5a2a9a, #b57bff 65%, #ffc2e2)", wide: 28, art: flat("#3f9d52", tulip.stem) + flat("#b56bf0", tulip.head) + flat("#d6a5ff", fill("M12 4.800c2 2.600 2.700 5.200 0 9.500-2.700-4.300-2-6.900 0-9.500z")) },
+		globe: { name: "Globe", fill: "linear-gradient(90deg, #14532d, #2fae5a 60%, #4db8f0)", wide: 28, spin: true, art: flat("#2f8fe0", dot(12, 12, 10.800)) + flat("#4cc764", land) },
+		letter: { name: "Love letter", fill: "linear-gradient(90deg, #b8436f, #ff8fb0 60%, #ffe0ea)", wide: 30, art: flat("#e3163f", move(12, 13.400, 0.5, heart)) + flat("#fff4ee", letter) },
+		tie: { name: "Necktie", fill: stripes(115, 7, "#1d3f8a", "#2f62c9"), tall: 9, wide: 28, art: flat("#ffffff", fill("M10.100 8.700h3.800l3 9.600L12 22.600l-4.900-4.300z")) + flat("#4f8df5", tie) },
+		dove: { name: "Dove", fill: "linear-gradient(90deg, #7a4a1c, #e8b75a 60%, #fff1cf)", wide: 30, art: flat("#4a5a78", dot(15.900, 7, 1.2)) + flat("#ffffff", dove) },
+		book: { name: "Open book", fill: "linear-gradient(#d9303a 33%, #f0b92b 33% 66%, #2f9d4f 66%)", tall: 9, wide: 30, art: flat("#8a4a1c", box(0.600, 6, 22.800, 16, 2)) + flat("#fff4dc", pages.join("")) + flat("#b58a5a", print) + flat("#d9303a", move(17.600, 12.600, 0.36, star)) },
+		tophat: { name: "Top hat", fill: stripes(180, 2, "#d2233c", "#ffffff"), tall: 10, wide: 28, art: flat("#e0303c", line("M6.800 13.800h10.400", 2.400)) + flat("#6377ad", cut(topHat.hat, topHat.band)) },
+		mask: { name: "Mask", fill: stripes(110, 9, "#7a35c0", "#1f9d4c", "#e8b52e"), tall: 9, wide: 32, art: flat("#2fbf55", mask.plume[0]) + flat("#ffcf4d", mask.plume[1]) + flat("#ff5fa2", mask.plume[2]) + flat("#a35bf0", mask.face) },
+		maraca: { name: "Maraca", fill: stripes(110, 9, "#1fa35a", "#ffffff", "#e8323c"), tall: 9, wide: 30, art: flat("#a8622a", maraca.handle) + flat("#ffd23b", maraca.head) + flat("#e8323c", cut(maraca.head, maraca.marks)) },
+		poppy: { name: "Poppy", fill: "linear-gradient(90deg, #3d5a35, #7d1a20 45%, #e8323c)", wide: 28, art: flat("#24161a", dot(12, 12, 4.600)) + flat("#e8323c", cut(poppy, dot(12, 12, 3.200))) + flat("#6b8f5c", dot(12, 12, 1.500)) },
+		burst: { name: "Bursting star", fill: "linear-gradient(#2f5fd0 50%, #e0303c 50%)", tall: 10, wide: 30, art: flat("#ffffff", rays) + flat("#2f5fd0", dot(12, 12, 6.600)) + flat("#ffffff", move(12, 11.800, 0.48, star)) },
+		hardhat: { name: "Hard hat", fill: stripes(120, 8, "#ffc21f", "#2b2b2b"), tall: 9, wide: 30, art: flat("#d99a00", box(6, 9, 12, 7, 1)) + flat("#ffc833", hardHat) },
+		medal: { name: "Medal", fill: stripes(180, 2, "#d2233c", "#ffffff", "#3f62c9"), tall: 10, wide: 28, art: flat("#ffffff", box(11, 1.400, 2, 8.200, 0)) + flat("#3f74e8", medal.ribbon) + flat("#f0b92b", medal.disc) + flat("#fff0b8", move(12, 16, 0.4, star)) },
+		kinara: { name: "Seven candles", fill: "linear-gradient(#d9303a 33%, #1c1c1c 33% 66%, #2f9d4f 66%)", tall: 9, wide: 32, art: SEVEN.map((x) => flat(x < 12 ? "#e8323c" : x > 12 ? "#2fae55" : "#4a4a4a", kinara.candle(x)) + flat("#ffc21f", kinara.fire(x))).join("") + flat("#a8622a", kinara.foot) },
+		fanous: { name: "Fanous lantern", fill: "linear-gradient(90deg, #3a1a7a, #8a5bf0 60%, #ffd97a)", shine: "255, 200, 90", wide: 28, art: flat("#fff0b0", fanous.glass) + flat("#a35bf0", cut(fanous.glass, fanous.bars)) + flat("#ffcf4d", fanous.cap) },
+		sprouts: { name: "Sprouts", fill: "linear-gradient(90deg, #1f6b34, #6fd07a 70%, #e5f7b8)", wide: 30, art: flat("#4cc764", sprouts.green) + flat("#e8323c", sprouts.ribbon) + flat("#f3e6c8", sprouts.bowl) },
+		cup: { name: "Silver cup", fill: "linear-gradient(90deg, #4a1232, #a8285c 60%, #c9d6ea)", wide: 28, art: flat("#a8285c", box(6, 4, 12, 4, 1)) + flat("#d5deec", cup) },
+		drop: { name: "Water drop", fill: "linear-gradient(#a5e8ff, #1f9ad8)", tall: 9, wide: 28, art: flat("#e3f8ff", box(6, 13, 6, 7, 1)) + flat("#3bb4f0", drop) },
+		lotus: { name: "Lotus", fill: "linear-gradient(90deg, #2f7a5a, #ff9ec4 60%, #fff0c2)", shine: "255, 170, 210", wide: 32, art: flat("#f0699e", lotus[0]) + flat("#ff94bd", lotus[1]) + flat("#ffd0e2", lotus[2]) },
+		maple: { name: "Maple leaf", fill: "linear-gradient(90deg, #d2233c 28%, #ffffff 28% 72%, #d2233c 72%)", tall: 9, wide: 28, art: flat("#ffffff", dot(12, 12, 11.400)) + flat("#e0242f", move(12, 12.200, 0.72, fill(MAPLE) + line("M12 18v4.300", 1.600))) },
+		rosette: { name: "Rosette", fill: "linear-gradient(#2f55c0 33%, #ffffff 33% 66%, #e0303c 66%)", tall: 9, wide: 28, art: flat("#e0303c", fill("M16.600 15.600l2.600 7-3.900-1-2.200 1.500-1-6.500z")) + flat("#2f55c0", fill("M7.400 15.600L4.800 22.600l3.900-1 2.200 1.500 1-6.500z")) + flat("#e0303c", dot(12, 9.800, 8.400)) + flat("#ffffff", dot(12, 9.800, 5.800)) + flat("#2f55c0", dot(12, 9.800, 3.200)) },
+		apple: { name: "Apple and honey", fill: "linear-gradient(#ffd45c, #e08a12)", tall: 9, wide: 28, art: flat("#ffb3b3", box(5, 8, 5, 7, 1)) + flat("#4cb050", apple.leaf) + flat("#e8323c", cut(apple.fruit, apple.shine)) },
+		mooncake: { name: "Mooncake", fill: "linear-gradient(90deg, #1d2a5c, #6a4bb0 55%, #ffd97a)", shine: "255, 210, 110", wide: 28, art: flat("#a8621c", dot(12, 12, 8.600)) + flat("#eba23f", cut(mooncake.cake, mooncake.print)) },
+		pretzel: { name: "Pretzel", fill: stripes(135, 7, "#3f8fe8", "#ffffff"), tall: 10, wide: 32, art: flat("#ffffff", line(PRETZEL, 5.200)) + flat("#b0622a", line(PRETZEL, 3.600)) + flat("#fff4dc", salt) },
+		sticks: { name: "Dandiya sticks", fill: stripes(110, 9, "#ff3f8f", "#ffc21f", "#ff7a2a", "#2fbf8f"), tall: 9, wide: 30, art: flat("#ff3f8f", stick(-45)) + flat("#ffe08a", wraps(-45)) + flat("#2fbf8f", stick(45)) + flat("#fff4dc", wraps(45)) },
+		campfire: { name: "Campfire", fill: "linear-gradient(90deg, #5c1a10, #e8541c 60%, #ffcf4d)", shine: "255, 140, 40", wide: 30, art: flat("#ff7a1f", campfire.big) + flat("#ffd95c", campfire.small) + flat("#8a4f2a", campfire.logs) },
+		blossom: { name: "Blossom", fill: "linear-gradient(90deg, #4f9a4a, #a9d68a 50%, #ffb6d0)", wide: 28, art: flat("#ffd23b", dot(12, 12.4, 3)) + flat("#ff9fc2", cut(petals, dot(12, 12.4, 2.1))) },
+		sun: { name: "Sun", fill: "linear-gradient(90deg, #ff4b3a, #ff8a1c)", shine: "255, 200, 50", wide: 30, spin: true, art: flat("#ffc21f", sun) },
+		leaf: { name: "Autumn leaf", fill: "linear-gradient(90deg, #6b3410, #c84e18 55%, #f0a11e)", wide: 28, art: flat("#ea5b1f", maple) },
+		ice: { name: "Snowflake", fill: "linear-gradient(90deg, #2d6fb0, #8fd0f7 65%, #ffffff)", shine: "170, 225, 255", wide: 28, spin: true, art: flat("#3f8ed0", dot(12, 12, 11)) + flat("#ffffff", move(12, 12, 0.78, snowflake)) },
+	};
+
 	/* ---------- Easter eggs: song bars, lights and holidays ---------- */
 
 	const SABERS = { blue: "#2e77d0", green: "#1ed760", red: "#e0192a", purple: "#a13bff", yellow: "#fdaf21", white: "#cfe4ff" };
-	const svg = (box, inside, more = "") => `<svg viewBox="0 0 ${box}" aria-hidden="true" ${more}>${inside}</svg>`;
-	const tile = (width, height, inside) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${inside}</svg>`)}")`;
 
 	const CAT = [
 		"..............k.....k.",
@@ -3119,14 +3911,16 @@ void main() {
 	const FUR = { k: "#3a3350", g: "#f0a35a", o: "#c9702c", w: "#ffffff", p: "#ff8fb0" };
 	// What sits at the end of the part that was played.
 	const ENDS = {
-		candy: svg("24 24", `<circle cx="12" cy="12" r="11" fill="#fff"/>${[0, 90, 180, 270].map((turn) => `<path transform="rotate(${turn} 12 12)" d="M12 12Q15 6 12 1A11 11 0 0 1 19.8 4.2Q18 9 12 12" fill="#d8202f"/>`).join("")}<circle cx="12" cy="12" r="11" fill="none" stroke="#b81726"/>`),
-		pumpkin: svg("26 24", `<path d="M12 6q0-4 4-5l1 2q-2 1-2 3z" fill="#4d8a34"/><g fill="#f57c14" stroke="#b9500a"><ellipse cx="7" cy="14.500" rx="6" ry="8"/><ellipse cx="19" cy="14.500" rx="6" ry="8"/><ellipse cx="13" cy="14.500" rx="6.500" ry="9"/></g><path d="M6 12l3-4 3 4zM14 12l3-4 3 4zM5 15l3 1.500 2-1 3 1.500 3-1.500 2 1 3-1.500q-2 6-8 6t-8-6z" fill="#ffe25e"/>`),
-		sparkler: svg("32 32", `<g stroke="#ffe9a3" stroke-width="1.600" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => `<path transform="rotate(${i * 30} 16 16)" d="M16 11V${i % 2 ? 1 : 5}"/>`).join("")}</g><circle cx="16" cy="16" r="4" fill="#fff"/>`),
-		cat: svg("22 11", CAT.flatMap((line, y) => [...line].map((dot, x) => (FUR[dot] ? `<path fill="${FUR[dot]}" d="M${x} ${y}h1v1h-1z"/>` : ""))).join(""), 'shape-rendering="crispEdges"'),
-		torch: svg("40 18", `<path d="M1 6h22v6H1z" fill="#4a4f59"/><path d="M1 6h22v2H1z" fill="#7b828f"/><path d="M23 6l8-4v14l-8-4z" fill="#5c626e"/><path d="M31 1h3v16h-3z" fill="#8d94a1"/><path d="M34 2h2v14h-2z" fill="#fff3c4"/><path d="M11 4h5v2h-5z" fill="#c0392b"/>`),
+		candy: () => svg("24 24", flat("#ffffff", dot(12, 12, 11)) + flat("#e0242f", around(5, () => fill("M12 12C14.500 8.500 14.300 4.500 12 1a11 11 0 0 1 7.300 2.800C19 7.800 16.200 11.200 12 12z")))),
+		pumpkin: () => svg("24 24", flat("#ffe25e", oval(12, 14.5, 8, 5.500)) + flat("#4d9a3a", pumpkin.stem) + flat("#f57c14", pumpkin.body)),
+		sparkler: () => svg("24 24", flat("#ffe08a", around(12, (n) => line(n % 2 ? "M12 7V5" : "M12 7V1.500", 1.500))) + flat("#ffffff", dot(12, 12, 3))),
+		cat: () => svg("22 11", CAT.flatMap((line, y) => [...line].map((dot, x) => (FUR[dot] ? `<path fill="${FUR[dot]}" d="M${x} ${y}h1v1h-1z"/>` : ""))).join(""), 'shape-rendering="crispEdges"'),
+		torch: () => svg("40 18", flat("#7d8596", box(1, 5, 22, 8, 2)) + flat("#a7aebb", fill("M24 5.500l7-3.800v14.600l-7-3.800z") + box(32, 1, 3, 16, 1.500)) + flat("#fff0b8", box(36, 2.500, 2.400, 13, 1.200)) + flat("#e0463c", box(10, 7.800, 6, 2.400, 1.200))),
 	};
-	const HILT = svg("46 14", `<path d="M2 3h40v8H2z" fill="#9aa1ac"/><path d="M2 3h40v2H2z" fill="#e8ebf0"/><path d="M2 9.500h40V11H2z" fill="#59606b"/><path d="M0 2h3v10H0zM38 1h5v12h-5zM20 2h4v10h-4z" fill="#6b727e"/><g fill="#23262c"><path d="M5 3h2v8H5zM9 3h2v8H9zM13 3h2v8h-2zM17 3h2v8h-2z"/></g><path d="M28 4h6v3h-6z" fill="#c0392b"/><path d="M43 4h3v6h-3z" fill="#c9ced6"/>`);
+	const HILT = svg("46 14", flat("#c4c9d2", box(1, 3, 39, 8, 1.500)) + flat("#7d8596", box(0, 2, 4, 10, 1.500) + box(20, 2, 4, 10, 1.200) + box(38, 1, 5, 12, 1.500)) + flat("#3a3f4a", box(6.500, 3, 2, 8, 0) + box(10.500, 3, 2, 8, 0) + box(14.500, 3, 2, 8, 0)) + flat("#e0463c", box(27, 5.600, 7, 2.800, 1.400)));
 	const RAINBOW = tile(16, 14, ["#ff4040", "#ff9a2e", "#ffe83b", "#3fd45a", "#3f9dff", "#9a5bff"].map((color, i) => `<path fill="${color}" d="M0 ${i * 2}h8v2H0zM8 ${i * 2 + 1}h8v2H8z"/>`).join(""));
+
+	const endOf = (kind) => ENDS[kind]?.() ?? (BARS[kind] ? svg("24 24", BARS[kind].art) : "");
 
 	// A bar of our own on top of Spotify's. Spotify's stays below it and still does the clicking and dragging.
 	let songBar = null;
@@ -3143,9 +3937,17 @@ void main() {
 		if (!track) return removeBar();
 		if (songBar?.kind !== live.bar || songBar.track !== track || songBar.node.parentNode !== home) {
 			removeBar();
-			const end = el("div", "ws-bar-end", { innerHTML: ENDS[live.bar] ?? "" });
+			const end = el("div", "ws-bar-end", { innerHTML: endOf(live.bar) });
 			const node = el("div", "ws-bar", {}, el("div", "ws-bar-rest"), el("div", "ws-bar-done"), end);
 			node.dataset.bar = live.bar;
+			const look = BARS[live.bar];
+			if (look) {
+				node.style.setProperty("--ws-fill", look.fill);
+				node.style.setProperty("--ws-wide", `${look.wide}px`);
+				if (look.tall) node.style.setProperty("--ws-tall", `${look.tall}px`);
+				if (look.shine) end.style.filter = `drop-shadow(0 0 5px rgba(${look.shine}, .85))`;
+				end.classList.toggle("ws-turning", !!look.spin);
+			}
 			if (live.bar === "cat") node.style.setProperty("--ws-rainbow", RAINBOW);
 			if (live.bar === "saber") {
 				const next = () => {
@@ -3179,11 +3981,24 @@ void main() {
 
 	/* a string of lights along the top */
 
-	const BULBS = { colorful: ["#ff3b3b", "#ffd23b", "#3bd16f", "#3b9bff"], warm: ["#ffd98a", "#ffc24d", "#ffe7b0", "#ffcf6b"], spooky: ["#ff8a1f", "#a54bff", "#ff8a1f", "#6adf3f"] };
+	const BULBS = {
+		colorful: ["#ff3b3b", "#ffd23b", "#3bd16f", "#3b9bff"], warm: ["#ffd98a", "#ffc24d", "#ffe7b0", "#ffcf6b"], spooky: ["#ff8a1f", "#a54bff", "#ff8a1f", "#6adf3f"],
+		lanterns: ["#d81f26", "#e8352b", "#d81f26", "#f0a92b"], hearts: ["#ff3b6b", "#ff9dbd", "#e3163f", "#ffd0de"], green: ["#2fae4a", "#ffd23b", "#7be08a", "#ffffff"],
+		pastel: ["#ffb3d1", "#fff0a0", "#a9e6c0", "#b5d3ff"], flag: ["#e8323c", "#ffffff", "#3f74e8", "#ffffff"], banner: ["#e8327c", "#ff9d1c", "#1fa6a0", "#8a3cc8"],
+		gold: ["#ffcf4d", "#ff9d1c", "#ffe9a0", "#ffb52e"], blue: ["#3f86f5", "#e8f1ff", "#79b0ff", "#ffffff"], icy: ["#bfe6ff", "#ffffff", "#8fd0f7", "#e3f5ff"],
+		rainbow: ["#e8323c", "#ffb01f", "#2fbf55", "#4a7df0"], mardi: ["#9b4be0", "#2fbf55", "#ffcf4d", "#c48bff"], heritage: ["#e8323c", "#ffcf4d", "#2fae55", "#ffcf4d"], redwhite: ["#e8323c", "#ffffff", "#ff5a62", "#ffffff"],
+	};
 	const strings = el("div", "ws-lights", { "aria-hidden": "true" }, el("i"), el("i"), el("i"));
 	cleanup.push(() => strings.remove());
-	const bulb = (color, n) => {
+	const HANGING = {
+		lanterns: (color) => `<ellipse cy="5" rx="7.500" ry="5.500" fill="${color}"/><path d="M0 0v10M-3.300.5q-2.500 4.500 0 9M3.300.5q2.500 4.500 0 9" fill="none" stroke="#000" stroke-opacity=".22"/><path d="M-3-2.500h6v2.200h-6zM-3 10.300h6v2.200h-6z" fill="#f3bd45"/>`,
+		hearts: (color) => `<path d="M0-4v4" stroke="#7a5560"/><path transform="translate(-7.200 -2.300) scale(.6)" d="${HEART}" fill="${color}"/>`,
+		// Paper flags with a pattern cut out of them.
+		banner: (color) => `<path fill-rule="evenodd" d="M-12-5h24V9l-3 3.500L6 9 3 12.500 0 9l-3 3.500L-6 9l-3 3.500L-12 9zM0-3.200a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 1 0 0-7.600zM-8-1a1.500 1.500 0 1 0 0 3 1.500 1.500 0 1 0 0-3zM8-1a1.500 1.500 0 1 0 0 3 1.500 1.500 0 1 0 0-3zM-8 4.500a1 1 0 1 0 0 2 1 1 0 1 0 0-2zM8 4.500a1 1 0 1 0 0 2 1 1 0 1 0 0-2z" fill="${color}"/>`,
+	};
+	const bulbs = (kind) => (color, n) => {
 		const [x, y] = [15 + n * 30, n % 3 ? 10 : 6];
+		if (HANGING[kind]) return `<g transform="translate(${x} ${y})">${HANGING[kind](color)}</g>`;
 		return `<path d="M${x - 2} ${y - 3}h4v4h-4z" fill="#3a4038"/><ellipse cx="${x}" cy="${y + 6}" rx="3.500" ry="5.500" fill="${color}"/>`;
 	};
 	function placeLights() {
@@ -3191,6 +4006,7 @@ void main() {
 		if (!colors) return strings.remove();
 		if (strings.dataset.lights !== live.lights) {
 			strings.dataset.lights = live.lights;
+			const bulb = bulbs(live.lights);
 			const [wire, odd, even] = strings.children;
 			wire.style.backgroundImage = tile(120, 26, `<path d="M0 2Q60 18 120 2" fill="none" stroke="#2c332b" stroke-width="1.500"/><g opacity=".45">${colors.map(bulb).join("")}</g>`);
 			odd.style.backgroundImage = tile(120, 26, colors.map((color, n) => (n % 2 ? "" : bulb(color, n))).join(""));
@@ -3385,15 +4201,18 @@ void main() {
 	const KEPT_TYPES = ["image/webp", "image/png", "image/jpeg", "image/gif", "image/avif", "image/jxl", "video/webm"];
 
 	function packLook(all) {
-		const source = all ? settings.source : (/^(cover|colors):/.exec(shown?.key)?.[1] ?? "pictures");
+		// A holiday's wallpaper covers what is yours, so that is looked up instead.
+		const [kind, id] = splitShow((holidayWall() ? underHoliday() : shown?.key) ?? "");
+		const source = all ? settings.source : ({ cover: "cover", colors: "colors", wall: "ready" }[kind] ?? "pictures");
+		const wall = all ? settings.wall : source === "ready" ? id : undefined;
 		// With the album showing, your own picture isn't part of the look, so it stays out of a file you may share.
-		const one = all || source === "pictures" ? (pictures.get(shown?.key) ?? chosenPicture()) : null;
+		const one = all || source === "pictures" ? (pictures.get(kind === "picture" ? id : kind === "set" ? setPicture(id) : shown?.key) ?? chosenPicture()) : null;
 		const list = all ? [...pictures.values()] : one ? [one] : [];
 		const about = list.map(({ id, name, x, y, zoom, sharper, blob, type }) => ({ id, name, x, y, zoom, sharper, size: blob.size, type: type === "video" ? "video/webm" : blob.type || "image/gif" }));
 		// A look is what you see now, also when a rule decides it, but without the holiday. A backup is what you set yourself.
 		const look = Object.fromEntries(LOOK.map((key) => [key, (all ? settings : styled)[key]]));
 		const more = Object.fromEntries((all ? ["css", "sets", "looks", "rules"] : settings.cssOn ? ["css"] : []).map((key) => [key, settings[key]]));
-		const text = new TextEncoder().encode(JSON.stringify({ look, source, more, first: Math.max(0, list.indexOf(one)), pictures: about }));
+		const text = new TextEncoder().encode(JSON.stringify({ look, source, wall, more, first: Math.max(0, list.indexOf(one)), pictures: about }));
 		const length = new DataView(new ArrayBuffer(4));
 		length.setUint32(0, text.length);
 		return new Blob([MAGIC, length, text, ...list.map((picture) => picture.blob)], { type: "application/octet-stream" });
@@ -3494,7 +4313,7 @@ void main() {
 			}
 			if (typeof one.id === "string") ids.set(one.id, added.at(-1).id);
 		}
-		return { look: cleanSettings(content.look, LOOK), source: cleanSettings(content, ["source"]), more: renamed(cleanSettings(content.more, ["css", "sets", "looks", "rules"]), ids), pictures: added, first: (Number.isInteger(content.first) && added[content.first]) || added[0] };
+		return { look: cleanSettings(content.look, LOOK), source: cleanSettings(content, ["source", "wall"]), more: renamed(cleanSettings(content.more, ["css", "sets", "looks", "rules"]), ids), pictures: added, first: (Number.isInteger(content.first) && added[content.first]) || added[0] };
 	}
 
 	function saveLook(all) {
@@ -3748,9 +4567,10 @@ void main() {
 			const picture = chosenPicture();
 			const set = setOf(settings.set);
 			const rule = ruleNow();
+			const holiday = holidayWall();
 			const own = whatNow() === "" || whatNow() === `picture:${picture?.id}`;
 			instead.hidden = own || !picture;
-			instead.textContent = rule ? `A rule shows its own picture now: ${rule.name}` : `The ${settings.source === "cover" ? "album cover shows" : "album's colors show"} now. Pick a picture to show your own.`;
+			instead.textContent = holiday ? `${HOLIDAYS[holiday].name} shows its own wallpaper now. You can switch that off on the Fun page.` : rule ? `A rule shows its own picture now: ${rule.name}` : `${{ cover: "The album cover shows", colors: "The album's colors show" }[settings.source] ?? "A ready-made wallpaper shows"} now. Pick a picture to show your own.`;
 			focus.hidden = zoom.hidden = facts.hidden = !picture;
 			if (picture) {
 				if (focusImage.src !== thumb(picture)) focusImage.src = thumb(picture);
@@ -3801,10 +4621,18 @@ void main() {
 		const fade = setting("Takes", "How long the change takes.", "fade", 0.1, (value) => `${value} s`);
 		update(() => {
 			minutes.hidden = settings.rotate !== "time";
-			shuffle.hidden = settings.rotate === "off" && !settings.rules.some((rule) => rule.show.startsWith("set:"));
+			shuffle.hidden = settings.rotate === "off" && !settings.rules.some((rule) => /^(set|wall):/.test(rule.show));
 			coverBlur.hidden = settings.source !== "cover" && !settings.rules.some((rule) => rule.show === "cover");
 			fade.hidden = settings.change === "none";
 		});
+		// Every ready-made wallpaper, as [value, name, group].
+		const wallOptions = (start = "") => [
+			...Object.entries(WALL_SETS).map(([key, { name, walls }]) => [start + key, walls.length > 1 ? `${name} (${walls.length})` : name, "Sets that change"]),
+			...Object.entries(WALLS).filter(([key]) => !HOLIDAYS[key]).map(([key, { name }]) => [start + key, name, "One by one"]),
+			...Object.keys(HOLIDAYS).filter((key) => WALLS[key]).map((key) => [start + key, HOLIDAYS[key].name, "Holidays and seasons"]),
+		];
+		const wallRow = dropdown("Wallpaper", "Downloaded once, then kept on this PC. Those with a number change by themselves, if you set that below.", () => settings.wall, (wall) => saveSettings({ wall }), () => wallOptions());
+		update(() => (wallRow.hidden = settings.source !== "ready"));
 		const picturePage = [
 			el("div", "ws-buttons", {},
 				addButton,
@@ -3814,7 +4642,8 @@ void main() {
 				})),
 			linkRow,
 			el("section", "", {},
-				choice("Show", "Your own pictures, the cover of the song that plays, or only its colors.", "source", { pictures: "Pictures", cover: "Cover", colors: "Album colors" }),
+				choice("Show", "Your own pictures, a ready-made wallpaper, the cover of the song that plays, or only its colors.", "source", { pictures: "Yours", ready: "Ready-made", cover: "Cover", colors: "Colors" }),
+				wallRow,
 				coverBlur),
 			instead,
 			focus,
@@ -3822,7 +4651,7 @@ void main() {
 			zoom,
 			group("Your pictures", el("div", "ws-sets", {}, setChips, newSet), setRow, empty, library),
 			group("Change by itself",
-				choice("When", "Goes through the set you chose above, or all your pictures.", "rotate", { off: "Never", song: "Each song", time: "Timer" }),
+				choice("When", "Goes through the set or the ready-made ones you chose above, or all your pictures.", "rotate", { off: "Never", song: "Each song", time: "Timer" }),
 				minutes,
 				shuffle,
 				choice("Effect", "How one picture turns into the next.", "change", { fade: "Fade", zoom: "Zoom", slide: "Slide", none: "None" }),
@@ -3840,11 +4669,12 @@ void main() {
 			update(() => node.setAttribute("aria-pressed", isOn(values)));
 			return node;
 		});
-		const sceneNow = () => Object.keys(READY_MADE).find((name) => isOn(READY_MADE[name].values));
-		const scenes = Object.entries(READY_MADE).map(([name, { hint, values }]) => {
+		const sceneNow = () => Object.keys(READY_MADE).find((name) => isOn(sceneValues(READY_MADE[name])));
+		const scenes = Object.entries(READY_MADE).map(([name, ready]) => {
+			const { hint } = ready;
 			const node = el("button", "ws-button ws-scene", { type: "button", title: `Sets everything up at once: ${hint.toLowerCase()}.`, on: { click: () => {
 				if (!sceneNow()) beforeScene = Object.fromEntries(READY_KEYS.map((key) => [key, settings[key]]));
-				saveSettings(values);
+				saveSettings(sceneValues(ready));
 			} } }, el("b", "", {}, name), el("span", "", {}, hint));
 			update(() => node.setAttribute("aria-pressed", sceneNow() === name));
 			return node;
@@ -3899,7 +4729,10 @@ void main() {
 			for (const node of solids) node.hidden = !settings.apart;
 		});
 		const lookPage = [
-			group("Presets", scenesOf(false)),
+			group("Presets", toggle("Own wallpapers", "Presets bring a photo of their own. Off leaves your picture where it is.", "presetWalls", (on) => (sceneNow() ? sceneValues(READY_MADE[sceneNow()], on) : {})), scenesOf(false), el("div", "ws-buttons", {}, push("Holidays and seasons", "Christmas, Halloween, Lunar New Year and more, on the Fun page.", () => {
+				open("Fun");
+				tabs.find((tab) => tab.tabIndex === 0).focus();
+			}))),
 			group("Album presets", scenesOf(true), undoRow),
 			group("Quick looks", el("div", "ws-presets", {}, ...presets)),
 			group("Your own looks", ownLooks, saveRow),
@@ -4009,18 +4842,37 @@ void main() {
 				setting("Edge glow", "The edges light up with the beat.", "glow", 0.01, percent),
 				timing),
 			group("Falling or flying", dropdown("What", "Moves over the picture.", () => settings.weather, (weather) => saveSettings({ weather }),
-				() => [["off", "Nothing"], ["snow", "Snow"], ["rain", "Rain"], ["stars", "Stars"], ["petals", "Petals"], ["confetti", "Confetti"], ["fireworks", "Fireworks"], ["bats", "Bats"], ["spores", "Spores"]]), amount),
+				() => [["off", "Nothing"], ["snow", "Snow"], ["rain", "Rain"], ["stars", "Stars"], ["petals", "Petals"], ["confetti", "Confetti"], ["fireworks", "Fireworks"], ["bats", "Bats"], ["spores", "Spores"], ["hearts", "Hearts"], ["clovers", "Clovers"],
+					["eggs", "Painted eggs"], ["ducks", "Rubber ducks"], ["leaves", "Autumn leaves"], ["marigolds", "Marigolds"], ["lanterns", "Sky lanterns"], ["fireflies", "Fireflies"], ["moons", "Moon and star"], ["powder", "Colored powder"], ["poppies", "Poppies"]]), amount),
 			el("p", "ws-foot", {}, "Themes can't hear the sound, so this follows the beats and notes Spotify knows for each song. Podcasts and local files get calm waves."),
 		];
 
 		/* Fun */
 
-		const picks = el("div", "ws-presets ws-three", { role: "radiogroup", "aria-label": "Holiday" }, ...CHOICES.holiday.map((value) => {
-			const node = el("button", "ws-button", { type: "button", role: "radio", on: { click: () => saveSettings({ holiday: value }) } }, HOLIDAYS[value]?.name ?? "Off");
+		// One card for each, with its icon.
+		const cards = (kind, wide = false) => el("div", wide ? "ws-presets" : "ws-presets ws-three", {}, ...Object.entries(HOLIDAYS).filter(([, holiday]) => holiday.kind === kind).map(([value, { name, hint }]) => {
+			const node = el("button", "ws-button ws-day", { type: "button", role: "radio", title: `${hint}.`, on: { click: () => saveSettings({ holiday: value }) } },
+				el("i", "", { innerHTML: svg("24 24", ICONS[value]) }), el("span", "", {}, name));
 			update(() => node.setAttribute("aria-checked", settings.holiday === value));
 			return node;
 		}));
-		radios(picks);
+		const noDay = el("button", "ws-button ws-wide", { type: "button", role: "radio", title: "Back to your own look.", on: { click: () => saveSettings({ holiday: "off" }) } }, "Off");
+		update(() => noDay.setAttribute("aria-checked", settings.holiday === "off"));
+		const picks = radios(el("div", "ws-days", { role: "radiogroup", "aria-label": "Looks" },
+			el("div", "ws-presets", {}, noDay),
+			el("h3", "", {}, "From Spotify"), el("p", "", {}, "Easter eggs Spotify once hid in its own app. Drawn again by nolifepops, so these aren't Spotify's files."), cards("spotify", true),
+			el("h3", "", {}, "Made by nolifepops"), el("p", "", {}, "New ideas, not from Spotify."),
+			...Object.entries({ popular: "Popular", usa: "United States", world: "Around the world", season: "Seasons" }).flatMap(([kind, name]) => [el("h4", "", {}, name), cards(kind, kind === "season")])));
+		const short = (day) => day.toLocaleDateString([], { month: "short", day: "numeric" });
+		const dayList = el("div", "ws-presets ws-dates");
+		drawn(dayList, () => [settings.days, new Date().toDateString()], () => DATED.map((key) => {
+			const span = nextSpan(key);
+			const on = settings.days.includes(key);
+			return el("button", "ws-button", { type: "button", "aria-pressed": on, title: on ? "Click to leave this one out." : "Click to switch this one on by itself.", on: { click: () =>
+				saveSettings({ days: on ? settings.days.filter((one) => one !== key) : [...settings.days, key] }) } },
+			el("b", "", {}, HOLIDAYS[key].name), el("span", "", {}, !span ? "Only by hand" : +span[0] === +span[1] ? short(span[0]) : `${short(span[0])} to ${short(span[1])}`));
+		}));
+		const dayBox = el("div", "", {}, el("p", "", {}, "These come and go by themselves. Click one to leave it out or bring it in. If two are on together, the shorter one shows."), dayList);
 		const today = el("p", "", { role: "status" });
 		const saberRow = dropdown("Its color", "You can also click the handle.", () => settings.saber, (saber) => saveSettings({ saber }),
 			() => CHOICES.saber.map((name) => [name, name[0].toUpperCase() + name.slice(1)]));
@@ -4029,20 +4881,25 @@ void main() {
 			const dated = settings.byDate && HOLIDAYS[holidayOn()]?.name;
 			today.textContent = picked ? `${picked} stays on until you pick Off.` : dated ? `It's ${dated}, so that is on now.` : settings.byDate ? "Nothing today. It switches on by itself when the day comes." : "";
 			today.hidden = !today.textContent;
+			dayBox.hidden = !settings.byDate;
 			saberRow.hidden = live.bar !== "saber";
 		});
 		const funPage = [
-			group("Holidays and Easter eggs", picks,
-				toggle("On by date", "Halloween from October 20, Christmas from December 1, New Year on December 31 and January 1, and May 4.", "byDate"),
-				today),
+			group("Pick a look", picks),
+			group("Wallpaper", toggle("Own wallpapers", "Each look brings a photo of its own while it is on. Off leaves your picture where it is.", "holidayWalls")),
+			group("Automatic",
+				toggle("On by date", "Each one switches on when its day comes, and off again afterwards.", "byDate"),
+				today, dayBox),
 			group("Song bar",
 				dropdown("Style", "How the bar of the song looks.", () => settings.bar, (bar) => saveSettings({ bar }),
-					() => [["off", "Normal"], ["saber", "Lightsaber"], ["candy", "Candy cane"], ["pumpkin", "Pumpkin"], ["sparkler", "Sparkler"], ["cat", "Rainbow cat"], ["torch", "Flashlight"]]),
+					() => [["off", "Normal"], ["saber", "Lightsaber", "From Spotify"], ["torch", "Flashlight", "From Spotify"], ["candy", "Candy cane", "From Spotify"], ["cat", "Rainbow cat", "From Spotify"],
+						...[["pumpkin", "Pumpkin"], ["sparkler", "Sparkler"], ...Object.entries(BARS).map(([value, { name }]) => [value, name])].sort((a, b) => a[1].localeCompare(b[1])).map((one) => [...one, "Made by nolifepops"])]),
 				saberRow),
 			group("More",
 				dropdown("Lights at the top", "A string of lights over the window.", () => settings.lights, (lights) => saveSettings({ lights }),
-					() => [["off", "Off"], ["colorful", "Colorful"], ["warm", "Warm white"], ["spooky", "Orange and purple"]]),
-				toggle("Rainbow volume", "The volume bar turns into a rainbow at 100%.", "loud")),
+					() => [["off", "Off"], ["colorful", "Colorful"], ["warm", "Warm white"], ["spooky", "Orange and purple"], ["gold", "Gold"], ["lanterns", "Red lanterns"], ["hearts", "Hearts"], ["green", "Green and gold"],
+						["pastel", "Pastel"], ["rainbow", "Rainbow"], ["flag", "Red, white and blue"], ["banner", "Paper flags"], ["blue", "Blue and white"], ["icy", "Icy white"], ["mardi", "Purple and gold"], ["heritage", "Red, gold and green"], ["redwhite", "Red and white"]]),
+				toggle("Rainbow volume", "At 100%, as Spotify did in Pride month 2018.", "loud")),
 			el("p", "ws-foot", {}, "Snow, bats, fireworks and more are on the Music page. Typing THX1138 in Spotify's search also gives you the lightsaber."),
 		];
 
@@ -4096,6 +4953,7 @@ void main() {
 			["", "No change"], ["cover", "Album cover"], ["colors", "Album colors"],
 			...settings.sets.map(({ id, name }) => [`set:${id}`, name, "Sets"]),
 			...[...pictures.values()].map(({ id, name }) => [`picture:${id}`, name, "Pictures"]),
+			...wallOptions("wall:").map(([value, name, group]) => [value, name, `Ready-made: ${group.toLowerCase()}`]),
 		]);
 		showRow.lastChild.before(preview);
 		const showsPicture = (show) => {
@@ -4152,7 +5010,7 @@ void main() {
 		const ruleList = el("div", "ws-rules");
 		const showName = (show) => {
 			const [kind, id] = splitShow(show);
-			return { cover: "Album cover", colors: "Album colors", set: setOf(id)?.name, picture: pictures.get(id)?.name }[kind];
+			return { cover: "Album cover", colors: "Album colors", set: setOf(id)?.name, picture: pictures.get(id)?.name, wall: wallName(id) }[kind];
 		};
 		drawn(ruleList, () => [settings.rules, settings.sets, [...pictures.keys()]], () => settings.rules.map((rule, i) => {
 			const picture = showsPicture(rule.show);
@@ -4220,7 +5078,7 @@ void main() {
 		// A slider that seems to do nothing needs an explanation.
 		const ruledLook = el("p", "ws-note", { role: "note" });
 		const noteLook = () => {
-			const holiday = ["Look", "Music"].includes(lastTab) && HOLIDAYS[active.holiday]?.name;
+			const holiday = ["Look", "Colors", "Music"].includes(lastTab) && HOLIDAYS[active.holiday]?.name;
 			ruledLook.hidden = !holiday && (!active.look || !["Look", "Colors", "Music", "Fun"].includes(lastTab));
 			ruledLook.textContent = holiday ? `${holiday} is on, so it decides some of this. Switch it off on the Fun page.` : `A rule uses the ${active.look?.look} look now: ${active.look?.name}. What you change here shows when that rule is over.`;
 		};
@@ -4372,7 +5230,7 @@ void main() {
 		const first = !lastSong;
 		lastSong = now;
 		// A set in a rule shows another picture with each song, unless the timer is on.
-		const ofRule = ruleNow()?.show.startsWith("set:");
+		const ofRule = /^(set|wall):/.test(ruleNow()?.show);
 		if (!first && (settings.rotate === "song" || (ofRule && settings.rotate === "off"))) nextPicture();
 		fullView?.render();
 		panel?.render();
@@ -4383,6 +5241,7 @@ void main() {
 		closePanel();
 		closeFullView();
 		destroyed = true;
+		genreFinder.stop();
 		keepNow();
 		closeUpscalers();
 		for (const undo of cleanup.splice(0).reverse()) attempt("cleanup", undo);
@@ -4395,7 +5254,7 @@ void main() {
 	}
 
 	globalThis.__wallpaperStudio = {
-		destroy, openFullView, closeFullView, songChanged, genresOf, moodsOf, beatsOf, fitsGenre, fitsTime, holidayOn,
+		destroy, openFullView, closeFullView, songChanged, genresOf, moodsOf, beatsOf, fitsGenre, fitsTime, holidayOn, nextSpan, HOLIDAYS, FLYING, BARS, WALLS, WALL_SETS,
 		get live() {
 			return live;
 		},

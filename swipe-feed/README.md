@@ -35,7 +35,7 @@ Stopped at a good one? Press <kbd>E</kbd> or the **Find similar music** button, 
 
 <p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/swipe-feed-similar.png" alt="The three similar music feeds for Billie Jean" width="760"></p>
 
-The song's own hashtags are listed below the three feeds. Pick one to hear other songs that have it.
+The song's genres are listed below the three feeds. Pick one to hear other songs that have it. Spotify's own hashtags are often a bit off, so they get checked against Wikidata, the database behind Wikipedia, and the best fit comes first.
 
 ## Look up a genre
 
@@ -98,7 +98,7 @@ Spotify's phone app has a feed where you swipe through short previews, with hash
 
 ## Good to know
 
-- The songs and hashtags come from Spotify, with the account you're signed in to. Nothing is sent anywhere else. Your history and the list of songs you already swiped to stay on your computer.
+- The songs and hashtags come from Spotify, with the account you're signed in to. To check the genres of the songs you see in the feed and on the **Explore** card, Wikidata gets Spotify's IDs of the song, the album and the artist. No names, and nothing about you or your account. The update check asks GitHub, or jsDelivr, which hosts a copy of the files. Your history and the list of songs you already swiped to stay on your computer.
 - Previews play on your computer's default sound device, even if you picked another one in Spotify.
 - If your system is set to reduce motion, the slides change without animation.
 
@@ -112,7 +112,7 @@ Installing is covered in the [main README](https://github.com/LostMorality/spice
 
 Made by **Pops** · [GitHub](https://github.com/LostMorality) · Discord: **nolifepops** · [More extensions](https://github.com/LostMorality/spicetify-extensions)
 
-Runs on [Spicetify](https://github.com/spicetify/cli).
+Runs on [Spicetify](https://github.com/spicetify/cli). Genres are checked with [Wikidata](https://www.wikidata.org), whose data is free for everyone (CC0).
 
 ## License
 

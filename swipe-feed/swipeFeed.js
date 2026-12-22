@@ -1,6 +1,6 @@
 // NAME: Discover Feed
 // AUTHOR: Pops
-// VERSION: 1.1.0
+// VERSION: 1.2.0
 // DESCRIPTION: Swipe through songs, look up genres and find similar music.
 
 // Update notice: start (shared by all of our extensions)
@@ -9,7 +9,7 @@
 (function updateNotice() {
 	"use strict";
 
-	const ME = {"id":"discover-feed","name":"Discover Feed","version":"1.1.0","files":["swipeFeed.js"],"icon":"<path d=\"M4.5 1.5h7A1.5 1.5 0 0 1 13 3v7.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 10.500V3a1.5 1.5 0 0 1 1.5-1.5zm0 1.5v7.5h7V3zM5 13.5h6V15H5z\"/><path d=\"M7 4.7v4l3.2-2z\"/>"};
+	const ME = {"id":"discover-feed","name":"Discover Feed","version":"1.2.0","files":["swipeFeed.js"],"icon":"<path d=\"M4.5 1.5h7A1.5 1.5 0 0 1 13 3v7.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 10.500V3a1.5 1.5 0 0 1 1.5-1.5zm0 1.5v7.5h7V3zM5 13.5h6V15H5z\"/><path d=\"M7 4.7v4l3.2-2z\"/>"};
 	const REPO = "LostMorality/spicetify-extensions";
 	const NOTES = [
 		`https://raw.githubusercontent.com/${REPO}/main/versions.json`,
@@ -270,15 +270,18 @@
 
 	// The feed can't do without these. A Spotify update can take the others away for a while, so they
 	// only get a moment to show up, and then just the part that uses them is missing.
+	// Spicetify's own way to ask Spotify isn't there after every start. Spotify's is, so it steps in.
+	const asker = () => Spicetify.GraphQL?.Request ?? Spicetify.Platform?.GraphQLLoader;
 	const needed = () =>
 		globalThis.Spicetify?.Platform &&
-		Spicetify.GraphQL?.Request &&
+		asker() &&
 		Spicetify.Player?.addEventListener &&
 		Spicetify.LocalStorage &&
 		document.body;
 	const wanted = () =>
 		Spicetify.Platform.History &&
 		Spicetify.Platform.LibraryAPI &&
+		(Spicetify.CosmosAsync?.get || Spicetify.Platform.RequestBuilder) &&
 		Spicetify.Topbar?.Button &&
 		Spicetify.ContextMenu?.Item;
 	const started = performance.now();
@@ -5681,8 +5684,8 @@ video.sf-media.sf-ready{opacity:1}
 .sf-round svg{width:calc(var(--sf-u)*24px);height:calc(var(--sf-u)*24px)}
 .sf-root .sf-round:hover{background:rgba(255,255,255,.14)}
 .sf-tags{margin-top:calc(var(--sf-u)*6px)}
-.sf-taglist{display:flex;min-width:0;overflow:hidden;gap:calc(var(--sf-u)*18px);padding-left:calc(var(--sf-u)*4px)}
-.sf-root .sf-tag{font-size:calc(var(--sf-u)*13.5px);font-weight:700;white-space:nowrap;line-height:2;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+.sf-taglist{display:flex;flex-wrap:wrap;height:calc(var(--sf-u)*27px);min-width:0;overflow:hidden;gap:0 calc(var(--sf-u)*18px);padding-left:calc(var(--sf-u)*4px)}
+.sf-root .sf-tag{font-size:calc(var(--sf-u)*13.5px);font-weight:700;white-space:nowrap;line-height:2;flex:0 1 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .sf-root .sf-tag:hover{text-decoration:underline}
 .sf-card{display:flex;align-items:center;margin-top:calc(var(--sf-u)*8px);padding:calc(var(--sf-u)*8px);padding-right:calc(var(--sf-u)*12px);min-height:calc(var(--sf-u)*76px);border-radius:calc(var(--sf-u)*16px);background:rgba(255,255,255,.14)}
 .sf-root .sf-track{display:flex;align-items:center;flex:1;min-width:0;text-align:left}
@@ -5781,7 +5784,7 @@ ${TILE_CSS}`;
 	const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 	const h = (tag, className, props) => Object.assign(document.createElement(tag), className && { className }, props);
 	// Spotify draws its own notifications underneath the feed, so an open feed shows them itself.
-	const notify = (text, isError) => (view ? view.toast(text, isError) : Spicetify.showNotification(text, !!isError));
+	const notify = (text, isError) => (view ? view.toast(text, isError) : Spicetify.showNotification?.(text, !!isError));
 	const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 	const idOf = (uri) => uri.split("?")[0].split(":").pop();
 
@@ -5790,15 +5793,15 @@ ${TILE_CSS}`;
 	const foundHashes = new Map();
 
 	function definition(name) {
-		const known = Spicetify.GraphQL.Definitions?.[name] ?? { name, operation: "query", sha256Hash: QUERY_HASHES[name], value: null };
+		const known = Spicetify.GraphQL?.Definitions?.[name] ?? { name, operation: "query", sha256Hash: QUERY_HASHES[name], value: null };
 		return foundHashes.has(name) ? { ...known, sha256Hash: foundHashes.get(name) } : known;
 	}
 
 	// Without a connection Spotify leaves a request hanging, so each one gets a time limit.
-	function timed(name, request) {
+	function timed(name, request, time = 12000) {
 		let timer;
 		const limit = new Promise((_, reject) => {
-			timer = setTimeout(() => reject(new Error(`${name} took too long`)), 12000);
+			timer = setTimeout(() => reject(new Error(`${name} took too long`)), time);
 		});
 		return Promise.race([request, limit]).finally(() => clearTimeout(timer));
 	}
@@ -5849,7 +5852,7 @@ ${TILE_CSS}`;
 		let used;
 		const send = () => {
 			used = definition(name);
-			return timed(name, Spicetify.GraphQL.Request(used, variables));
+			return timed(name, asker()(used, variables));
 		};
 		const outdated = (problem) => /persisted|fallback/i.test(`${problem?.name} ${problem?.message}`);
 		let response = await send().catch((error) => {
@@ -5990,6 +5993,328 @@ ${TILE_CSS}`;
 		return rows[a.length][b.length];
 	}
 
+	// Genre finder: start (shared by Discover Feed, Song Genres and Wallpaper Studio)
+	const genreFinder = (() => {
+		let stopped = false;
+		const idOf = (uri) => String(uri ?? "").split(":")[2] ?? "";
+		const words = (text) => String(text ?? "").replace(/^#/, "").replace(/\s+/g, " ").trim().toLowerCase();
+
+		// Without a connection a request can hang, so each one gets a time limit.
+		function timed(request, time) {
+			let timer = 0;
+			const limit = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("it took too long")), time)));
+			return Promise.race([request, limit]).finally(() => clearTimeout(timer));
+		}
+
+		// Remembers the last answers. One that failed gets asked again.
+		function remembering(ask, most) {
+			const known = new Map();
+			return (key, ...more) => {
+				if (known.has(key)) return known.get(key);
+				const answer = ask(key, ...more);
+				known.set(key, answer);
+				answer.catch(() => known.get(key) === answer && known.delete(key));
+				if (known.size > most) known.delete(known.keys().next().value);
+				return answer;
+			};
+		}
+
+		/* Spotify: a few hashtags per song, made for its own short-video feed. */
+
+		const FEED = "watchFeedEntity";
+		const FEED_HASH = "d1a805f815ee0c20281330317d8c00c8fce9026686a86c38bc700ccaefb9ac5c";
+		let foundHash = "";
+		let hashSearch = null;
+
+		// Spotify's own files name the request this version uses. They are only read when the server
+		// no longer knows the one above.
+		async function findHash() {
+			const pattern = new RegExp(`"${FEED}","query","([0-9a-f]{64})"`);
+			const main = [...document.scripts].map((script) => script.src).filter((src) => src.startsWith(`${location.origin}/`));
+			const files = new Set([...main, "/xpui.js"]);
+			const listed = files.size;
+			const stopAt = performance.now() + 45000;
+			// The main file has one long list with the names of all the others, which are added while this goes on.
+			for (const file of files) {
+				if (stopped || performance.now() > stopAt) return;
+				const text = await fetch(file, { signal: AbortSignal.timeout(8000) })
+					.then((response) => (response.ok ? response.text() : ""))
+					.catch(() => "");
+				const hash = pattern.exec(text)?.[1];
+				if (hash) {
+					foundHash = hash;
+					return;
+				}
+				if (files.size > listed) continue;
+				const lists = text.match(/(?:\d+:"[\w-]+",){20,}/g) ?? [];
+				const names = lists.flatMap((list) => [...list.matchAll(/:"([\w-]+)"/g)].map(([, name]) => name));
+				const likely = (name) => /watch-?feed/i.test(name);
+				names.sort((x, y) => likely(y) - likely(x));
+				for (const name of names.slice(0, 600)) files.add(`/${name}.js`);
+			}
+		}
+
+		// Spicetify's own way to ask Spotify isn't there after every start. Spotify's is, so it steps in.
+		const canAsk = () => Spicetify.GraphQL?.Request ?? Spicetify.Platform?.GraphQLLoader;
+
+		async function ask(variables) {
+			let used = "";
+			const send = () => {
+				const known = Spicetify.GraphQL?.Definitions?.[FEED] ?? { name: FEED, operation: "query", sha256Hash: FEED_HASH, value: null };
+				const query = foundHash ? { ...known, sha256Hash: foundHash } : known;
+				used = query.sha256Hash;
+				return timed(canAsk()(query, variables), 12000);
+			};
+			const outdated = (problem) => /persisted|fallback/i.test(`${problem?.name} ${problem?.message}`);
+			let answer = await send().catch((error) => {
+				if (!outdated(error)) throw error;
+				return { errors: [error] };
+			});
+			if (!answer?.data && answer?.errors?.some(outdated)) {
+				// Cut short, it may be tried again later.
+				hashSearch ??= findHash().finally(() => setTimeout(() => (hashSearch = null), 300000));
+				await hashSearch;
+				if (foundHash && foundHash !== used) answer = await send();
+			}
+			// A song without a feed gets an empty one. Nothing at all, with an error next to it, is worth another try.
+			if (!answer?.data || (answer.errors?.length && !answer.data.getWatchFeedForEntity)) throw new Error(answer?.errors?.[0]?.message ?? "nothing came back");
+			return answer.data;
+		}
+
+		async function feedOf(uri, offset = 0) {
+			const feed = (await ask({ watchFeedUri: uri, limit: 25, offset })).getWatchFeedForEntity;
+			const songs = (feed?.items ?? []).map((item) => item?.data ?? item?.content?.data).filter((song) => song?.uri);
+			return {
+				songs: songs.map((song) => ({
+					uri: song.uri,
+					name: song.name,
+					tags: (song.discoveryFeedHashtags ?? []).map((tag) => words(tag?.title)).filter(Boolean),
+				})),
+				next: feed?.pagingInfo?.nextOffset ?? 0,
+			};
+		}
+
+		// Spotify tags songs with moods as well ("romcom", "cocktail hour"). These are the ones that name no music.
+		const MOODS = new Set(
+			`academic|acceptance|admiration|advent|adventurecore|affectionate|after hours|aggressive|agitated|alien|aliencore|alone|always single|amazed|ambivalent|
+amped|anemoiacore|angelcore|angry|angst|animal singing|animecore|annoyed|anti-anxiety|anti-depression|apathetic|apocalyptic|appreciation|aquacore|
+art deco|artisan|athleisure|authentic|autumn|avoidant|backwoods|baddie|balletcore|bitter|bittersweet|black cat|bliss|blokecore|
+blood boiling|bold|borscht|boujee|brat autumn|bravado|breakup|broken transmission|brutalism|calm|calm before the storm|calm meditation|campfire|campy|
+cathartic|charming|chatty|cheerful|children's stories|chill|chill dinner|chill guitar|chill instrumental|chill lounge|chill morning|cinnamon roll|
+classic cinema vibes|classy|clean girl|cleancore|cleansing|clowncore|club|coastal cowgirl|coastal grandmother|cocktail hour|cold|combative|comforting|
+coming of age|compassionate|confidence|conquering|contented|corecore|corporate|cottagecore|courageous|coy|cozy|cray cray|creamy|creative|creepypasta|
+cringe|crying|crypto|cubism|cuddlecore|cuddly|curious|cutecore|cutesy|cynical|dadaism|dark|dark academia|de stijl|decora|deep flow|defiant|delightful|
+delulu|desiderium|desperate|determination|devocore|diner|disappointed|distant|dollcore|doomscrolling|dopamine|downtown vibes|drained|dramatic|dreamcore|
+dreamy|drippy|druid|dynamic|dystopian|e-questrian|ecstatic|edgy|eerie|eldritch|emotional|empathy|empowering|energetic|energizing|energy|enigmatic|
+enlightened|entertaining|enthusiastic|epic|epic battle|equestrian|escapism|ethereal|euphoric|evocative|exciting|existential dread|expressionism|
+expressive|fairycore|fancy|fanficore|fantasizing|far out|farmers market|fast|fast fashion|fatigued|fearful|feel good|feel happy|femme fatale|film feels|
+film noir|flannel|flapper|flashcore|flopcore|fogcore|fomo|foodie|forceful|forlorn|freaky|freedom|french cafe|frenetic|friendly|frustrated|frutiger aero|
+frutiger metro|full on|fun|funny|futurism|game night|gamecore|gearhead|geeky|gentle|genuine|ghostly|gloomcore|gloomy|goblin mode|goblincore|golden hour|
+golden oldies|golden retriever|good mood|good vibes|gorpcore|granola vibes|grimdark|grind time|gurokawa|gurokawaii|guttural|gyaru|hacker|hallyu|happy|happy pop|
+happy instrumental|happy monday|happy morning|heartache|heartbroken|hectic|heist|high vibe|hopecore|hopeful|hopeless|hot chocolate|hubris|hype|ikigai|
+impressionism|independence|infatuated|influential|innocence|innovative|inspirational|intense|introspective|irreverent|island vibes|isolated|iykyk|
+jilted|joyful|joyride|kidcore|kindness|kitsch|kogal|lagom|laid back|late night|latkes|lethargic|light|light academia|lighthearted|limerence|liminal|lit|
+lonely|loud|lounging|love|lovecore|lovecraftian|lovesick|low energy|lowkey|lycanthropic|magical|maidcore|main character|make out|manga|manifesting|
+mashed potatoes|mayhem|mcbling|mcbling baddie|melancholy|melatonin|mellow|melodramatic|metalheads|mid-century|mid-century modern|mindful|minimalism|
+misanthropic|modernism|monk|monologue|mood|mood music|moody|mordant|morute|motivation|museum|mushy|muted|mysterious|mystical|nature sounds|nautical|
+nerdy|nervous|neutral|night drive|night music|nightrun|nonchalant|none of your business|northern lights|nostalgia|nostalgiacore|obsessed|odecore|
+old money|old west|oldies|optimistic|otherkin|outsider|over caffeinated|overthinking|paladin|pampering|panicked|party animal|passenger princess|
+passionate|pastel|pastoral|patient|peaceful|pensive|peppy|perseverance|perspective|pessimistic|pet calming|pink pilates princess|pink princess|pirate|
+pixie|plaintive|plastique chic|playful|pleasant|poetic|poptimism|posi|posicore|positive|post-apocalyptic|post-modern|powerful|princesscore|
+procrastinating|profound|prohibition|proud|pump up|pumpkin spice|punchy|puppy love|quiet|rainy day|rebellious|reflective|relaxing|relaxing acoustic|
+relaxing guitar|relaxing instrumental|relaxing lounge|relaxing meditation|relaxing morning|relaxing piano|relaxing rain|relaxing reading|relaxing spa|
+relaxing strings|relaxing violin|relief|reminiscing|restorative|retrofuturism|romantasy|romantic|romanticized|romcom|roots and culture|royalcore|sad|
+sad girl|scenecore|sci-fi|seclusion|secret admirer|sehnsucht|self-sabotaging|sensational|serotonin|shabby chic|shrine|silly|sillycore|sincere|sirencore|
+skatecore|sleep|sleeping in|sleepy weepy|slow|slowed|slushy|small room|smooth|smorgasbord|snowdrop|snowy|soft|softie|soggy|solace|solitude|somber|
+soothing|soppy|sorcerer|soulful|spacious|speakeasy|spiritual|spooky|spring|sticky|stimming|stomping grounds|stressed|suburbia|summer|sunrise|sunset|
+surf crush|surreal|surrealism|suspense|sweater weather|tailspin|tasty|teddy bear|tender|tenebrous|theatrical|thrilled|tiki|time travel|tough|tranquil|
+transcendental|travel|twilight|twinkly|uncanny|unenthused|uninhibited|unrequited love|unsettled|unwinding|upbeat|uplifting|upset|uptown vibes|vampiric|
+van life|velvety|ventcore|venting|vibing|victorian|villain|vintage|vintage hollywood|vlog|voicemail|voidcore|volatile|vulnerable|wanderlust|warlock|
+warm|warm fuzzy feeling|webcore|weightless|weirdcore|whale song|whalecore|whimsical|whimsigoth|wild|wild & free|wild west|winter|wistful|witchcore|
+witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s*/)
+		);
+		const genresIn = (tags) => tags.filter((tag) => !MOODS.has(tag));
+
+		function mostCommon(songs) {
+			const counts = new Map();
+			for (const tag of songs.flatMap((song) => genresIn(song.tags))) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+			return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag]) => tag);
+		}
+
+		// The song's own tags, or else the ones of its album or artist.
+		async function tagsOf({ uri, title, album, artist }) {
+			// This part of Spicetify can be ready later than the rest.
+			for (let i = 0; i < 100 && !stopped && !canAsk(); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+			if (idOf(album)) {
+				const from = `spotify:watch-feed:album:${idOf(album)}`;
+				const all = [];
+				let song = null;
+				let page = 0;
+				for (let offset = 0, i = 0; i < 4 && song?.uri !== uri; i++) {
+					const { songs, next } = await feedOf(from, offset);
+					all.push(...songs);
+					// An album can have two songs of the same name, so the name only counts when the song itself isn't there.
+					const found = songs.find((one) => one.uri === uri) ?? (song ? null : songs.find((one) => one.name === title));
+					if (found) [song, page] = [found, offset];
+					if (!(next > offset)) break;
+					offset = next;
+				}
+				if (song) {
+					let tags = genresIn(song.tags);
+					// Spotify sends three tags of the ones it has, and not always the same three. When moods
+					// took some of the places, a second look finds more genres.
+					if (tags.length < song.tags.length) {
+						const again = await feedOf(from, page).catch(() => null);
+						tags = [...new Set([...tags, ...genresIn(again?.songs.find((one) => one.uri === song.uri)?.tags ?? [])])];
+					}
+					if (tags.length) return { tags, own: true };
+				}
+				const near = mostCommon(all);
+				if (near.length) return { tags: near, own: false };
+			}
+			return { tags: idOf(artist) ? mostCommon((await feedOf(`spotify:watch-feed:artist:${idOf(artist)}`)).songs) : [], own: false };
+		}
+
+		/* Wikidata: the free database behind Wikipedia. It knows Spotify's ids, so nothing is matched by name. */
+
+		const wikidata = async (question) => {
+			const url = `https://www.wikidata.org/w/api.php?${new URLSearchParams({ format: "json", origin: "*", ...question })}`;
+			const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
+			if (!response.ok) throw new Error(`Wikidata answered ${response.status}`);
+			const answer = await response.json();
+			if (answer?.error) throw new Error(`Wikidata: ${answer.error.info ?? answer.error.code}`);
+			return answer;
+		};
+
+		const factsOf = remembering(async (key) => {
+			const found = await wikidata({ action: "query", list: "search", srlimit: 1, srsearch: `haswbstatement:${key}` });
+			const entity = found.query?.search?.[0]?.title;
+			if (!/^Q\d+$/.test(entity ?? "")) return [];
+			const claims = (await wikidata({ action: "wbgetclaims", property: "P136", entity })).claims?.P136 ?? [];
+			const rank = (claim) => (claim.rank === "preferred" ? 0 : 1);
+			const ids = claims
+				.filter((claim) => claim.rank !== "deprecated")
+				.sort((a, b) => rank(a) - rank(b))
+				.map((claim) => claim.mainsnak?.datavalue?.value?.id)
+				.filter(Boolean)
+				.slice(0, 50);
+			if (!ids.length) return [];
+			const { entities } = await wikidata({ action: "wbgetentities", props: "labels", languages: "en", ids: ids.join("|") });
+			return ids.map((id) => words(entities?.[id]?.labels?.en?.value)).filter(Boolean);
+		}, 200);
+
+		// The property for the Spotify id of a song, an album and an artist.
+		async function facts({ uri, album, artist }) {
+			// Only real ids: the address of a local file has names in it.
+			const about = (property, kind, from) => {
+				const id = new RegExp(`^spotify:${kind}:(\\w+)$`).exec(from ?? "")?.[1];
+				return id ? factsOf(`${property}=${id}`) : [];
+			};
+			const answers = await Promise.allSettled([about("P2207", "track", uri), about("P2205", "album", album), about("P1902", "artist", artist)]);
+			const [song, record, person] = answers.map((answer) => answer.value ?? []);
+			return { song, album: record, artist: person, complete: answers.every((answer) => answer.status === "fulfilled") };
+		}
+
+		/* Both together. A genre that several of them name counts more than one that only a single one does. */
+
+		const SAME = { "rhythm and blues": "r&b", rnb: "r&b", "korean pop": "k pop", "japanese pop": "j pop", "electronic dance": "edm", "intelligent dance": "idm", "jazzy pop": "jazz pop", "heavy metal": "metal", "african popular": "afropop", hiphop: "hip hop" };
+		const BROAD = "pop|rock|hip hop|rap|trap|drill|house|metal|punk|indie|r&b|country|soul|folk|jazz|electronic|dance|alternative|edm|reggae";
+		// "00s pop" is pop, and Spotify calls songs from all over the world "english hip hop".
+		const PLACED = new RegExp(`^(?:\\d0s|american|english|british|canadian|australian) (?=(?:${BROAD})$)`);
+		const NO_GENRE = new Set(["", "popular", "vocal", "music", "singing", "song", "album"]);
+		const NAMES = { "k pop": "k-pop", "j pop": "j-pop" };
+		const spelled = (genre) => genre.replace(/(?<=.) music$/, "").replace("hip-hop", "hip hop").trim();
+		function keyOf(genre) {
+			const plain = spelled(genre).replace(/[-‐‑–]/g, " ");
+			return Object.hasOwn(SAME, plain) ? SAME[plain] : plain;
+		}
+		const partOf = (small, big) => big.length > small.length && big.endsWith(` ${small}`);
+
+		function rank({ tags = [], own = true, song = [], album = [], artist = [] }) {
+			const sources = [
+				[song, 4],
+				[tags, own ? 2 : 1],
+				// A long list says little about one song.
+				[album, 2.5 * Math.min(1, 3 / (album.length || 1))],
+				[artist, 1],
+			];
+			const names = new Map();
+			const votes = sources.map(([list, weight], which) => {
+				const vote = new Map();
+				for (const genre of list.map(words)) {
+					const full = keyOf(genre);
+					const key = which === 1 ? full.replace(PLACED, "") : full;
+					if (NO_GENRE.has(key) || MOODS.has(genre) || vote.has(key)) continue;
+					vote.set(key, weight);
+					// Spotify's own spelling finds the most playlists.
+					if (!names.has(key) || which === 1) names.set(key, key === spelled(genre).replace(/[-‐‑–]/g, " ") ? spelled(genre) : NAMES[key] ?? key);
+				}
+				return vote;
+			});
+			const checkable = song.length + album.length + artist.length > 1;
+			return [...names]
+				.map(([key, name], place) => {
+					let score = 0;
+					let from = 0;
+					for (const vote of votes) {
+						if (vote.has(key)) {
+							score += vote.get(key);
+							from++;
+							continue;
+						}
+						// "Thrash metal" and "metal" back each other up.
+						const near = [...vote].filter(([other]) => partOf(other, key) || partOf(key, other)).map(([, weight]) => weight / 2);
+						if (near.length) {
+							score += Math.min(1, Math.max(...near));
+							from++;
+						}
+					}
+					if (from < 2 && checkable && votes[1].has(key)) score *= 0.6;
+					return { name, score, place };
+				})
+				.sort((a, b) => b.score - a.score || a.place - b.place)
+				.filter((one, i, all) => i < 2 || one.score >= all[0].score * 0.3)
+				.slice(0, 6)
+				.map(({ name }) => name);
+		}
+
+		const known = new Map();
+		async function lookUp(about) {
+			const [spotify, wiki] = await Promise.allSettled([tagsOf(about), timed(facts(about), 5000)]);
+			const more = wiki.value ?? { complete: false };
+			const genres = rank({ ...spotify.value, ...more });
+			const complete = spotify.status === "fulfilled" && more.complete === true;
+			// Nothing found is only an answer when everybody was asked.
+			if (!genres.length && !complete) throw spotify.reason ?? wiki.reason ?? new Error("not everything could be looked up");
+			// Spotify can name the album and the artist a little after the song.
+			const identified = !/^spotify:track:/.test(about.uri) || (!!about.album && !!about.artist);
+			return { genres, complete: complete && identified };
+		}
+
+		return {
+			// The genres of a song, best first. An answer that misses a part isn't kept, so the next time asks again.
+			genresOf(about) {
+				let answer = known.get(about.uri);
+				if (!answer) {
+					const forget = () => known.get(about.uri) === answer && known.delete(about.uri);
+					const asked = lookUp(about);
+					answer = asked.then(({ genres }) => genres);
+					known.set(about.uri, answer);
+					asked.then(({ complete }) => complete || forget(), forget);
+					if (known.size > 200) known.delete(known.keys().next().value);
+				}
+				return answer;
+			},
+			// Whether everybody answered. If not, there may be better genres a little later.
+			finished: (uri) => known.has(uri),
+			facts,
+			rank,
+			keyOf: (genre) => keyOf(words(genre)),
+			stop: () => (stopped = true),
+		};
+	})();
+	// Genre finder: end
+
 	const genres = (() => {
 		const known = new Map();
 		const learned = new Map();
@@ -6007,6 +6332,7 @@ ${TILE_CSS}`;
 		} catch {}
 		const collator = new Intl.Collator("en", { numeric: true });
 		let sorted = null;
+		let byKey = null;
 		return {
 			learn(tags) {
 				let news = false;
@@ -6018,7 +6344,7 @@ ${TILE_CSS}`;
 					news = true;
 				}
 				if (!news) return;
-				sorted = null;
+				sorted = byKey = null;
 				try {
 					Spicetify.LocalStorage.set(STORE_GENRES, JSON.stringify([...learned].map(([id, title]) => [title, id])));
 				} catch (error) {
@@ -6028,6 +6354,14 @@ ${TILE_CSS}`;
 			get all() {
 				sorted ??= [...known.values()].sort((a, b) => collator.compare(a.title, b.title));
 				return sorted;
+			},
+			// The feed of a genre by its name, if there is one.
+			named(name) {
+				if (!byKey) {
+					byKey = new Map();
+					for (const genre of this.all) if (!byKey.has(genreFinder.keyOf(genre.title))) byKey.set(genreFinder.keyOf(genre.title), genre);
+				}
+				return byKey.get(genreFinder.keyOf(name));
 			},
 			search(text) {
 				// Thousands of names, so they are only prepared once somebody searches.
@@ -6145,9 +6479,21 @@ ${TILE_CSS}`;
 		};
 	}
 
+	// Spicetify's own way to ask Spotify isn't there after every start, and answers 401 when the sign-in ran out.
+	// Spotify's is there and renews the sign-in, so it steps in.
+	async function getJson(link) {
+		if (typeof Spicetify.CosmosAsync?.get === "function") {
+			const answer = await Spicetify.CosmosAsync.get(link);
+			if (answer?.code !== 401 || !P.RequestBuilder) return answer;
+		}
+		const { origin, pathname, searchParams } = new URL(link);
+		const { body } = await P.RequestBuilder.build().withHost(origin).withPath(pathname).withQueryParameters(Object.fromEntries(searchParams)).send();
+		return body;
+	}
+
 	// Spotify keeps a playlist of similar songs for every artist and song.
 	async function fetchRadio(seed) {
-		const found = await timed("radio", Spicetify.CosmosAsync.get(`${RADIO_HOST}/${seed}?response-format=json`));
+		const found = await timed("radio", getJson(`${RADIO_HOST}/${seed}?response-format=json`));
 		if (!Array.isArray(found?.mediaItems)) throw new Error(`No similar songs for ${seed}`);
 		const id = /^spotify:playlist:(\w+)$/.exec(found.mediaItems[0]?.uri ?? "")?.[1];
 		return id ? fetchEntity(`spotify:watch-feed:playlist:${id}`, 0) : { items: [], next: null };
@@ -6315,38 +6661,78 @@ ${TILE_CSS}`;
 	}
 
 	// A song's hashtags only come with a feed that has the song in it, which its album's feed does.
-	async function findTags({ uri, name, artist, album }) {
+	async function spotifyTags({ uri, name, artist, album, tags }) {
+		if (tags?.length) return { tags, own: true };
 		const songs = [];
-		if (/^spotify:album:\w+$/.test(album ?? ""))
+		if (/^spotify:album:\w+$/.test(album ?? "")) {
+			let namesake = null;
+			let found = false;
+			let failed = null;
 			for (let offset = 0, i = 0; i < 4; i++) {
-				const part = await fetchEntity(`spotify:watch-feed:album:${idOf(album)}`, offset);
+				const part = await fetchEntity(`spotify:watch-feed:album:${idOf(album)}`, offset).catch((error) => void (failed = error));
+				if (!part) break;
 				songs.push(...part.items);
-				const song = part.items.find((item) => item.uri === uri) ?? part.items.find((item) => item.name === name);
-				if (song?.tags.length) return song.tags;
+				const song = part.items.find((item) => item.uri === uri);
+				if (song?.tags.length) return { tags: song.tags, own: true };
+				found ||= !!song;
+				namesake ??= part.items.find((item) => item.name === name && item.tags.length);
 				if (!(part.next > offset)) break;
 				offset = part.next;
 			}
-		const tags = commonTags(songs);
-		return tags.length ? tags : commonTags((await fetchEntity(`spotify:watch-feed:artist:${idOf(artist.uri)}`, 0)).items);
+			// The same song under another address. When the song itself is there, it is another one with that name.
+			if (namesake && !found) return { tags: namesake.tags, own: true, partial: !!failed };
+			if (failed) {
+				// What came before is better than nothing, and the next time asks again.
+				const some = commonTags(songs);
+				if (!some.length) throw failed;
+				return { tags: some, own: false, partial: true };
+			}
+		}
+		const near = commonTags(songs);
+		return { tags: near.length ? near : commonTags((await fetchEntity(`spotify:watch-feed:artist:${idOf(artist.uri)}`, 0)).items), own: false };
+	}
+
+	// Spotify's hashtags alone are often off, so they get checked. The genres come first, then the moods.
+	async function findTags(song) {
+		const [spotify, checked] = await Promise.allSettled([
+			spotifyTags(song),
+			timed("genres", genreFinder.facts({ uri: song.uri, album: song.album, artist: song.artist.uri }), 5000),
+		]);
+		const { tags, own } = spotify.value ?? { tags: [], own: false };
+		const best = genreFinder.rank({ ...checked.value, tags: tags.map((tag) => tag.title), own });
+		const feeds = best.map((name) => tags.find((tag) => genreFinder.keyOf(tag.title) === genreFinder.keyOf(name)) ?? genres.named(name)).filter(Boolean);
+		const all = new Map([...feeds.slice(0, 4), ...tags].map(({ title, uri }) => [uri, { title, uri }]));
+		if (!all.size && spotify.status === "rejected") throw spotify.reason;
+		return { tags: [...all.values()].slice(0, 6), complete: spotify.status === "fulfilled" && !spotify.value.partial && checked.value?.complete === true && !!song.album };
 	}
 
 	const songTagCache = new Map();
 	function songTags(song) {
-		if (song.tags?.length) return Promise.resolve(song.tags);
-		let request = songTagCache.get(song.uri);
+		if (song.checked) return Promise.resolve(song.tags);
+		// The same song can come with its own hashtags or its album here and without them there. Those are different questions.
+		const tags = song.ownTags ?? song.tags ?? [];
+		const key = [song.uri, song.album, ...tags.map((tag) => tag.uri)].join(" ");
+		let request = songTagCache.get(key);
 		if (!request) {
-			request = findTags(song).then((tags) => {
-				genres.learn(tags);
-				return tags;
+			const forget = () => songTagCache.get(key) === request && songTagCache.delete(key);
+			// An answer that misses a part is shown, but the next time asks again.
+			request = findTags({ ...song, tags }).then((found) => {
+				genres.learn(found.tags);
+				if (!found.complete) forget();
+				return found;
 			});
 			request.catch((error) => {
 				console.warn("[Discover Feed] genres:", error.message);
-				songTagCache.delete(song.uri);
+				forget();
 			});
-			songTagCache.set(song.uri, request);
+			songTagCache.set(key, request);
 			if (songTagCache.size > 100) songTagCache.delete(songTagCache.keys().next().value);
 		}
-		return request.then((tags) => (song.tags = tags));
+		return request.then(({ tags, complete }) => {
+			song.ownTags ??= song.tags ?? [];
+			song.checked = complete;
+			return (song.tags = tags);
+		});
 	}
 
 	// The song's own #genres, under its "Explore" tiles.
@@ -6979,15 +7365,13 @@ ${TILE_CSS}`;
 			);
 
 			const tagRow = h("div", "sf-row sf-tags");
-			const tagList = h("div", "sf-taglist");
-			for (const tag of item.tags.filter((t) => t.uri !== page.uri).slice(0, 3)) {
-				const button = h("button", "sf-tag", { type: "button", textContent: `#${tag.title}`, title: `#${tag.title}` });
-				button.addEventListener("click", () => this.openTag(tag));
-				tagList.append(button);
-			}
+			slide.tagList = h("div", "sf-taglist");
+			slide.page = page;
+			for (const type of ["mouseleave", "focusout"]) slide.tagList.addEventListener(type, () => setTimeout(() => this.paintLate(slide)));
+			this.paintTags(slide);
 			slide.more = this.button("sf-round", "more", "More options", () => this.openMenu(item));
 			slide.more.setAttribute("aria-haspopup", "menu");
-			tagRow.append(tagList);
+			tagRow.append(slide.tagList);
 			const song = songOf(item);
 			if (song) {
 				const explore = this.button("sf-round", "explore", "Find similar music", () => this.openExplore(song));
@@ -7036,6 +7420,36 @@ ${TILE_CSS}`;
 			slide.repeat.title = this.repeat ? "Repeat is on" : "Repeat is off";
 		}
 
+		paintTags({ item, page, tagList, found }) {
+			const tags = (item.genres ?? found ?? item.tags).filter((tag) => tag.uri !== page.uri).slice(0, 3);
+			tagList.replaceChildren(
+				...tags.map((tag) => {
+					const button = h("button", "sf-tag", { type: "button", textContent: `#${tag.title}`, title: `#${tag.title}` });
+					button.addEventListener("click", () => this.openTag(tag));
+					return button;
+				})
+			);
+		}
+
+		// Spotify's hashtags show at once, the checked genres take their place.
+		async checkTags(slide) {
+			const song = slide && songOf(slide.item);
+			if (!song || slide.item.genres) return;
+			const tags = await songTags(song).catch(() => null);
+			if (!tags?.length || this.closed) return;
+			if (song.checked) slide.item.genres = tags;
+			slide.found = tags;
+			slide.late = true;
+			this.paintLate(slide);
+		}
+
+		// Not while someone is about to click one. Then it waits until the mouse or the keyboard moves on.
+		paintLate(slide) {
+			if (!slide.late || slide.tagList.matches(":hover, :focus-within")) return;
+			slide.late = false;
+			this.paintTags(slide);
+		}
+
 		paintAll() {
 			for (const slide of this.slides.values()) this.paintState(slide);
 		}
@@ -7073,6 +7487,12 @@ ${TILE_CSS}`;
 				this.preview.prepare(page.items[page.index + 1]?.preview);
 				const upcoming = this.slides.get(`${page.uri}|${page.index + 1}`);
 				if (upcoming && !document.hidden) this.prepareVideo(upcoming);
+				// Songs that are swiped past at once need no check.
+				setTimeout(() => {
+					if (this.closed || visit !== this.visit) return;
+					void this.checkTags(slide);
+					void this.checkTags(upcoming);
+				}, 200);
 			} else this.preview.pause();
 			if (page.items.length - page.index <= PREFETCH_AT) this.fill(page);
 			const neighbour = this.pages[this.pageIndex + 1];
@@ -7750,7 +8170,7 @@ ${TILE_CSS}`;
 				const found = genres.search(field.value).map(row);
 				if (field.value.trim()) return this.fillList(list, found.length ? found : [heading("No genre with that name")]);
 				const sections = [
-					["This song", this.item?.tags ?? []],
+					["This song", this.item?.genres ?? this.item?.tags ?? []],
 					["For you", readTags().slice(0, 8)],
 				];
 				this.fillList(list, [
@@ -7967,7 +8387,7 @@ ${TILE_CSS}`;
 		opens++;
 		const pages = [...explorePages(song), ...(song.tags ?? []).map(tagPage)];
 		replaceView(pages, Math.max(0, pages.findIndex((page) => page.uri === first)));
-		if (song.tags?.length) return;
+		if (song.checked) return;
 		const opened = view;
 		songTags(song)
 			.then((tags) => opened && opened === view && opened.addPages(tags.map(tagPage)))
@@ -8159,6 +8579,7 @@ ${TILE_CSS}`;
 		},
 		destroy() {
 			opens++;
+			genreFinder.stop();
 			nowPlayingCard?.destroy();
 			view?.close();
 			menuItem?.deregister();

@@ -1,6 +1,6 @@
 // NAME: Volume Boost
 // AUTHOR: Pops
-// VERSION: 1.1.0
+// VERSION: 1.1.1
 // DESCRIPTION: Turns Spotify's volume bar up to 200% without crackling. Windows only, uses a small helper.
 
 // Update notice: start (shared by all of our extensions)
@@ -9,7 +9,7 @@
 (function updateNotice() {
 	"use strict";
 
-	const ME = {"id":"volume-boost","name":"Volume Boost","version":"1.1.0","files":["volumeBoost.js"],"icon":"<path d=\"M8.2 1.6a.75.75 0 0 1 .4.67v11.46a.75.75 0 0 1-1.16.63L3.2 11.5H1.75A1.75 1.75 0 0 1 0 9.75v-3.5C0 5.28.78 4.5 1.75 4.5H3.2l4.24-2.86a.75.75 0 0 1 .76-.04zM7.1 3.66 3.85 5.87A.75.75 0 0 1 3.43 6H1.75a.25.25 0 0 0-.25.25v3.5c0 .14.11.25.25.25h1.68c.15 0 .3.05.42.13L7.1 12.34z\"/><path d=\"M12.25 4.5a.75.75 0 0 1 .75.75v2h2a.75.75 0 0 1 0 1.5h-2v2a.75.75 0 0 1-1.5 0v-2h-2a.75.75 0 0 1 0-1.5h2v-2a.75.75 0 0 1 .75-.75z\"/>"};
+	const ME = {"id":"volume-boost","name":"Volume Boost","version":"1.1.1","files":["volumeBoost.js"],"icon":"<path d=\"M8.2 1.6a.75.75 0 0 1 .4.67v11.46a.75.75 0 0 1-1.16.63L3.2 11.5H1.75A1.75 1.75 0 0 1 0 9.75v-3.5C0 5.28.78 4.5 1.75 4.5H3.2l4.24-2.86a.75.75 0 0 1 .76-.04zM7.1 3.66 3.85 5.87A.75.75 0 0 1 3.43 6H1.75a.25.25 0 0 0-.25.25v3.5c0 .14.11.25.25.25h1.68c.15 0 .3.05.42.13L7.1 12.34z\"/><path d=\"M12.25 4.5a.75.75 0 0 1 .75.75v2h2a.75.75 0 0 1 0 1.5h-2v2a.75.75 0 0 1-1.5 0v-2h-2a.75.75 0 0 1 0-1.5h2v-2a.75.75 0 0 1 .75-.75z\"/>"};
 	const REPO = "LostMorality/spicetify-extensions";
 	const NOTES = [
 		`https://raw.githubusercontent.com/${REPO}/main/versions.json`,
@@ -274,7 +274,6 @@
 		globalThis.Spicetify?.Platform?.PlaybackAPI?.getEvents &&
 		Spicetify.Platform.PlaybackAPI.setVolume &&
 		Spicetify.LocalStorage &&
-		Spicetify.showNotification &&
 		document.body;
 	const started = performance.now();
 	let warned = false;
@@ -546,7 +545,7 @@
 		helper.failures = 0;
 		gain = 1;
 		const mixed = Number(status.error) === 0x800700aa;
-		Spicetify.showNotification(
+		Spicetify.showNotification?.(
 			mixed
 				? "A program opened from Spotify is playing sound, which can't be boosted apart. The volume is back at 100%."
 				: "Windows wouldn't let Volume Boost use this sound device, so the volume is back at 100%.",
@@ -559,7 +558,7 @@
 		helper.misses++;
 		// It restarts by itself within seconds after a crash, and one late answer means nothing.
 		if (helper.present && helper.misses < (gain > 1 || helper.sent > 1 ? 6 : 3)) return;
-		if (gain > 1) Spicetify.showNotification("The Volume Boost helper stopped, so the volume is back at 100%.", true);
+		if (gain > 1) Spicetify.showNotification?.("The Volume Boost helper stopped, so the volume is back at 100%.", true);
 		helper.present = false;
 		helper.sent = 1;
 		gain = 1;

@@ -1,5 +1,5 @@
 /* Wallpaper Studio
-   VERSION: 1.1.0
+   VERSION: 1.2.0
 */
 /* Wallpaper Studio by Pops. The script next to this file adds "ws-on" and sets the values used here. */
 
@@ -107,7 +107,7 @@
 .ws-bar .ws-hilt { left: -46px; width: 46px; padding: 0; border: 0; background: none; translate: 0 -50%; pointer-events: auto; cursor: pointer; }
 @keyframes ws-hum { to { box-shadow: 0 0 4px 1px var(--ws-blade), 0 0 18px 6px var(--ws-blade); } }
 
-[data-bar="candy"] .ws-bar-done { background: repeating-linear-gradient(120deg, #d8202f 0 8px, #fff 8px 16px); box-shadow: inset 0 -2px 2px rgba(0, 0, 0, .18); }
+[data-bar="candy"] .ws-bar-done { background: repeating-linear-gradient(120deg, #d8202f 0 8px, #fff 8px 16px); }
 
 [data-bar="pumpkin"] .ws-bar-done { background: linear-gradient(90deg, #6a2fb5, #f57c14); }
 [data-bar="pumpkin"] .ws-bar-end { width: 24px; filter: drop-shadow(0 0 5px rgba(255, 150, 30, .9)); }
@@ -142,11 +142,24 @@
 }
 @keyframes ws-flicker { 0%, 61%, 64%, 80%, 100% { opacity: 1; } 62%, 81% { opacity: .35; } 63% { opacity: .8; } 82% { opacity: .9; } }
 
+/* The bars of the other holidays and the seasons. Their colors and sizes come from the script. */
+.ws-bar[style*="--ws-fill"] .ws-bar-done { background: var(--ws-fill); }
+.ws-bar[style*="--ws-wide"] .ws-bar-end { width: var(--ws-wide); }
+.ws-bar .ws-turning svg { animation: ws-turn 14s linear infinite; }
+@keyframes ws-turn { to { rotate: 1turn; } }
+.ws-bar .ws-flame { transform-origin: 50% 40%; transform-box: view-box; animation: ws-flame 1.1s ease-in-out infinite alternate; }
+@keyframes ws-flame { 0% { transform: scale(1); } 40% { transform: scale(.92, 1.04); } 70% { transform: scale(1.03, .95); } to { transform: scale(.96, 1.06); } }
+
+.ws-flip { rotate: 180deg; }
+
 .ws-lights { position: fixed; z-index: 8999; top: 0; right: 0; left: 0; height: 26px; pointer-events: none; }
 .ws-lights i { position: absolute; inset: 0; background-repeat: repeat-x; }
 .ws-lights i:nth-child(n + 2) { filter: drop-shadow(0 0 5px rgba(255, 220, 150, .6)); animation: ws-blink 2.6s ease-in-out infinite alternate; }
 .ws-lights i:nth-child(3) { animation-delay: -2.6s; }
 @keyframes ws-blink { 0%, 25% { opacity: 1; } 75%, 100% { opacity: .12; } }
+/* Paper flags and lanterns don't blink. */
+[data-lights="banner"] i:nth-child(n + 2) { filter: none; animation: none; }
+[data-lights="lanterns"] i:nth-child(n + 2) { filter: drop-shadow(0 0 4px rgba(255, 90, 50, .7)); animation: none; }
 .ws-full .ws-lights { display: none; }
 
 .ws-loud [data-testid="volume-bar"] [data-testid="progress-bar"] > [data-testid="progress-bar-background"] > div > div,
@@ -318,6 +331,17 @@
 .ws-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
 .ws-presets:empty { display: none; }
 .ws-presets.ws-three { grid-template-columns: repeat(3, 1fr); }
+.ws-days { display: grid; gap: 8px; }
+.ws-days .ws-presets { margin-top: 0; }
+.ws-panel .ws-days h3 { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid rgba(var(--spice-rgb-text), .12); font-size: 1rem; color: var(--spice-text); }
+.ws-panel .ws-days p { margin: -2px 0 2px; }
+.ws-panel .ws-days h4 { margin: 8px 0 0; font-size: .8125rem; font-weight: 700; color: var(--spice-subtext); }
+.ws-panel .ws-day { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 10px 4px; border-radius: 10px; font-size: .75rem; line-height: 1.25; }
+.ws-day i { display: grid; place-items: center; width: 36px; height: 34px; }
+.ws-day svg { display: block; width: auto; max-width: 100%; height: auto; max-height: 100%; }
+.ws-panel .ws-dates button { display: grid; gap: 2px; padding: 8px 12px; border-radius: 10px; text-align: left; }
+.ws-panel .ws-dates b { font-size: .8125rem; }
+.ws-panel .ws-dates span { font-size: .75rem; font-weight: 400; opacity: .8; }
 .ws-presets > .ws-wide { grid-column: 1 / -1; }
 .ws-panel .ws-scene { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; text-align: left; }
 .ws-panel .ws-scene span { font-size: .75rem; font-weight: 400; opacity: .8; }

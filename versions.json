@@ -1,18 +1,35 @@
 {
 	"discover-feed": {
-		"version": "1.1.0",
-		"news": ["Tells you when an update is out, with one click to get it."]
+		"version": "1.2.0",
+		"news": ["Better genres for the song you're on. Spotify's hashtags get checked against Wikidata now."]
 	},
 	"volume-boost": {
-		"version": "1.1.0",
-		"news": ["Tells you when an update is out, with one click to get it."]
+		"version": "1.1.1",
+		"news": ["Starts on a new Spotify account too, where a part of Spicetify can be missing at first."]
 	},
 	"discord-status": {
-		"version": "1.1.0",
-		"news": ["Tells you when an update is out, with one click to get it."]
+		"version": "1.1.1",
+		"news": ["Starts on a new Spotify account too, where a part of Spicetify can be missing at first."]
+	},
+	"no-more-ads": {
+		"version": "1.0.0",
+		"news": ["First version. Stops the ads between songs, and the banners and ad cards."]
+	},
+	"song-genres": {
+		"version": "1.0.0",
+		"news": ["First version. Shows the genres of the song you're playing, right under the artist."]
+	},
+	"full-account-backup": {
+		"version": "1.0.0",
+		"news": ["First version. Saves your playlists and library to a file, and brings them back."]
 	},
 	"wallpaper-studio": {
-		"version": "1.1.0",
-		"news": ["Tells you when an update is out, with one click to get it."]
+		"version": "1.2.0",
+		"news": [
+			"The presets come with their own wallpapers now.",
+			"46 new looks for holidays and seasons, on the Fun page. They can come and go by themselves.",
+			"Old Spotify surprises, like the lightsaber, have their own part now.",
+			"Genre rules fit better. Spotify's genres get checked against Wikidata now."
+		]
 	}
 }

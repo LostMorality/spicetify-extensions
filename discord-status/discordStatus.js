@@ -1,6 +1,6 @@
 // NAME: Discord Status
 // AUTHOR: Pops
-// VERSION: 1.1.0
+// VERSION: 1.1.1
 // DESCRIPTION: Shows your song on Discord with cover, links and time bar, and when you browse the Discover Feed. Windows only, uses a small helper.
 
 // Update notice: start (shared by all of our extensions)
@@ -9,7 +9,7 @@
 (function updateNotice() {
 	"use strict";
 
-	const ME = {"id":"discord-status","name":"Discord Status","version":"1.1.0","files":["discordStatus.js"],"icon":"<path d=\"M2.75 1h10.5C14.22 1 15 1.78 15 2.75v7.5c0 .97-.78 1.75-1.75 1.75H8.9l-3.43 2.86A.75.75 0 0 1 4.25 14.3V12h-1.5C1.78 12 1 11.22 1 10.25v-7.5C1 1.78 1.78 1 2.75 1zm0 1.5a.25.25 0 0 0-.25.25v7.5c0 .14.11.25.25.25H5c.41 0 .75.34.75.75v1.45l2.4-2.03a.75.75 0 0 1 .48-.17h4.62c.14 0 .25-.11.25-.25v-7.5a.25.25 0 0 0-.25-.25z\"/><path d=\"M10.6 3.9a.6.6 0 0 1 .2.45v3.4a1.35 1.35 0 1 1-1.2-1.34V5.6l-2.4.5v2.4A1.35 1.35 0 1 1 6 7.16V5.1c0-.28.2-.53.48-.59l3.6-.75a.6.6 0 0 1 .52.14z\"/>"};
+	const ME = {"id":"discord-status","name":"Discord Status","version":"1.1.1","files":["discordStatus.js"],"icon":"<path d=\"M2.75 1h10.5C14.22 1 15 1.78 15 2.75v7.5c0 .97-.78 1.75-1.75 1.75H8.9l-3.43 2.86A.75.75 0 0 1 4.25 14.3V12h-1.5C1.78 12 1 11.22 1 10.25v-7.5C1 1.78 1.78 1 2.75 1zm0 1.5a.25.25 0 0 0-.25.25v7.5c0 .14.11.25.25.25H5c.41 0 .75.34.75.75v1.45l2.4-2.03a.75.75 0 0 1 .48-.17h4.62c.14 0 .25-.11.25-.25v-7.5a.25.25 0 0 0-.25-.25z\"/><path d=\"M10.6 3.9a.6.6 0 0 1 .2.45v3.4a1.35 1.35 0 1 1-1.2-1.34V5.6l-2.4.5v2.4A1.35 1.35 0 1 1 6 7.16V5.1c0-.28.2-.53.48-.59l3.6-.75a.6.6 0 0 1 .52.14z\"/>"};
 	const REPO = "LostMorality/spicetify-extensions";
 	const NOTES = [
 		`https://raw.githubusercontent.com/${REPO}/main/versions.json`,
@@ -271,7 +271,7 @@
 	// A Spotify update can take the button's place away for a while. It gets a moment to show up,
 	// and then the rest starts without it.
 	const needed = () =>
-		globalThis.Spicetify?.Player?.addEventListener && Spicetify.LocalStorage && Spicetify.showNotification && document.body;
+		globalThis.Spicetify?.Player?.addEventListener && Spicetify.LocalStorage && document.body;
 	const started = performance.now();
 	let warned = false;
 	for (;;) {

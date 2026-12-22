@@ -27,6 +27,33 @@
     "tags": ["discord", "rich presence", "status", "windows"]
   },
   {
+    "name": "No More Ads",
+    "description": "Stops the ads between songs, and the banners and ad cards.",
+    "preview": "screenshots/no-more-ads-card.png",
+    "main": "no-more-ads/noMoreAds.js",
+    "readme": "no-more-ads/README.md",
+    "authors": [{ "name": "Pops", "url": "https://github.com/LostMorality" }],
+    "tags": ["ads", "adblock", "ad blocker", "banner"]
+  },
+  {
+    "name": "Song Genres",
+    "description": "Shows the genres of the song you're playing, right under the artist.",
+    "preview": "screenshots/song-genres-card.png",
+    "main": "song-genres/songGenres.js",
+    "readme": "song-genres/README.md",
+    "authors": [{ "name": "Pops", "url": "https://github.com/LostMorality" }],
+    "tags": ["genre", "genres", "now playing", "player bar"]
+  },
+  {
+    "name": "Full Account Backup",
+    "description": "Saves your whole account to a file: playlists, Liked Songs, profile and settings. Brings it all back, also into a new account.",
+    "preview": "screenshots/full-account-backup-card.png",
+    "main": "full-account-backup/fullAccountBackup.js",
+    "readme": "full-account-backup/README.md",
+    "authors": [{ "name": "Pops", "url": "https://github.com/LostMorality" }],
+    "tags": ["backup", "export", "restore", "account", "playlist", "settings", "csv"]
+  },
+  {
     "name": "Wallpaper Studio",
     "description": "Your own picture, GIF or video as your theme. Change everything.",
     "preview": "screenshots/wallpaper-studio-card.png",

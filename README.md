@@ -15,6 +15,9 @@ You need [Spicetify](https://spicetify.app), the mod that lets Spotify run exten
 | [Discover Feed](#discover-feed) | Find new music by swiping through short previews, or look up any genre. | Windows, macOS, Linux |
 | [Volume Boost](#volume-boost) | Lets Spotify's volume bar go up to 200%, without crackling. | Windows |
 | [Discord Status](#discord-status) | Shows your song on Discord, and when you browse the Discover Feed. | Windows |
+| [No More Ads](#no-more-ads) | Stops the ads between songs, and the banners and ad cards. | Windows, macOS, Linux |
+| [Song Genres](#song-genres) | Shows the genres of the song you're playing, right under the artist. | Windows, macOS, Linux |
+| [Full Account Backup](#full-account-backup) | Saves your whole account to a file, and brings it back, also into a new account. | Windows, macOS, Linux |
 | [Wallpaper Studio](#wallpaper-studio) (theme) | Your own picture, GIF or video as Spotify's theme. Everything can be changed. | Windows, macOS, Linux |
 
 ---
@@ -71,6 +74,50 @@ Your friends see the cover, song, artists and a time bar on your Discord profile
 
 ---
 
+## No More Ads
+
+<img src="screenshots/no-more-ads-menu.png" alt="The No More Ads menu" width="600">
+
+Music without the ads between songs, and without banners and ad cards.
+
+- **Find it:** press the **No More Ads** button at the top of Spotify. It's on as soon as you install it.
+- **If an ad gets through:** it's muted, and your volume comes back with the next song.
+- **See what works:** the menu shows what is blocked and how many ads were stopped.
+- **Good to know first:** Spotify's rules don't allow ad blockers, and Spotify can suspend accounts that use one. Use it at your own risk.
+
+[Everything it does, with pictures](no-more-ads/README.md)
+
+---
+
+## Song Genres
+
+<img src="screenshots/song-genres-menu.png" alt="Genres under the artist, and the Song Genres menu" width="600">
+
+See what kind of music is playing, without looking it up.
+
+- **Find it:** play a song. The genres are right under the artist.
+- **More of a genre:** click it to see playlists for it.
+- **Change it:** right-click a genre to pick where they go and how many you see.
+
+[Everything it does, with pictures](song-genres/README.md)
+
+---
+
+## Full Account Backup
+
+<img src="screenshots/full-account-backup-menu.png" alt="Picking what to back up, and restoring a backup" width="600">
+
+Your whole account in one file on your computer: playlists, Liked Songs, library, profile name and picture, people you follow, Spotify settings and more.
+
+- **Find it:** click your picture at the top right of Spotify and pick **Full Account Backup**.
+- **One playlist:** right-click it and pick **Back up playlist**.
+- **Get it back:** open the **Restore** tab and choose the file. It works in a new account too, and you tick what comes back.
+- **Use it elsewhere:** save your lists as a spreadsheet or a plain list instead.
+
+[Everything it does, with pictures](full-account-backup/README.md)
+
+---
+
 ## Wallpaper Studio
 
 <img src="screenshots/wallpaper-studio-looks.png" alt="Spotify with five different wallpapers" width="600">
@@ -82,7 +129,8 @@ A theme you make yourself. Add a picture, GIF or WebM video, and the rest of Spo
 - **Make it yours:** fourteen presets set everything up in one click, ten of them made from the album cover and its colors, then there are sliders for blur, frosted glass, corners and more.
 - **Colors of the album:** Spotify changes color with every song.
 - **Visualizers:** bars, blocks, a wave, a ring or sparks that move with the beat.
-- **Easter eggs and holidays:** a lightsaber as your song bar, snow at Christmas, fireworks at New Year.
+- **Holidays and seasons:** 46 looks made by nolifepops, from Christmas and Halloween to Hanukkah and Day of the Dead, that can come and go by date.
+- **Surprises from Spotify, drawn again:** the lightsaber, the candy cane, the rainbow cat and more.
 - **Rules:** give a genre, mood, artist, playlist or time of day its own pictures and look.
 - **Share it:** save your look as one file and send it to a friend.
 
@@ -101,7 +149,7 @@ A theme you make yourself. Add a picture, GIF or WebM video, and the rest of Spo
 <details>
 <summary><b>Install by hand</b></summary>
 
-1. Download [`swipeFeed.js`](swipe-feed/swipeFeed.js), [`volumeBoost.js`](volume-boost/volumeBoost.js) or [`discordStatus.js`](discord-status/discordStatus.js).
+1. Download [`swipeFeed.js`](swipe-feed/swipeFeed.js), [`volumeBoost.js`](volume-boost/volumeBoost.js), [`discordStatus.js`](discord-status/discordStatus.js), [`noMoreAds.js`](no-more-ads/noMoreAds.js), [`songGenres.js`](song-genres/songGenres.js) or [`fullAccountBackup.js`](full-account-backup/fullAccountBackup.js).
 2. Put it in Spicetify's `Extensions` folder: `%appdata%\spicetify\Extensions` on Windows, `~/.config/spicetify/Extensions` on macOS and Linux.
 3. Open a terminal and run these, with the name of the file you downloaded:
 
@@ -140,7 +188,7 @@ spicetify apply
 
 Still stuck? Message **nolifepops** on Discord and say what you did and what went wrong.
 
-Everything here was tested on Windows 11. Discover Feed and Wallpaper Studio have nothing in them that needs Windows, but they haven't been tried on macOS or Linux yet.
+Everything here was tested on Windows 11. Discover Feed, No More Ads, Song Genres, Full Account Backup and Wallpaper Studio have nothing in them that needs Windows, but they haven't been tried on macOS or Linux yet.
 
 ## Credits
 

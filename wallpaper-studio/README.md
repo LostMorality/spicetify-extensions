@@ -11,7 +11,8 @@ Your own picture, GIF or video as your Spotify theme. Everything about it can be
 - **Small pictures made sharper** when you add them
 - **Album colors:** Spotify takes the colors of the song that's playing
 - **Visualizers** that move with the beat, and a full view with only the song and the wallpaper
-- **Easter eggs and holidays:** a lightsaber as your song bar, snow at Christmas, fireworks at New Year
+- **Holidays and seasons:** 46 looks made by nolifepops, from Christmas and Halloween to Hanukkah and Day of the Dead, that can come and go by date
+- **Surprises from Spotify, drawn again:** the lightsaber, the candy cane, the rainbow cat and more
 - **Rules:** metal gets its own pictures, your evening gets its own look
 - **Fits your PC:** it checks what your PC can handle, and moving wallpapers stop while Spotify is hidden
 - **Your look in one file,** ready to send to a friend
@@ -45,18 +46,18 @@ Small pictures and GIFs are redrawn larger and sharper. Your own graphics card d
 
 The first time, this downloads 5.9 MB for Best or 0.6 MB for Fast. Taking too long? Press **Skip**, and the picture is added without it.
 
-**Sets** are groups of pictures. Press **New set** and click the ones that belong in it. **Show** sets what you see: your pictures, the cover of the song, or only the colors of the cover. Pictures can change with every song or on a timer.
+**Sets** are groups of pictures. Press **New set** and click the ones that belong in it. **Show** sets what you see: your pictures, a ready-made wallpaper, the cover of the song, or only the colors of the cover. Pictures can change with every song or on a timer.
 
 ## Look
 
-Short on time? Press a **preset** and everything is set up for you. **Back to mine** brings back what you had.
+Short on time? press a **preset** and everything is set up for you, wallpaper included. **Back to mine** brings back what you had.
 
 | Preset | What you get |
 | --- | --- |
-| Static | Your picture, with nothing moving |
-| Animated | Your pictures drift slowly behind twinkling stars and change by themselves |
-| Slideshow | A new picture with every song |
-| Rainy | Rain over a darker, calmer picture |
+| Static | A wallpaper, with nothing moving |
+| Animated | Night skies drift slowly behind twinkling stars and change by themselves |
+| Slideshow | A new place with every song |
+| Rainy | Rain over a dark, calm wallpaper |
 
 **Album presets** take the cover or its colors from whatever plays, so they change with your music:
 
@@ -66,7 +67,7 @@ Short on time? Press a **preset** and everything is set up for you. **Back to mi
 | Dynamic | A soft version of the cover with a glow |
 | Album Colors | Only the colors of the cover, nice and calm |
 | Aura | The colors of the album with a gentle wave |
-| Tinted | Your own picture, with Spotify in the colors of the album |
+| Tinted | A wallpaper, with Spotify in the colors of the album |
 | Visualizer | Bars in the colors of the album that dance to the music |
 | Halo | The cover with a ring that moves with the music |
 | Concert | The cover with bars on all four sides and a glow on the beat |
@@ -75,9 +76,9 @@ Short on time? Press a **preset** and everything is set up for you. **Back to mi
 
 <p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-presets.png" alt="Spotify with each of the presets" width="760"></p>
 
-Then change what you like.
+Want a preset with your own pictures? Switch **Own wallpapers** off. Then change what you like.
 
-<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-look.png" alt="The presets and quick looks" width="760"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-look.png" alt="The presets, with a button for holidays and seasons" width="760"></p>
 
 | Setting | Does |
 | --- | --- |
@@ -117,7 +118,7 @@ Pick **Bars**, **Blocks**, **Wave**, **Ring**, **Frame** or **Sparks**, then set
 | In front of Spotify | Draws it on top of the panels |
 | Timing | Moves it a little earlier or later, for wireless headphones |
 | Pulse, Edge glow | The picture jumps and the edges light up with the beat |
-| Falling or flying | Snow, rain, stars, petals, confetti, fireworks, bats or spores over the picture |
+| Falling or flying | Snow, rain, stars, petals, leaves, hearts, confetti, fireworks, sky lanterns and more over the picture |
 
 **Full view** hides everything but the song. **Ring** and **Frame** go right around the cover there. Press <kbd>Esc</kbd> to go back.
 
@@ -127,31 +128,113 @@ Themes can't hear the sound. The shapes follow the beats and notes Spotify knows
 
 ## Fun
 
-Spotify used to hide little surprises, like a lightsaber for Star Wars fans. Here they are again, made new for this theme, along with a few more.
+This page has two parts, and the menu keeps them apart too: surprises that Spotify once had, and new ones made by nolifepops.
 
-<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-holidays.png" alt="Spotify dressed up for Christmas, Halloween, New Year and May the 4th" width="760"></p>
+### From Spotify
 
-| Holiday | What you get | By date |
+Spotify used to hide little surprises in its app. These are drawn again by nolifepops, so none of them are Spotify's own files.
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-spotify.png" alt="The four looks that come from Spotify: lightsaber, flashlight, candy cane and rainbow cat" width="760"></p>
+
+| What | Where it comes from |
+| --- | --- |
+| **May the 4th:** a lightsaber as the song bar, with stars | Star Wars, December 2015 |
+| **Upside Down:** a flashlight as the song bar, floating spores and faded colors | Stranger Things |
+| **Candy Cane:** a candy cane as the song bar, with snow | Christmas 2019 |
+| **Rainbow Cat:** a cat that runs along the song bar | 2011 |
+| **Rainbow volume:** the volume bar turns into a rainbow at 100% | Pride month, June 2018 |
+| **THX1138:** type it in Spotify's search and the lightsaber appears | Star Wars, December 2015 |
+
+The lightsaber comes in six colors. The stars, the spores and the rest of the look around each bar are new.
+
+### Made by nolifepops
+
+42 holidays and 4 seasons, each with its own wallpaper. All new ideas, not from Spotify.
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-holidays.png" alt="Eight of the holidays: New Year, Lunar New Year, St. Patrick's Day, 4th of July, Halloween, Day of the Dead, Hanukkah and Christmas" width="760"></p>
+
+**Popular**
+
+| Look | What you get | When |
 | --- | --- | --- |
-| Christmas | Snow, colored lights and a candy cane bar | December 1 to 26 |
-| Halloween | Bats, orange and purple lights and a pumpkin | October 20 to 31 |
 | New Year | Fireworks, gold lights and a sparkler | December 31 and January 1 |
-| May the 4th | Stars and a lightsaber | May 4 |
-| Upside Down | Floating spores, faded colors and a flashlight | Only when you pick it |
+| Valentine's Day | Falling hearts, all in pink | February 10 to 14 |
+| Women's Day | Petals in the wind and a tulip | March 8 |
+| St. Patrick's Day | Clovers, a rainbow and a pot of gold | March 14 to 17 |
+| April Fools | Rubber ducks, and everything behind them upside down | April 1 |
+| Easter | Painted eggs, pastel lights and a bunny | Good Friday to Easter Monday |
+| Earth Day | Fireflies, green lights and a globe | April 22 |
+| Mother's Day | Petals, soft lights and a love letter | That Sunday and the day before |
+| Father's Day | Stars, blue lights and a necktie | That Sunday and the day before |
+| Pride | Rainbow lights and confetti | June |
+| Halloween | Bats, orange and purple lights and a pumpkin | October 20 to 31 |
+| Christmas | Snow, colored lights and a candy cane | December 1 to 26 |
 
-Pick one and it stays until you press **Off**. Or switch on **On by date**, and each one comes and goes by itself. Your own settings are still there afterwards.
+**United States**
 
-<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-bars.png" alt="Six song bars: lightsaber, candy cane, pumpkin, sparkler, rainbow cat and flashlight" width="760"></p>
+| Look | What you get | When |
+| --- | --- | --- |
+| MLK Day | Stars, warm lights and a dove | Third Monday of January |
+| Black History | Red, gold and green, and a book | February |
+| Presidents' Day | Stars, flag colors and a top hat | Third Monday of February |
+| Mardi Gras | Purple, green and gold confetti and a mask | The Friday before to Fat Tuesday |
+| Cinco de Mayo | Confetti, paper flags and a maraca | May 5 |
+| Memorial Day | Falling poppies and flag colors | That weekend |
+| Juneteenth | Red, white and blue fireworks and a star | June 19 |
+| 4th of July | Red, white and blue fireworks | July 1 to 4 |
+| Labor Day | Confetti, flag colors and a hard hat | That weekend |
+| Veterans Day | Stars, flag colors and a medal | November 11 |
+| Thanksgiving | Autumn leaves, warm lights and a turkey | Monday to Thursday that week |
+| Kwanzaa | Seven candles in red, black and green | December 26 to January 1 |
+
+**Around the world**
+
+| Look | What you get | When |
+| --- | --- | --- |
+| Lunar New Year | Rising sky lanterns, red and gold | From 5 PM the day before, 16 days |
+| Ramadan | Moons, gold lights and a lantern | The whole month |
+| Eid | Moons and stars, green and gold | 4 days, for both Eids |
+| Nowruz | Petals, pastel lights and fresh sprouts | 13 days from the first day of spring |
+| Holi | Clouds of colored powder | 3 days |
+| Passover | Petals, blue lights and a silver cup | From 5 PM on the first evening, 9 days |
+| Songkran | Water from above and paper flags | April 13 to 15 |
+| Vesak | Sky lanterns, gold lights and a lotus | The full moon day |
+| Canada Day | Red and white fireworks and a maple leaf | July 1 |
+| Bastille Day | Blue, white and red fireworks | July 14 |
+| Rosh Hashanah | Stars, honey gold lights and an apple | From 5 PM on the first evening, 3 days |
+| Mid-Autumn | Sky lanterns, red lights and a mooncake | 3 days |
+| Oktoberfest | Blue and white, and a pretzel | Until the first Sunday of October, or a little longer |
+| Navratri | Confetti, bright lights and dandiya sticks | 10 days |
+| Diwali | Golden fireworks and an oil lamp | 5 days |
+| Day of the Dead | Marigolds, paper flags and a sugar skull | November 1 and 2 |
+| Bonfire Night | Fireworks, warm lights and a campfire | November 5 |
+| Hanukkah | Stars, blue lights and a candle | From 5 PM on the first evening, 9 days |
+
+**Seasons**
+
+| Look | What you get | When |
+| --- | --- | --- |
+| Spring | Petals in the wind and a blossom | 3 months |
+| Summer | Fireflies and a warm sun | 3 months |
+| Autumn | Falling leaves in warm colors | 3 months |
+| Winter | Snow, icy lights and a snowflake | 3 months |
+
+### Picking one
+
+Pick a look and it stays until you press **Off**. Or switch on **On by date**, and each one comes and goes by itself. You choose which ones take part, and each shows its next dates. The best known days in your country are already chosen.
+
+The dates that move every year are worked out for you. The seasons follow your half of the world, and days like Mother's Day and Thanksgiving follow your country. Holidays that depend on seeing the moon can be a day off where you live. Vesak uses the date of Singapore and Thailand, and in some years Sri Lanka has it a month earlier. Your own settings are still there afterwards.
+
+### Song bars and lights
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-bars.png" alt="Song bars in two groups: four from Spotify, and ten of the new ones" width="760"></p>
 
 | Setting | Does |
 | --- | --- |
-| Song bar | Any of the six bars, all year. The lightsaber comes in six colors |
-| Lights at the top | A string of lights along the top of Spotify |
-| Rainbow volume | The volume bar turns into a rainbow when it's all the way up |
+| Song bar | Any of the 50 bars, all year: 4 from Spotify and 46 made by nolifepops |
+| Lights at the top | Bulbs, paper lanterns, hearts or flags along the top of Spotify |
 
-Typing **THX1138** in Spotify's search gives you the lightsaber too.
-
-<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-fun.png" alt="The Fun page with holidays, song bars and lights" width="760"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/wallpaper-studio-fun.png" alt="The Fun page, with the looks from Spotify at the top and the ones made by nolifepops below, each with its own icon" width="760"></p>
 
 ## Rules
 
@@ -167,7 +250,7 @@ A rule says what to show and when. Play a song, click one of its genres or moods
 | Playlist or album | Your gym playlist gets the Party look |
 | Time of day | 22:00 to 6:00 gets something dark |
 
-A rule can show a picture, a set, the cover or its colors, and it can change the look too. If more than one fits, the highest in the list wins. The arrow moves a rule up.
+A rule can show a picture, a set, a ready-made wallpaper, the cover or its colors, and it can change the look too. If more than one fits, the highest in the list wins. The arrow moves a rule up.
 
 ## Share
 
@@ -180,6 +263,8 @@ A rule can show a picture, a set, the cover or its colors, and it can change the
 - Spotify can't play MP4 videos, so videos have to be WebM. GIFs always work.
 - The biggest file you can add is 500 MB.
 - Your pictures stay on your PC. They are only in a file when you save one yourself.
+- Ready-made wallpapers are downloaded from GitHub when you first use them, about half a megabyte each. Without internet you see your own picture until it's back.
+- Genres come from Spotify and get checked against Wikidata, the database behind Wikipedia. It only gets Spotify's IDs of the song, the album and the artist, and only when you have a genre rule or the menu is open.
 - Tested on Windows 11. Nothing in it needs Windows, but it hasn't been tried on macOS or Linux yet.
 
 ## Removing it
@@ -195,8 +280,10 @@ Remove the theme in the Marketplace, or install another one. Want to keep your p
 Made by **Pops** · [GitHub](https://github.com/LostMorality) · Discord: **nolifepops** · [More extensions](https://github.com/LostMorality/spicetify-extensions)
 
 - Runs on [Spicetify](https://github.com/spicetify/cli).
+- Genres are checked with [Wikidata](https://www.wikidata.org), whose data is free for everyone (CC0).
 - Sharpening uses two models by [Philip Hofmann](https://github.com/Phhofm/models), 4xNomos2_realplksr_dysample and 4xLSDIRCompactC3 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). They were changed for this theme: made smaller and put in another file format.
-- Photos in these pictures, all CC0: [Lake Bled](https://commons.wikimedia.org/wiki/File:Lake-bled-1951708.jpg) · [desert at night](https://commons.wikimedia.org/wiki/File:Clear_Desert_Night_Sky_(Unsplash).jpg) · [foggy forest](https://commons.wikimedia.org/wiki/File:Evergreen_forest_wreathed_in_fog_(Unsplash).jpg) · [dunes](https://commons.wikimedia.org/wiki/File:Adventurous_Desert_Hikes_(Unsplash).jpg) · [snowy mountain](https://commons.wikimedia.org/wiki/File:Chairlift_on_foggy_mountain_(Unsplash).jpg).
+- The ready-made wallpapers are free photos (CC0 or public domain). [Who took them](https://github.com/LostMorality/spicetify-extensions/blob/wallpapers/README.md).
+- Other photos in these pictures, all CC0: [Lake Bled](https://commons.wikimedia.org/wiki/File:Lake-bled-1951708.jpg) · [desert at night](https://commons.wikimedia.org/wiki/File:Clear_Desert_Night_Sky_(Unsplash).jpg) · [foggy forest](https://commons.wikimedia.org/wiki/File:Evergreen_forest_wreathed_in_fog_(Unsplash).jpg) · [dunes](https://commons.wikimedia.org/wiki/File:Adventurous_Desert_Hikes_(Unsplash).jpg) · [snowy mountain](https://commons.wikimedia.org/wiki/File:Chairlift_on_foggy_mountain_(Unsplash).jpg).
 
 ## License
 
