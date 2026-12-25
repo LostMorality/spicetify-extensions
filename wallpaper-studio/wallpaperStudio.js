@@ -1,6 +1,6 @@
 // NAME: Wallpaper Studio
 // AUTHOR: Pops
-// VERSION: 1.2.2
+// VERSION: 1.2.3
 // DESCRIPTION: Your own picture, GIF or video as your Spotify theme. Change everything.
 
 // Update notice: start (shared by all of our extensions)
@@ -9,7 +9,7 @@
 (function updateNotice() {
 	"use strict";
 
-	const ME = {"id":"wallpaper-studio","name":"Wallpaper Studio","version":"1.2.2","files":["wallpaperStudio.js","user.css"],"icon":"<path d=\"M2.75 2h10.5C14.22 2 15 2.78 15 3.75v8.5c0 .97-.78 1.75-1.75 1.75H2.75C1.78 14 1 13.22 1 12.25v-8.5C1 2.78 1.78 2 2.75 2zm0 1.5a.25.25 0 0 0-.25.25v6.19l2.72-2.72a.75.75 0 0 1 1.06 0l2.22 2.22 1.22-1.22a.75.75 0 0 1 1.06 0l2.72 2.72V3.75a.25.25 0 0 0-.25-.25H2.75zm10.5 9a.25.25 0 0 0 .25-.25v-.19L10.25 9.81l-1.22 1.22a.75.75 0 0 1-1.06 0L5.75 8.81 2.5 12.06v.19c0 .14.11.25.25.25h10.5zM11 7a1.25 1.25 0 1 0 0-2.5A1.25 1.25 0 0 0 11 7z\"/>"};
+	const ME = {"id":"wallpaper-studio","name":"Wallpaper Studio","version":"1.2.3","files":["wallpaperStudio.js","user.css"],"icon":"<path d=\"M2.75 2h10.5C14.22 2 15 2.78 15 3.75v8.5c0 .97-.78 1.75-1.75 1.75H2.75C1.78 14 1 13.22 1 12.25v-8.5C1 2.78 1.78 2 2.75 2zm0 1.5a.25.25 0 0 0-.25.25v6.19l2.72-2.72a.75.75 0 0 1 1.06 0l2.22 2.22 1.22-1.22a.75.75 0 0 1 1.06 0l2.72 2.72V3.75a.25.25 0 0 0-.25-.25H2.75zm10.5 9a.25.25 0 0 0 .25-.25v-.19L10.25 9.81l-1.22 1.22a.75.75 0 0 1-1.06 0L5.75 8.81 2.5 12.06v.19c0 .14.11.25.25.25h10.5zM11 7a1.25 1.25 0 1 0 0-2.5A1.25 1.25 0 0 0 11 7z\"/>"};
 	const REPO = "LostMorality/spicetify-extensions";
 	const NOTES = [
 		`https://raw.githubusercontent.com/${REPO}/main/versions.json`,
@@ -2042,6 +2042,7 @@ void main() {
 	// Genre finder: start (shared by Discover Feed, Song Genres and Wallpaper Studio)
 	const genreFinder = (() => {
 		let stopped = false;
+		const mine = new Set();
 		const idOf = (uri) => String(uri ?? "").split(":")[2] ?? "";
 		const words = (text) => String(text ?? "").replace(/^#/, "").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -2130,6 +2131,8 @@ void main() {
 		async function feedOf(uri, offset = 0) {
 			const feed = (await ask({ watchFeedUri: uri, limit: 25, offset })).getWatchFeedForEntity;
 			const songs = (feed?.items ?? []).map((item) => item?.data ?? item?.content?.data).filter((song) => song?.uri);
+			const feeds = (shared.feeds ??= new Map());
+			for (const tag of songs.flatMap((song) => song.discoveryFeedHashtags ?? [])) if (typeof tag?.title === "string" && tag.uri && feeds.size < 500) feeds.set(tag.uri, tag.title.replace(/^#/, "").trim());
 			return {
 				songs: songs.map((song) => ({
 					uri: song.uri,
@@ -2142,44 +2145,47 @@ void main() {
 
 		// Spotify tags songs with moods as well ("romcom", "cocktail hour"). These are the ones that name no music.
 		const MOODS = new Set(
-			`academic|acceptance|admiration|advent|adventurecore|affectionate|after hours|aggressive|agitated|alien|aliencore|alone|always single|amazed|ambivalent|
-amped|anemoiacore|angelcore|angry|angst|animal singing|animecore|annoyed|anti-anxiety|anti-depression|apathetic|apocalyptic|appreciation|aquacore|
-art deco|artisan|athleisure|authentic|autumn|avoidant|backwoods|baddie|balletcore|bitter|bittersweet|black cat|bliss|blokecore|
-blood boiling|bold|borscht|boujee|brat autumn|bravado|breakup|broken transmission|brutalism|calm|calm before the storm|calm meditation|campfire|campy|
-cathartic|charming|chatty|cheerful|children's stories|chill|chill dinner|chill guitar|chill instrumental|chill lounge|chill morning|cinnamon roll|
-classic cinema vibes|classy|clean girl|cleancore|cleansing|clowncore|club|coastal cowgirl|coastal grandmother|cocktail hour|cold|combative|comforting|
-coming of age|compassionate|confidence|conquering|contented|corecore|corporate|cottagecore|courageous|coy|cozy|cray cray|creamy|creative|creepypasta|
-cringe|crying|crypto|cubism|cuddlecore|cuddly|curious|cutecore|cutesy|cynical|dadaism|dark|dark academia|de stijl|decora|deep flow|defiant|delightful|
-delulu|desiderium|desperate|determination|devocore|diner|disappointed|distant|dollcore|doomscrolling|dopamine|downtown vibes|drained|dramatic|dreamcore|
-dreamy|drippy|druid|dynamic|dystopian|e-questrian|ecstatic|edgy|eerie|eldritch|emotional|empathy|empowering|energetic|energizing|energy|enigmatic|
-enlightened|entertaining|enthusiastic|epic|epic battle|equestrian|escapism|ethereal|euphoric|evocative|exciting|existential dread|expressionism|
-expressive|fairycore|fancy|fanficore|fantasizing|far out|farmers market|fast|fast fashion|fatigued|fearful|feel good|feel happy|femme fatale|film feels|
-film noir|flannel|flapper|flashcore|flopcore|fogcore|fomo|foodie|forceful|forlorn|freaky|freedom|french cafe|frenetic|friendly|frustrated|frutiger aero|
-frutiger metro|full on|fun|funny|futurism|game night|gamecore|gearhead|geeky|gentle|genuine|ghostly|gloomcore|gloomy|goblin mode|goblincore|golden hour|
-golden oldies|golden retriever|good mood|good vibes|gorpcore|granola vibes|grimdark|grind time|gurokawa|gurokawaii|guttural|gyaru|hacker|hallyu|happy|happy pop|
-happy instrumental|happy monday|happy morning|heartache|heartbroken|hectic|heist|high vibe|hopecore|hopeful|hopeless|hot chocolate|hubris|hype|ikigai|
-impressionism|independence|infatuated|influential|innocence|innovative|inspirational|intense|introspective|irreverent|island vibes|isolated|iykyk|
-jilted|joyful|joyride|kidcore|kindness|kitsch|kogal|lagom|laid back|late night|latkes|lethargic|light|light academia|lighthearted|limerence|liminal|lit|
-lonely|loud|lounging|love|lovecore|lovecraftian|lovesick|low energy|lowkey|lycanthropic|magical|maidcore|main character|make out|manga|manifesting|
-mashed potatoes|mayhem|mcbling|mcbling baddie|melancholy|melatonin|mellow|melodramatic|metalheads|mid-century|mid-century modern|mindful|minimalism|
-misanthropic|modernism|monk|monologue|mood|mood music|moody|mordant|morute|motivation|museum|mushy|muted|mysterious|mystical|nature sounds|nautical|
-nerdy|nervous|neutral|night drive|night music|nightrun|nonchalant|none of your business|northern lights|nostalgia|nostalgiacore|obsessed|odecore|
-old money|old west|oldies|optimistic|otherkin|outsider|over caffeinated|overthinking|paladin|pampering|panicked|party animal|passenger princess|
-passionate|pastel|pastoral|patient|peaceful|pensive|peppy|perseverance|perspective|pessimistic|pet calming|pink pilates princess|pink princess|pirate|
-pixie|plaintive|plastique chic|playful|pleasant|poetic|poptimism|posi|posicore|positive|post-apocalyptic|post-modern|powerful|princesscore|
-procrastinating|profound|prohibition|proud|pump up|pumpkin spice|punchy|puppy love|quiet|rainy day|rebellious|reflective|relaxing|relaxing acoustic|
-relaxing guitar|relaxing instrumental|relaxing lounge|relaxing meditation|relaxing morning|relaxing piano|relaxing rain|relaxing reading|relaxing spa|
-relaxing strings|relaxing violin|relief|reminiscing|restorative|retrofuturism|romantasy|romantic|romanticized|romcom|roots and culture|royalcore|sad|
-sad girl|scenecore|sci-fi|seclusion|secret admirer|sehnsucht|self-sabotaging|sensational|serotonin|shabby chic|shrine|silly|sillycore|sincere|sirencore|
-skatecore|sleep|sleeping in|sleepy weepy|slow|slowed|slushy|small room|smooth|smorgasbord|snowdrop|snowy|soft|softie|soggy|solace|solitude|somber|
-soothing|soppy|sorcerer|soulful|spacious|speakeasy|spiritual|spooky|spring|sticky|stimming|stomping grounds|stressed|suburbia|summer|sunrise|sunset|
-surf crush|surreal|surrealism|suspense|sweater weather|tailspin|tasty|teddy bear|tender|tenebrous|theatrical|thrilled|tiki|time travel|tough|tranquil|
-transcendental|travel|twilight|twinkly|uncanny|unenthused|uninhibited|unrequited love|unsettled|unwinding|upbeat|uplifting|upset|uptown vibes|vampiric|
-van life|velvety|ventcore|venting|vibing|victorian|villain|vintage|vintage hollywood|vlog|voicemail|voidcore|volatile|vulnerable|wanderlust|warlock|
-warm|warm fuzzy feeling|webcore|weightless|weirdcore|whale song|whalecore|whimsical|whimsigoth|wild|wild & free|wild west|winter|wistful|witchcore|
-witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s*/)
+			`1920s|70s movies|academic|acceptance|admiration|advent|adventurecore|affectionate|after hours|aggressive|agitated|alien|aliencore|alone|always single|
+amazed|ambivalent|amped|anemoiacore|angelcore|angry|angst|animal singing|animecore|annoyed|anti-anxiety|anti-depression|apathetic|apocalyptic|appreciation|
+aquacore|art deco|artisan|athleisure|atmospheric|atompunk|authentic|autumn|avoidant|backwoods|baddie|balletcore|bitter|bittersweet|black cat|black comedy|
+black noise|bliss|blokecore|blood boiling|bold|borscht|boujee|brat autumn|bravado|breakup|brutalism|calm|calm before the storm|calm meditation|campfire|
+campy|cathartic|charming|chatty|cheerful|children's stories|chill|chill baile|chill dinner|chill guitar|chill instrumental|chill lounge|chill morning|
+cinnamon roll|classic cinema vibes|classical dinner|classical sleep|classy|clean comedy|clean girl|cleancore|cleansing|clowncore|club|coastal cowgirl|
+coastal grandmother|cocktail hour|cold|combative|comedy|comforting|coming of age|compassionate|confidence|conquering|contented|copium|corecore|corporate|
+cottagecore|cottagegoth|country party|courageous|cowboy|cowboy western|coy|cozy|cray cray|creamy|creative|creepypasta|cringe|crying|crypto|cubism|
+cuddlecore|cuddly|curious|cutecore|cutesy|cybercore|cybergoth|cyberpunk|cynical|czech fairy tales|dadaism|dance party|dark|dark academia|de stijl|decora|
+deep flow|defiant|delightful|delulu|desiderium|desperate|determination|diner|disappointed|distant|dollcore|doomscrolling|dopamine|downtown vibes|draincore|
+drained|dramatic|dreamcore|dreamy|drippy|druid|dynamic|dystopian|e-questrian|ecstatic|edgy|eerie|eldritch|emotional|empathy|empowering|energetic|
+energizing|energy|enigmatic|enlightened|entertaining|enthusiastic|epic|epic battle|equestrian|escapism|ethereal|euphoric|evocative|exciting|
+existential dread|expressionism|expressive|fairycore|fancy|fanficore|fantasizing|far out|farmers market|fast|fast fashion|fatigued|fearful|feel good|
+feel happy|femme fatale|film feels|film noir|flannel|flapper|flopcore|fogcore|fomo|foodie|forceful|forlorn|freaky|freedom|french cafe|frenetic|friendly|
+frustrated|frutiger aero|frutiger metro|fun|funny|futurism|game night|gamecore|gearhead|geeky|gentle|genuine|ghostly|gloomcore|gloomy|goblin mode|
+goblincore|golden hour|golden oldies|golden retriever|good mood|good vibes|gorpcore|granola vibes|grimdark|grind time|gurokawa|gurokawaii|guttural|gyaru|
+hacker|hallyu|happy|happy instrumental|happy monday|happy morning|happy pop|heartache|heartbroken|hectic|heist|high vibe|hopecore|hopeful|hopeless|
+hopeless romantic|hot chocolate|hubris|hugot|hype|ikigai|impressionism|independence|indieheads|infatuated|influential|innocence|innovative|inspirational|
+intense|introspective|irreverent|island vibes|isolated|iykyk|jazzy|jilted|jirai kei|joyful|joyride|kidcore|kindness|kitsch|kogal|kvlt|lagom|laid back|
+late night|latin dinner|latkes|lethargic|light|light academia|lighthearted|limerence|liminal|lit|lonely|loud|lounging|love|lovecore|lovecraftian|lovesick|
+low energy|lowkey|lycanthropic|magical|maidcore|main character|make out|malay|mallgoth|manga|manifesting|mashed potatoes|mayhem|mcbling|mcbling baddie|
+melancholy|melatonin|mellow|melodramatic|metalheads|mid-century|mid-century modern|mindful|misanthropic|modernism|monk|monologue|mood|mood music|
+mood swing|moody|mordant|morning classical|morning jazz|morute|motivation|museum|mushy|muted|mysterious|mystical|nature sounds|nautical|nerdy|nervous|
+neutral|new comedy|night drive|night music|nonchalant|none of your business|northern lights|nostalgia|nostalgiacore|obsessed|odecore|old money|old west|
+oldies|optimistic|otherkin|outsider|over caffeinated|overthinking|paladin|pampering|panicked|party animal|passenger princess|passionate|pastel|pastoral|
+patient|peaceful|pensive|peppy|perseverance|perspective|pessimistic|pet calming|pink pilates princess|pink princess|pirate|pixie|plaintive|plastique chic|
+playful|pleasant|poetic|poptimism|posi|posicore|positive|post-apocalyptic|post-modern|power duo|power trio|powerful|princesscore|procrastinating|profound|
+prohibition|protest songs|proud|pump up|pumpkin spice|punchy|puppy love|quiet|radio drama|rainy day|rebellious|reflective|relaxing|relaxing acoustic|
+relaxing ambient|relaxing classical|relaxing electronic|relaxing guitar|relaxing indian|relaxing instrumental|relaxing jazz|relaxing lounge|
+relaxing meditation|relaxing morning|relaxing piano|relaxing pop|relaxing rain|relaxing reading|relaxing spa|relaxing strings|relaxing violin|relief|
+reminiscing|restorative|retrofuturism|rivethead|rock legend|romantasy|romantic|romanticized|romcom|royalcore|sad|sad girl|scene|sci-fi|seclusion|
+secret admirer|sehnsucht|self-sabotaging|sensational|serotonin|shabby chic|shrine|silly|sillycore|sincere|sirencore|skatecore|sleep|sleeping in|
+sleepy weepy|slow|slowed|slushy|small room|smooth|smorgasbord|snowdrop|snowy|social media pop|soft|softie|soggy|solace|solarpunk|solitude|somber|soothing|
+soppy|sorcerer|soulful|spacious|speakeasy|spiritual|spooky|spring|steampunk|sticky|stimming|stomping grounds|stressed|suburbia|summer|sunday morning jazz|
+sunrise|sunset|surf crush|surreal|surrealism|suspense|sweater weather|tailspin|tasty|teddy bear|tender|tenebrous|terror|theatrical|theme songs|thrilled|
+tiki|time travel|tough|tranquil|transcendental|travel|twilight|twinkly|uncanny|unenthused|uninhibited|unrequited love|unsettled|unwinding|upbeat|uplifting|
+upset|uptown vibes|vampiric|van life|vegan straight edge|velvety|ventcore|venting|vibing|victorian|viking|villain|vintage|vintage hollywood|
+vintage western|vlog|voicemail|voidcore|volatile|vulnerable|wanderlust|warlock|warm|warm fuzzy feeling|webcore|weightless|weirdcore|whale song|whalecore|
+whimsical|whimsigoth|wild|wild & free|wild west|winter|winter classical|wistful|witchcore|witchy|wizardcore|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s*/)
 		);
-		const genresIn = (tags) => tags.filter((tag) => !MOODS.has(tag));
+		const genresIn = (tags) => tags.filter((tag) => !MOODS.has(tag) && !saysNothing(placeless(keyOf(tag))));
 
 		function mostCommon(songs) {
 			const counts = new Map();
@@ -2187,8 +2193,10 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag]) => tag);
 		}
 
-		// The song's own tags, or else the ones of its album or artist.
-		async function tagsOf({ uri, title, album, artist }) {
+		// The song's own tags, or else the ones of its album or artist. Whoever has the tags already can bring them.
+		async function tagsOf({ uri, title, album, artist, tags: brought }) {
+			const given = (brought ?? []).map(words).filter(Boolean);
+			if (given.length && genresIn(given).length === given.length) return { tags: given, own: true };
 			// This part of Spicetify can be ready later than the rest.
 			for (let i = 0; i < 100 && !stopped && !canAsk(); i++) await new Promise((resolve) => setTimeout(resolve, 100));
 			if (idOf(album)) {
@@ -2196,8 +2204,17 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 				const all = [];
 				let song = null;
 				let page = 0;
+				let missed = false;
 				for (let offset = 0, i = 0; i < 4 && song?.uri !== uri; i++) {
-					const { songs, next } = await feedOf(from, offset);
+					const part = await feedOf(from, offset).catch((error) => {
+						if (!all.length && !genresIn(given).length) throw error;
+					});
+					// What came before still counts, and the rest is asked for again later.
+					if (!part) {
+						missed = true;
+						break;
+					}
+					const { songs, next } = part;
 					all.push(...songs);
 					// An album can have two songs of the same name, so the name only counts when the song itself isn't there.
 					const found = songs.find((one) => one.uri === uri) ?? (song ? null : songs.find((one) => one.name === title));
@@ -2213,28 +2230,48 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 						const again = await feedOf(from, page).catch(() => null);
 						tags = [...new Set([...tags, ...genresIn(again?.songs.find((one) => one.uri === song.uri)?.tags ?? [])])];
 					}
-					if (tags.length) return { tags, own: true };
+					tags = [...new Set([...genresIn(given), ...tags])];
+					if (tags.length) return { tags, own: true, missed };
 				}
+				if (genresIn(given).length) return { tags: genresIn(given), own: true, missed };
 				const near = mostCommon(all);
-				if (near.length) return { tags: near, own: false };
+				if (near.length) return { tags: near, own: false, missed };
+				if (missed) throw new Error("a part of the album is missing");
 			}
+			if (genresIn(given).length) return { tags: genresIn(given), own: true };
 			return { tags: idOf(artist) ? mostCommon((await feedOf(`spotify:watch-feed:artist:${idOf(artist)}`)).songs) : [], own: false };
 		}
 
 		/* Wikidata: the free database behind Wikipedia. It knows Spotify's ids, so nothing is matched by name. */
 
+		// Its search is often too busy. Then it gets a break, a longer one each time, and the songs asked for
+		// meanwhile go on without it. That is a failure, not "nothing found", so they are asked again later.
 		const wikidata = async (question) => {
+			const rest = (shared.rest ??= { until: 0, times: 0 });
+			if (Date.now() < rest.until) throw new Error("Wikidata is busy");
 			const url = `https://www.wikidata.org/w/api.php?${new URLSearchParams({ format: "json", origin: "*", ...question })}`;
 			const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
-			if (!response.ok) throw new Error(`Wikidata answered ${response.status}`);
-			const answer = await response.json();
-			if (answer?.error) throw new Error(`Wikidata: ${answer.error.info ?? answer.error.code}`);
+			const answer = await response.json().catch(() => null);
+			const { code = "", info = code } = answer?.error ?? {};
+			if ([429, 503].includes(response.status) || /busy|maxlag|ratelimit/i.test(`${code} ${info}`)) {
+				// Either a number of seconds or a date.
+				const later = response.headers?.get?.("retry-after") ?? "";
+				const asked = Number(later) * 1000 || Date.parse(later) - Date.now() || 0;
+				// Several questions run at once. A shorter wait never cuts a longer one short.
+				rest.until = Math.max(rest.until, Date.now() + Math.min(900000, Math.max(asked, 30000 * 2 ** Math.min(rest.times++, 5))));
+				throw new Error("Wikidata is busy");
+			}
+			if (!response.ok || !answer) throw new Error(`Wikidata answered ${response.status}`);
+			if (answer.error) throw new Error(`Wikidata: ${info}`);
+			if (question.list === "search") rest.times = 0;
 			return answer;
 		};
 
 		const factsOf = remembering(async (key) => {
 			const found = await wikidata({ action: "query", list: "search", srlimit: 1, srsearch: `haswbstatement:${key}` });
-			const entity = found.query?.search?.[0]?.title;
+			// An answer without a list isn't "nothing found".
+			if (!Array.isArray(found.query?.search)) throw new Error("Wikidata gave no list");
+			const entity = found.query.search[0]?.title;
 			if (!/^Q\d+$/.test(entity ?? "")) return [];
 			const claims = (await wikidata({ action: "wbgetclaims", property: "P136", entity })).claims?.P136 ?? [];
 			const rank = (claim) => (claim.rank === "preferred" ? 0 : 1);
@@ -2249,6 +2286,58 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			return ids.map((id) => words(entities?.[id]?.labels?.en?.value)).filter(Boolean);
 		}, 200);
 
+		/* MusicBrainz: what its users call the artists. Its server is too slow to be asked for every song, so
+		   build-artists.mjs makes one small file out of its data. Only that file is loaded, no names or ids are sent.
+		   The file has its own license (CC BY-NC-SA 3.0), see the README next to it. */
+
+		const ARTISTS_URL = "https://cdn.jsdelivr.net/gh/LostMorality/spicetify-extensions@main/genre-data/artists.txt";
+		const ID_PART = 8;
+		const LETTERS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+		// The first line names the genres. Every other one is an artist: the start of the Spotify id, then three
+		// letters for each genre, two for which and one for how many say so. The lines are sorted.
+		function readArtists(text) {
+			const end = text.indexOf("\n");
+			const [mark, ...list] = text.slice(0, end).split("|");
+			if (mark !== "artists 1") throw new Error("the artist file has another format");
+			return (id) => {
+				const wanted = id.slice(0, ID_PART);
+				let [low, high] = [end + 1, text.length];
+				while (low < high) {
+					const start = text.lastIndexOf("\n", (low + high) >> 1) + 1;
+					const line = Math.max(start, low);
+					const stop = text.indexOf("\n", line) < 0 ? text.length : text.indexOf("\n", line);
+					const key = text.slice(line, line + ID_PART);
+					if (key === wanted) {
+						const codes = text.slice(line + ID_PART, stop).match(/.{3}/g) ?? [];
+						return codes.map((code) => ({ name: words(list[LETTERS.indexOf(code[0]) * LETTERS.length + LETTERS.indexOf(code[1])]), share: Number(code[2]) / 9 })).filter(({ name }) => name);
+					}
+					if (key < wanted) low = stop + 1;
+					else high = line;
+				}
+				return [];
+			};
+		}
+
+		// One copy for all extensions, loaded when the first song needs it. No file there is an answer as well.
+		function artistFile() {
+			shared.artists ??= (async () => {
+				const response = await fetch(ARTISTS_URL, { signal: AbortSignal.timeout(20000) });
+				if (response.status === 404) return () => [];
+				if (!response.ok) throw new Error(`the artist file answered ${response.status}`);
+				return readArtists(await response.text());
+			})().catch((error) => {
+				console.warn("[Genres]", error?.message ?? error);
+				setTimeout(() => (shared.artists = null), 300000);
+				throw error;
+			});
+			return shared.artists;
+		}
+		async function listedFor(artist) {
+			const id = /^spotify:artist:(\w{22})$/.exec(artist ?? "")?.[1];
+			return id ? (await artistFile())(id) : [];
+		}
+
 		// The property for the Spotify id of a song, an album and an artist.
 		async function facts({ uri, album, artist }) {
 			// Only real ids: the address of a local file has names in it.
@@ -2256,67 +2345,130 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 				const id = new RegExp(`^spotify:${kind}:(\\w+)$`).exec(from ?? "")?.[1];
 				return id ? factsOf(`${property}=${id}`) : [];
 			};
-			const answers = await Promise.allSettled([about("P2207", "track", uri), about("P2205", "album", album), about("P1902", "artist", artist)]);
-			const [song, record, person] = answers.map((answer) => answer.value ?? []);
-			return { song, album: record, artist: person, complete: answers.every((answer) => answer.status === "fulfilled") };
+			// A slow one doesn't hold up what the others know.
+			const inTime = (request) => timed(Promise.resolve(request), 4500);
+			const answers = await Promise.allSettled([about("P2207", "track", uri), about("P2205", "album", album), about("P1902", "artist", artist), listedFor(artist)].map(inTime));
+			const [song, record, person, listed] = answers.map((answer) => answer.value ?? []);
+			return { song, album: record, artist: person, listed, complete: answers.every((answer) => answer.status === "fulfilled") };
 		}
 
 		/* Both together. A genre that several of them name counts more than one that only a single one does. */
 
-		const SAME = { "rhythm and blues": "r&b", rnb: "r&b", "korean pop": "k pop", "japanese pop": "j pop", "electronic dance": "edm", "intelligent dance": "idm", "jazzy pop": "jazz pop", "heavy metal": "metal", "african popular": "afropop", hiphop: "hip hop" };
-		const BROAD = "pop|rock|hip hop|rap|trap|drill|house|metal|punk|indie|r&b|country|soul|folk|jazz|electronic|dance|alternative|edm|reggae";
-		// "00s pop" is pop, and Spotify calls songs from all over the world "english hip hop".
-		const PLACED = new RegExp(`^(?:\\d0s|american|english|british|canadian|australian) (?=(?:${BROAD})$)`);
-		const NO_GENRE = new Set(["", "popular", "vocal", "music", "singing", "song", "album"]);
+		const SAME = { "synth pop": "synthpop", "electro pop": "electropop", dnb: "drum and bass", "drum n bass": "drum and bass", "gangsta rap": "gangster rap", "corrido tumbado": "corridos tumbados", "contemporary r&b": "r&b", "contemporary rhythm and blues": "r&b", "korean hip hop": "k rap", "k hip hop": "k rap", "korean rock": "k rock", "japanese rock": "j rock", "anime song": "anime", anisong: "anime", "funk brasileiro": "brazilian funk", "regional mexican": "musica mexicana", "psychedelic trance": "psytrance", "goa trance": "goa psytrance", "euro disco": "eurodisco", "rock & roll": "rock and roll", "rock n roll": "rock and roll", "doowop": "doo wop", "hiphop rap": "hip hop", "baile funk": "brazilian funk", "funk carioca": "brazilian funk", "favela funk": "brazilian funk", "rhythm and blues": "r&b", rnb: "r&b", "korean pop": "k pop", "japanese pop": "j pop", "electronic dance": "edm", "intelligent dance": "idm", "jazzy pop": "jazz pop", "heavy metal": "metal", "african popular": "afropop", hiphop: "hip hop", alternative: "alternative rock", "punk rock": "punk", "traditional heavy metal": "metal", happycore: "happy hardcore", "indian film": "filmi", "stage and screen": "soundtrack", "film soundtrack": "soundtrack", "movie soundtrack": "soundtrack", "television soundtrack": "soundtrack", musical: "musicals", "show tune": "show tunes", nederhop: "dutch hip hop", minimalist: "minimalism", rapping: "rap", "ethiopian jazz": "ethio jazz", "musica popular brasileira": "mpb", "western classical": "classical", "classical chillout": "classical", "trap latino": "latin trap", schlagerparty: "party schlager", "punk international": "punk", "elevator music": "elevator" };
+		// "00s pop" is pop, "relaxing jazz" is jazz, "uk post-punk" is post-punk, and Spotify calls songs from all
+		// over the world "english hip hop". Some of these are genres of their own, though.
+		const PLACED = /^(?:\d0s|american|english|british|canadian|australian|uk|classic|early|old school|modern|vintage|underground|relaxing|relax|chill|calm|happy|sad|slow) (?=.)/;
+		const OWN_KIND = new Set(["classic rock", "modern rock", "american folk", "uk drill", "uk hip hop", "uk grime", "uk hardcore", "uk dance", "uk house"]);
+		// These say something only together with the word in front of them.
+		const VAGUE = new Set(["wave", "core", "group", "band", "era", "step", "club", "style", "bass", "beats", "beat", "hardcore", "classics", "oldies", "worship", "gaze", "boy group", "girl group", "gen k pop", "espanol", "nova", "up", "piano", "guitar"]);
+		// Where somebody is from or what they sing in is no kind of music by itself. "French house" still is one.
+		const FROM = "american|arabic|argentinian|australian|austrian|belgian|brazilian|british|canadian|chilean|chinese|colombian|croatian|czech|danish|dutch|english|estonian|filipino|finnish|french|german|greek|hebrew|hindi|hungarian|icelandic|indian|indonesian|irish|israeli|italian|japanese|korean|malay|mexican|norwegian|persian|polish|portuguese|romanian|russian|scottish|serbian|slovak|spanish|swedish|swiss|taiwanese|tamil|telugu|thai|turkish|uk|ukrainian|usa|vietnamese|welsh";
+		const NO_GENRE = new Set(["", "popular", "vocal", "music", "singing", "song", "album", "world", "roots", "groove", "hauntology", ...FROM.split("|")]);
 		const NAMES = { "k pop": "k-pop", "j pop": "j-pop" };
 		const spelled = (genre) => genre.replace(/(?<=.) music$/, "").replace("hip-hop", "hip hop").trim();
 		function keyOf(genre) {
-			const plain = spelled(genre).replace(/[-‐‑–]/g, " ");
+			const plain = spelled(genre).normalize("NFD").replace(/\p{M}/gu, "").replace(/[-‐‑–]/g, " ").replace(/\bdnb$/, "drum and bass");
 			return Object.hasOwn(SAME, plain) ? SAME[plain] : plain;
 		}
-		const partOf = (small, big) => big.length > small.length && big.endsWith(` ${small}`);
+		// Which genre belongs to which, for those whose name doesn't say it. "Thrash metal" ends with "metal", so it isn't here.
+		const PARENTS = new Map(
+			`tekk<hardtekk|hard techno<hardtekk,tekk,tekno,schranz,freetekno,hardtek,tribecore|techno<hard techno,minimal,acid techno,detroit techno,bleep|hard dance<hardstyle,jumpstyle,hands up,donk,makina|hardstyle<rawstyle,gym hardstyle,euphoric hardstyle,reverse bass|
+hardcore techno<gabber,happy hardcore,speedcore,frenchcore,uptempo hardcore,terrorcore,mainstream hardcore,industrial hardcore,early hardcore|gabber<hardcore techno|electronic<techno,house,trance,edm,ambient,idm,electro,electronica,drum and bass,dubstep,breakbeat,downtempo,trip hop,hard dance,uk garage,bass,synthwave,breakcore,footwork,vaporwave,hyperpop,chiptune,glitch,witch house,future bass,indietronica,synthpop,dance,eurodance,electroclash,club|
+edm<big room,electro house,brostep,moombahton,complextro,future bass,slap house,future house,bass house,midtempo bass|drum and bass<jungle,neurofunk,liquid funk,jump up,dnb,techstep,breakcore,sambass|dubstep<brostep,riddim,riddim dubstep,melodic dubstep,deathstep,future garage|uk garage<2 step,speed garage,future garage,uk bass,bassline,grime,uk funky|house<garage house,big room,french touch,amapiano,gqom,kwaito,afro house,uk funky,balearic,jersey club|trance<goa,psy trance,psytrance,dream trance|
+ambient<drone,dark ambient,new age,space|breakbeat<big beat,nu skool breaks,breakbeat hardcore|synthwave<outrun,darksynth,retrowave,vapor synth|chillwave<vaporwave|vaporwave<mallsoft,future funk,vaporwave trap|dance<disco,house,eurodance,edm,club,hi nrg,freestyle|disco<italo disco,hi nrg,nu disco,eurodisco,euro disco|eurodance<italo dance,bubblegum dance,hands up,eurobeat|
+hip hop<rap,trap,drill,boom bap,gangster rap,gangsta rap,g funk,crunk,grime,phonk,memphis rap,horrorcore,plugg,rage,hyphy,east coast hip hop,west coast hip hop,conscious hip hop,cloud rap,emo rap,trip hop,lo fi beats,lo fi hip hop,chillhop,snap,bounce,turntablism|trap<rage,plugg,drill,mumble rap,trap soul,latin trap|chill beats<lo fi beats,lo fi hip hop,lofi,lo fi,chillhop|phonk<drift phonk,brazilian phonk,gym phonk,phonk brasileiro,house phonk|lo fi beats<chillhop,lo fi hip hop,lofi|rap<gangster rap,gangsta rap,melodic rap,mumble rap,drill|
+r&b<soul,new jack swing,quiet storm,trap soul,doo wop,funk,motown|soul<motown,neo soul,quiet storm,northern soul,philly soul|funk<p funk,go go,boogie,disco,brazilian funk|brazilian funk<funk mtg,funk mandelao,mandelao,funk automotivo,funk ostentacao,funk de bh|jazz<bebop,hard bop,swing,big band,bossa nova,ragtime,dixieland,fusion,crooner,gypsy jazz,vocal jazz,ethio jazz|swing<big band,electro swing|blues<boogie woogie,delta blues,jump blues,doo wop|
+rock<grunge,punk,metal,shoegaze,britpop,rockabilly,rock and roll,emo,krautrock,new wave,alternative,indie,post punk,surf,visual kei,aor,math rock,goth|rock and roll<rockabilly,surf rock,doo wop|alternative rock<grunge,britpop,shoegaze,indie rock,alternative,emo|punk<hardcore,oi,emo,ska punk,post punk,pop punk,crust,riot grrrl,screamo,no wave|post hardcore<screamo,emo,metalcore|emo<midwest emo,screamo,emo rap|post punk<cold wave,gothic rock,darkwave,new wave,goth|new wave<synthpop,neue deutsche welle,new romantic|cold wave<minimal wave|
+metal<metalcore,deathcore,djent,grindcore,nwobhm,mathcore,doom,sludge,nu metal,kawaii metal|metalcore<deathcore,mathcore|progressive metal<djent|death metal<deathcore,grindcore,goregrind|industrial<ebm,aggrotech,neue deutsche harte,electro industrial,industrial metal|industrial metal<neue deutsche harte|
+pop<k pop,j pop,c pop,mandopop,cantopop,synthpop,city pop,hyperpop,schlager,chanson,europop,afropop,bubblegum,teen pop,dance pop,electropop,latin pop,singer songwriter,turkish pop,arabesque,v pop,p pop,opm,ccm,girl group,boy band,a pop,t pop,i pop,q pop,mpb|k pop<k pop boy group,k pop girl group,korean ost,1st gen k pop,2nd gen k pop,3rd gen k pop,4th gen k pop,5th gen k pop|j pop<anime,j idol,city pop,vocaloid,shibuya kei,kayokyoku,enka,visual kei,anisong|j rock<visual kei|c pop<mandopop,cantopop,taiwanese pop|synthpop<electropop,futurepop,synthwave|electropop<hyperpop,indietronica|hyperpop<digicore,bubblegum bass,glitchcore|europop<eurodance|anime<anisong,anime rap,vocaloid|
+folk<singer songwriter,bluegrass,americana,fado,klezmer,neofolk,celtic,celtic folk,sea shanties,flamenco,nueva cancion,joropo,balkan brass,throat singing,mongolian folk,polka|country<bluegrass,americana,honky tonk,outlaw country,nashville sound,western swing,red dirt,cowboy western,bro country|americana<bluegrass,alt country|
+latin pop<latin|latin<salsa,bachata,merengue,cumbia,reggaeton,latin pop,urbano latino,bolero,son cubano,mariachi,ranchera,regional mexican,tango,vallenato,musica mexicana,tejano,latin trap,mambo,timba,corrido,norteno,banda,latin rock,bossa nova,samba,rock en espanol|urbano latino<reggaeton,latin trap,dembow,neoperreo|reggaeton<neoperreo,dembow,perreo|musica mexicana<corrido,corridos tumbados,norteno,banda,ranchera,mariachi,sierreno,regional mexican,tejano,corridos belicos|corrido<corridos tumbados,narcocorrido,corridos belicos|ranchera<mariachi|mariachi<ranchera|salsa<timba,boogaloo,salsa romantica|son cubano<mambo,trova|
+brazilian pop<brazilian|brazilian<samba,bossa nova,mpb,sertanejo,forro,pagode,axe,brazilian funk,tropicalia,brega,piseiro,choro|sertanejo<sertanejo universitario,agronejo|samba<pagode,samba rock,bossa nova|reggae<ska,dub,dancehall,rocksteady,roots reggae,lovers rock,ragga|dancehall<ragga,soca|afrobeats<afro pop,alte,afroswing,afro r&b|afropop<afrobeats,highlife,makossa,soukous,juju,mbalax,bongo flava,benga|afro house<amapiano,gqom|afropop<african|african<afrobeats,afrobeat,highlife,makossa,soukous,mbalax,benga,mbaqanga,bongo flava,isicathamiya,kwaito,amapiano|funk<afrobeat|
+classical<opera,baroque,romantic era,impressionist,contemporary classical,neoclassical,minimalism,chamber,choral,orchestral,solo piano,orchestra,early romantic era,late romantic era,symphony,string quartet,concerto,modern classical,20th century classical,medieval,renaissance|contemporary classical<minimalism,holy minimalism,compositional ambient,neoclassical,modern classical|neoclassical<modern classical|soundtrack<film score,score,video game,vgm,anime score,musicals,show tunes,movie tunes,disney,cinematic,epic|video game<chiptune,vgm,8 bit|vgm<chiptune,video game|musicals<show tunes,disney|
+indian folk<indian|bollywood<filmi,modern bollywood|indian<bollywood,filmi,bhangra,tollywood,kollywood,carnatic,hindustani classical,ghazal,punjabi pop,desi pop,indian pop,sufi,mollywood,tamil pop,telugu pop|bollywood<hindi pop|punjabi<bhangra,punjabi pop,punjabi hip hop|arabic pop<arabic|arabic<rai,khaleeji,dabke,shaabi,mahraganat,tarab|gospel<ccm,worship,spirituals|easy listening<lounge,exotica,crooner,elevator|schlager<volksmusik,discofox,party schlager,levenslied`
+				.split(/\|\s*/)
+				.flatMap((line) => {
+					const [parent, children] = line.split("<");
+					return children.split(",").map((child) => [child, parent]);
+				})
+				.reduce((all, [child, parent]) => all.set(child, [...(all.get(child) ?? []), parent]), new Map())
+		);
 
-		function rank({ tags = [], own = true, song = [], album = [], artist = [] }) {
+		// The wider genres around one, closest first: "melodic death metal", then "death metal", "metal", "rock".
+		function broader(key) {
+			const found = [];
+			let near = [key];
+			while (near.length && found.length < 30) {
+				const next = [];
+				for (const one of near) {
+					const parts = one.split(" ");
+					next.push(...parts.slice(1).map((_, i) => parts.slice(i + 1).join(" ")).filter((part) => part.length > 2 && !NO_GENRE.has(part) && !VAGUE.has(part)), ...(PARENTS.get(one) ?? []));
+				}
+				near = [...new Set(next)].filter((one) => one !== key && !found.includes(one));
+				found.push(...near);
+			}
+			return found;
+		}
+
+		const partOf = (small, big) => big.length > small.length && big.endsWith(` ${small}`);
+		// These say so little that a narrower genre goes first when they are close.
+		const WIDE = new Set("pop|rock|electronic|dance|edm|alternative rock|indie|folk|jazz|latin|hip hop|rap|r&b|metal|electronica|classical|soundtrack|singer songwriter|ballad|experimental|african|brazilian|indian|arabic|pop rock|indie pop|dance pop|indie rock".split("|"));
+		const widerOnes = new Map();
+		function belongsTo(small, big) {
+			if (!widerOnes.has(small)) {
+				widerOnes.set(small, new Set(broader(small)));
+				if (widerOnes.size > 1000) widerOnes.delete(widerOnes.keys().next().value);
+			}
+			return partOf(big, small) || widerOnes.get(small)?.has(big) === true;
+		}
+		let parentNames = null;
+		const isKnown = (key) => PARENTS.has(key) || WIDE.has(key) || (parentNames ??= new Set([...PARENTS.values()].flat())).has(key);
+		function placeless(key) {
+			if (OWN_KIND.has(key) || isKnown(key)) return key;
+			const rest = keyOf(key.replace(PLACED, ""));
+			return rest !== key && isKnown(rest) ? rest : key;
+		}
+
+		const saysNothing = (key) => NO_GENRE.has(key) || /^(?:music )?of |^(?:\d\d)?\d0s$/.test(key);
+
+		// How much each source counts was measured with real songs, see scoring/score.mjs. The numbers can be off
+		// by a third without changing much.
+		function rank({ tags = [], own = true, song = [], album = [], artist = [], listed = [] }) {
+			// A long list says little about one song, and its later genres a little less.
+			const spread = (list, weight) => list.map((genre, i) => [genre, weight * Math.min(1, 3 / list.length) * 0.95 ** i]);
 			const sources = [
-				[song, 4],
-				[tags, own ? 2 : 1],
-				// A long list says little about one song.
-				[album, 2.5 * Math.min(1, 3 / (album.length || 1))],
-				[artist, 1],
+				tags.map((tag) => [tag, own ? 2 : 1]),
+				spread(song, 5),
+				spread(album, 2.5),
+				spread(artist, 2),
+				listed.slice(0, 6).map(({ name, share }) => [name, 3 * share ** 0.7]),
 			];
 			const names = new Map();
-			const votes = sources.map(([list, weight], which) => {
+			const votes = sources.map((list, which) => {
 				const vote = new Map();
-				for (const genre of list.map(words)) {
+				for (const [text, weight] of list) {
+					const genre = words(text);
 					const full = keyOf(genre);
-					const key = which === 1 ? full.replace(PLACED, "") : full;
-					if (NO_GENRE.has(key) || MOODS.has(genre) || vote.has(key)) continue;
+					const key = which ? full : placeless(full);
+					// Only Spotify mixes moods in. Elsewhere "minimalism" or "club" is meant as music.
+					if (saysNothing(key) || (!which && MOODS.has(genre)) || vote.has(key)) continue;
 					vote.set(key, weight);
-					// Spotify's own spelling finds the most playlists.
-					if (!names.has(key) || which === 1) names.set(key, key === spelled(genre).replace(/[-‐‑–]/g, " ") ? spelled(genre) : NAMES[key] ?? key);
+					// Spotify's own spelling finds the most playlists, so the hashtags come first here.
+					if (!names.has(key)) names.set(key, key === spelled(genre).replace(/[-‐‑–]/g, " ") ? spelled(genre) : NAMES[key] ?? key);
 				}
 				return vote;
 			});
-			const checkable = song.length + album.length + artist.length > 1;
-			return [...names]
-				.map(([key, name], place) => {
+			const keys = [...names.keys()];
+			return keys
+				.map((key, place) => {
 					let score = 0;
-					let from = 0;
 					for (const vote of votes) {
-						if (vote.has(key)) {
-							score += vote.get(key);
-							from++;
-							continue;
-						}
-						// "Thrash metal" and "metal" back each other up.
-						const near = [...vote].filter(([other]) => partOf(other, key) || partOf(key, other)).map(([, weight]) => weight / 2);
-						if (near.length) {
-							score += Math.min(1, Math.max(...near));
-							from++;
-						}
+						// "Thrash metal" backs up "metal", and "metal" backs up "thrash metal" a little.
+						const near = [...vote].map(([other, weight]) => (other === key ? 0 : belongsTo(key, other) ? weight * 0.4 : belongsTo(other, key) ? weight * 0.25 : 0));
+						score += vote.get(key) ?? Math.max(0, ...near);
 					}
-					if (from < 2 && checkable && votes[1].has(key)) score *= 0.6;
-					return { name, score, place };
+					if (WIDE.has(key) && keys.some((other) => other !== key && belongsTo(other, key))) score *= 0.85;
+					return { name: names.get(key), score, place };
 				})
 				.sort((a, b) => b.score - a.score || a.place - b.place)
 				.filter((one, i, all) => i < 2 || one.score >= all[0].score * 0.3)
@@ -2324,39 +2476,96 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 				.map(({ name }) => name);
 		}
 
-		const known = new Map();
+		/* The answers are shared. Two extensions that ask for the same song get the same genres, in the same
+		   order, whichever asked first. The number goes up when this part changes, so two versions don't mix. */
+
+		const EDITION = 3;
+		const shared = ((globalThis.__lostMoralityGenres ??= {})[EDITION] ??= { answers: new Map(), watchers: new Set() });
+		const known = shared.answers;
+		function announce(uri, genres) {
+			for (const watcher of [...shared.watchers]) {
+				try {
+					watcher(uri, [...genres]);
+				} catch (error) {
+					console.warn("[Genres]", error);
+				}
+			}
+		}
+
 		async function lookUp(about) {
 			const [spotify, wiki] = await Promise.allSettled([tagsOf(about), timed(facts(about), 5000)]);
 			const more = wiki.value ?? { complete: false };
 			const genres = rank({ ...spotify.value, ...more });
-			const complete = spotify.status === "fulfilled" && more.complete === true;
-			// Nothing found is only an answer when everybody was asked.
-			if (!genres.length && !complete) throw spotify.reason ?? wiki.reason ?? new Error("not everything could be looked up");
+			// "90s rock" is shown as rock, and "punk rock" as punk. Who looks for the longer name can still find it.
+			const placed = (spotify.value?.tags ?? []).filter((tag) => {
+				const wide = placeless(keyOf(tag));
+				return genres.some((genre) => keyOf(words(genre)) === wide && words(genre) !== tag);
+			});
 			// Spotify can name the album and the artist a little after the song.
 			const identified = !/^spotify:track:/.test(about.uri) || (!!about.album && !!about.artist);
-			return { genres, complete: complete && identified };
+			const complete = identified && spotify.status === "fulfilled" && !spotify.value.missed && more.complete === true;
+			// Nothing found is only an answer when everybody was asked.
+			if (!genres.length && !complete) throw spotify.reason ?? wiki.reason ?? new Error("not everything could be looked up");
+			return { genres, placed, tags: spotify.value?.tags ?? [], complete, own: genres.length > 0 && spotify.value?.own === true };
 		}
 
 		return {
 			// The genres of a song, best first. An answer that misses a part isn't kept, so the next time asks again.
 			genresOf(about) {
 				let answer = known.get(about.uri);
+				// Whoever asks now may bring tags of the song. An answer without one of them, also one still on its way, isn't the last word then.
+				const brought = genresIn((about.tags ?? []).map(words).filter(Boolean));
+				// The song's own tags also count more than the same ones guessed from its album or artist.
+				const covers = (one) => !brought.length || (brought.every((tag) => one.tags.has(tag)) && (one.brought || one.weak === false));
+				if (answer && !covers(answer)) {
+					const early = answer;
+					const more = () => ({ ...about, tags: [...new Set([...about.tags.map(words), ...(early.weak === false ? early.tags : [])])] });
+					if (early.weak === undefined) return early.then((genres) => (covers(early) ? genres : this.genresOf(more())), () => this.genresOf(about));
+					about = more();
+					answer = null;
+				}
 				if (!answer) {
 					const forget = () => known.get(about.uri) === answer && known.delete(about.uri);
 					const asked = lookUp(about);
 					answer = asked.then(({ genres }) => genres);
+					answer.tags = new Set(brought);
+					answer.brought = brought.length > 0;
 					known.set(about.uri, answer);
-					asked.then(({ complete }) => complete || forget(), forget);
+					asked.then(({ genres, placed, tags, complete, own }) => {
+						if (!complete) forget();
+						answer.placed = placed;
+						for (const tag of tags) answer.tags.add(tag);
+						// Half an answer isn't kept, but its song is on now and its names are needed.
+						shared.latest = { uri: about.uri, placed };
+						answer.weak = !own;
+						announce(about.uri, genres);
+					}, forget);
 					if (known.size > 200) known.delete(known.keys().next().value);
 				}
 				return answer;
 			},
 			// Whether everybody answered. If not, there may be better genres a little later.
-			finished: (uri) => known.has(uri),
+			finished: (uri) => typeof known.get(uri)?.weak === "boolean",
+			// Spotify's names with a time or place in front, such as "90s rock", as far as they fit the genres.
+			placedOf: (uri) => known.get(uri)?.placed ?? (shared.latest?.uri === uri ? shared.latest.placed : []),
+			// The feeds that came along with the songs, for whoever opens feeds by their genre.
+			feeds: () => [...(shared.feeds ?? [])].map(([uri, title]) => ({ uri, title })),
 			facts,
 			rank,
 			keyOf: (genre) => keyOf(words(genre)),
-			stop: () => (stopped = true),
+			// Calls back with every new answer, also one that another extension asked for.
+			watch(handler) {
+				mine.add(handler);
+				shared.watchers.add(handler);
+			},
+			isMood: (tag) => MOODS.has(words(tag)),
+			broader: (genre) => broader(keyOf(words(genre))),
+			stop() {
+				stopped = true;
+				for (const handler of mine) shared.watchers.delete(handler);
+				mine.clear();
+				if (!shared.watchers.size) shared.artists = null;
+			},
 		};
 	})();
 	// Genre finder: end
@@ -2390,7 +2599,7 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 
 	/* The song that plays now, with its genres and moods as soon as they are there. */
 
-	let song = { uri: "", genres: [], moods: [], waiting: false };
+	let song = { uri: "", genres: [], placed: [], moods: [], waiting: false };
 	const asks = (kind) => settings.rules.some((rule) => rule.kind === kind);
 
 	async function askAbout(uri, about) {
@@ -2420,7 +2629,7 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		if (askedFor === key) return;
 		askedFor = key;
 		const same = song.uri === uri;
-		song = { uri, genres: same ? song.genres : [], moods: same ? song.moods : [], waiting: false };
+		song = { uri, genres: same ? song.genres : [], placed: same ? song.placed : [], moods: same ? song.moods : [], waiting: false };
 		if (!isTrack(uri) || key.endsWith("false false")) return;
 		const mine = song;
 		// The old wallpaper stays until it's clear what the new song is, but never for long.
@@ -2434,7 +2643,8 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		setTimeout(() => mine.waiting && done(), 4000);
 		askAbout(uri, aboutNow(metadataNow())).then((found) => {
 			// What was known already stays when asking again fails.
-			for (const [kind, list] of Object.entries(found)) if (list) mine[kind] = list;
+			for (const [kind, list] of Object.entries(found)) if (list && !(kind === "genres" && mine.newer)) mine[kind] = list;
+			if (found.genres && !mine.newer) mine.placed = genreFinder.placedOf(uri);
 			mine.waiting = true;
 			done();
 		});
@@ -2442,6 +2652,16 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		const next = attempt("next song", () => Spicetify.Queue?.nextTracks?.[0]?.contextTrack);
 		if (next && isTrack(next.uri) && (asks("genre") || asks("mood"))) askAbout(next.uri, aboutNow(next.metadata ?? {}));
 	}
+
+	// Another extension can find better genres for the song that is on.
+	genreFinder.watch((uri, genres) => {
+		if (destroyed || uri !== song.uri || !(asks("genre") || panel)) return;
+		song.newer = true; // than what learnSong is still waiting for
+		const placed = genreFinder.placedOf(uri);
+		if (String([genres, placed]) === String([song.genres, song.placed])) return;
+		Object.assign(song, { genres, placed });
+		if (!song.waiting) refresh();
+	});
 
 	/* The cover of the album, with its colors. */
 
@@ -2710,7 +2930,7 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 	const FITS = {
 		place: (value) => contextNow() === value,
 		artist: (value) => artistsNow().includes(value) || contextNow() === value,
-		genre: (value) => fitsGenre(value, song.genres),
+		genre: (value) => fitsGenre(value, [...song.genres, ...song.placed]),
 		mood: (value) => song.moods.includes(value),
 		time: (value) => fitsTime(value),
 	};

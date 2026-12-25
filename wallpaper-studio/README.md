@@ -264,7 +264,7 @@ A rule can show a picture, a set, a ready-made wallpaper, the cover or its color
 - The biggest file you can add is 500 MB.
 - Your pictures stay on your PC. They are only in a file when you save one yourself.
 - Ready-made wallpapers are downloaded from GitHub when you first use them, about half a megabyte each. Without internet you see your own picture until it's back.
-- Genres come from Spotify and get checked against Wikidata, the database behind Wikipedia. It only gets Spotify's IDs of the song, the album and the artist, and only when you have a genre rule or the menu is open.
+- Genres come from Spotify and get checked against Wikidata, MusicBrainz and Discogs. The last two are in one small file that is searched on your computer. Wikidata only gets Spotify's IDs of the song, the album and the artist, and only when you have a genre rule or the menu is open.
 - Tested on Windows 11. Nothing in it needs Windows, but it hasn't been tried on macOS or Linux yet.
 
 ## Removing it
@@ -280,7 +280,7 @@ Remove the theme in the Marketplace, or install another one. Want to keep your p
 Made by **Pops** · [GitHub](https://github.com/LostMorality) · Discord: **nolifepops** · [More extensions](https://github.com/LostMorality/spicetify-extensions)
 
 - Runs on [Spicetify](https://github.com/spicetify/cli).
-- Genres are checked with [Wikidata](https://www.wikidata.org), whose data is free for everyone (CC0).
+- Genres are checked with [Wikidata](https://www.wikidata.org), whose data is free for everyone (CC0), and with [MusicBrainz](https://musicbrainz.org) ([CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)) and [Discogs](https://www.discogs.com) (CC0).
 - Sharpening uses two models by [Philip Hofmann](https://github.com/Phhofm/models), 4xNomos2_realplksr_dysample and 4xLSDIRCompactC3 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). They were changed for this theme: made smaller and put in another file format.
 - The ready-made wallpapers are free photos (CC0 or public domain). The Rainbow Cat is drawn for this theme. [Who took them](https://github.com/LostMorality/spicetify-extensions/blob/wallpapers/README.md).
 - Other photos in these pictures, all CC0: [Lake Bled](https://commons.wikimedia.org/wiki/File:Lake-bled-1951708.jpg) · [desert at night](https://commons.wikimedia.org/wiki/File:Clear_Desert_Night_Sky_(Unsplash).jpg) · [foggy forest](https://commons.wikimedia.org/wiki/File:Evergreen_forest_wreathed_in_fog_(Unsplash).jpg) · [dunes](https://commons.wikimedia.org/wiki/File:Adventurous_Desert_Hikes_(Unsplash).jpg) · [snowy mountain](https://commons.wikimedia.org/wiki/File:Chairlift_on_foggy_mountain_(Unsplash).jpg).

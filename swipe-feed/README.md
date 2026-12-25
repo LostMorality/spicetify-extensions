@@ -14,7 +14,8 @@ Find new music the way you do on your phone. You hear a short preview of one son
 - **History** of the last 100 songs you swiped to
 - **Repeat**, so a preview keeps playing until you swipe
 - **Feeds for one artist, album or playlist**, from the right-click menu
-- **New songs each visit**, so you don't keep seeing the same ones
+- **New songs each visit**, and songs you passed a few times can stay away for good
+- **Song languages:** hide some, or hear only the ones you pick
 - **Like, queue, add to a playlist, follow, share**, without leaving the feed
 - **Keyboard shortcuts** for all the main buttons
 
@@ -35,13 +36,13 @@ Stopped at a good one? Press <kbd>E</kbd> or the **Find similar music** button, 
 
 <p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/swipe-feed-similar.png" alt="The three similar music feeds for Billie Jean" width="760"></p>
 
-The song's genres are listed below the three feeds. Pick one to hear other songs that have it. Spotify's own hashtags are often a bit off, so they get checked against Wikidata, the database behind Wikipedia, and the best fit comes first.
+The song's genres are listed below the three feeds. Pick one to hear other songs that have it. Spotify's own hashtags are often a bit off, so they get checked against Wikidata, MusicBrainz and Discogs, three databases that people fill in together, and the best fit comes first. With [Song Genres](https://github.com/LostMorality/spicetify-extensions/tree/main/song-genres) installed, both show the same ones. If a genre has no feed, the closest one opens. Spotify's moods, such as "romcom", come after the genres in thin letters.
 
 ## Look up a genre
 
 Press <kbd>G</kbd> or the search button at the top, and start typing. The list fills in as you type, and small typos are fine: "reggeaton" still finds #reggaeton. Press <kbd>Enter</kbd> to open the first match.
 
-Before you type, the list starts with the hashtags of the song you're on, then the ones Spotify picked for you, then all genres from A to Z. When Spotify shows you a hashtag that isn't in the list yet, it gets added.
+Before you type, the list starts with the genres of the song you're on, then the ones Spotify picked for you, then all genres from A to Z. When Spotify shows you a hashtag that isn't in the list yet, it gets added.
 
 <p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/swipe-feed-genres.png" alt="Searching for a genre in the feed" width="760"></p>
 
@@ -53,21 +54,39 @@ Swiped past something good? Press <kbd>H</kbd> or the history button to see the 
 
 ## From the song you're playing
 
-The same three feeds and the song's hashtags sit on the **Explore** card in Spotify's Now Playing view, for whatever song is on.
+The same three feeds and the song's genres sit on the **Explore** card in Spotify's Now Playing view, for whatever song is on.
 
 <p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/swipe-feed-now-playing.png" alt="The Explore card in the Now Playing view" width="760"></p>
 
 ## Keep what you find
 
-Press **+** to save a song to Liked Songs. The **⋮** menu plays the full song, queues it, adds it to a playlist, or opens the artist or album.
+Press **+** to save a song to Liked Songs. The **⋮** menu plays the full song, queues it, adds it to a playlist, or opens the artist or album. It also says which language the song is sung in.
 
 <p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/swipe-feed-menu.png" alt="The menu of a song in the feed" width="760"></p>
 
-You can also click a hashtag under a song to open its feed, follow the artist, or copy a link to the song.
+You can also click a genre under a song to open its feed, follow the artist, or copy a link to the song.
 
 ## Repeat
 
 A preview repeats until you swipe, also when Spotify is minimized. Want the feed to move on by itself? Turn off the repeat button next to the time bar, or press <kbd>R</kbd>. Then the next song starts when a preview ends.
+
+## Settings
+
+Press <kbd>S</kbd>, the round button at the top right, or **⋮** on a song and then **Settings**.
+
+| Setting | Does |
+| --- | --- |
+| Hide passed songs | Songs you swiped past a few times don't come back. Pick after how many times, from 1 to 5. **Reset** shows them all again |
+| Song languages | All, hide some, or only some. It goes by the language that is sung |
+| Show if unknown | Whether songs show up whose language nobody knows |
+| Hide instrumentals | Leaves out songs without singing |
+| Repeat songs, Play in background | The same as the repeat button and the switch in the menu of a song |
+
+<p align="center"><img src="https://raw.githubusercontent.com/LostMorality/spicetify-extensions/main/screenshots/swipe-feed-settings.png" alt="The settings of the feed, and the list of languages" width="760"></p>
+
+A song counts as passed when it was on screen for at least a second and you swiped on. Going back, changing the feed or closing it doesn't count. If you had Discover Feed before, hiding starts turned off.
+
+With a language picked, a song only shows up once its language is known, so the first one can take a second or two. The language isn't always right. If it's wrong, press **⋮** on the song and then **Fix the language**.
 
 ## Playing in the background
 
@@ -75,7 +94,7 @@ The feed keeps playing when you minimize Spotify or open another window over it.
 
 ## New songs each time
 
-Each visit starts with songs you haven't swiped to yet, in a different order. A feed only repeats songs once it stops finding new ones. An artist's own feed can be short, so that happens there first.
+Each visit starts with songs you haven't swiped to yet, in a different order. A feed only repeats songs once it stops finding new ones, and never the ones you chose to hide. An artist's own feed can be short, so that happens there first. At the end it tells you how many are hidden, and you can show them again just this once.
 
 ## Keys
 
@@ -88,6 +107,7 @@ Each visit starts with songs you haven't swiped to yet, in a different order. A 
 | <kbd>G</kbd> | Look up a genre |
 | <kbd>H</kbd> | History |
 | <kbd>R</kbd> | Repeat on or off |
+| <kbd>S</kbd> | Settings |
 | <kbd>L</kbd> | Like or unlike the song |
 | <kbd>M</kbd> | Mute |
 | <kbd>Esc</kbd> | Close |
@@ -98,7 +118,7 @@ Spotify's phone app has a feed where you swipe through short previews, with hash
 
 ## Good to know
 
-- The songs and hashtags come from Spotify, with the account you're signed in to. To check the genres of the songs you see in the feed and on the **Explore** card, Wikidata gets Spotify's IDs of the song, the album and the artist. No names, and nothing about you or your account. The update check asks GitHub, or jsDelivr, which hosts a copy of the files. Your history and the list of songs you already swiped to stay on your computer.
+- The songs and hashtags come from Spotify, with the account you're signed in to. To check the genres of the songs you see in the feed and on the **Explore** card, Wikidata gets Spotify's IDs of the song, the album and the artist. If you choose song languages or open the **⋮** menu of a song, it can also get the song's ID and its ISRC, the code every recording has. No names, and nothing about you or your account. The genres from MusicBrainz and Discogs are in one small file from jsDelivr that is searched on your computer. Lyrics are only looked at on your computer to find out the language, and never saved. The update check asks GitHub, or jsDelivr, which hosts a copy of the files. Your history, the songs you passed and your languages stay on your computer.
 - Previews play on your computer's default sound device, even if you picked another one in Spotify.
 - If your system is set to reduce motion, the slides change without animation.
 
@@ -112,7 +132,7 @@ Installing is covered in the [main README](https://github.com/LostMorality/spice
 
 Made by **Pops** · [GitHub](https://github.com/LostMorality) · Discord: **nolifepops** · [More extensions](https://github.com/LostMorality/spicetify-extensions)
 
-Runs on [Spicetify](https://github.com/spicetify/cli). Genres are checked with [Wikidata](https://www.wikidata.org), whose data is free for everyone (CC0).
+Runs on [Spicetify](https://github.com/spicetify/cli). Genres are checked with [Wikidata](https://www.wikidata.org), whose data is free for everyone (CC0), and with [MusicBrainz](https://musicbrainz.org) ([CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)) and [Discogs](https://www.discogs.com) (CC0). The words that tell languages apart come from [stopwords-iso](https://github.com/stopwords-iso/stopwords-iso) (MIT).
 
 ## License
 

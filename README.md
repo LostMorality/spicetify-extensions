@@ -96,8 +96,8 @@ Music without the ads between songs, and without banners and ad cards.
 See what kind of music is playing, without looking it up.
 
 - **Find it:** play a song. The genres are right under the artist.
-- **More of a genre:** click it to see playlists for it.
-- **Change it:** right-click a genre to pick where they go and how many you see.
+- **More of a genre:** click it to see playlists for it, or right-click it to open it in Discover Feed.
+- **Change it:** right-click next to the genres to pick where they go and how many you see.
 
 [Everything it does, with pictures](song-genres/README.md)
 
@@ -198,6 +198,6 @@ Runs on [Spicetify](https://github.com/spicetify/cli), and installs from the [Sp
 
 ## License
 
-Copyright (c) 2026 Pops. Free to use, change and share under the [MIT License](LICENSE), as long as the copyright notice stays in.
+Copyright (c) 2026 Pops. Free to use, change and share under the [MIT License](LICENSE), as long as the copyright notice stays in. Only the list of genres in [genre-data](genre-data) has its own license, [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/).
 
 Not made by or connected to Spotify or Discord.

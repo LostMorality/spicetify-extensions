@@ -1,7 +1,11 @@
 {
 	"discover-feed": {
-		"version": "1.2.0",
-		"news": ["Better genres for the song you're on. Spotify's hashtags get checked against Wikidata now."]
+		"version": "1.3.0",
+		"news": [
+			"Songs you passed a few times can stay away for good. You pick how many times.",
+			"Choose which languages you want to hear, or which ones you don't.",
+			"Better genres, the same ones Song Genres shows."
+		]
 	},
 	"volume-boost": {
 		"version": "1.1.1",
@@ -16,18 +20,18 @@
 		"news": ["First version. Stops the ads between songs, and the banners and ad cards."]
 	},
 	"song-genres": {
-		"version": "1.0.0",
-		"news": ["First version. Shows the genres of the song you're playing, right under the artist."]
+		"version": "1.1.0",
+		"news": [
+			"Much better genres, now checked against MusicBrainz and Discogs too.",
+			"Right-click a genre to hear songs like it in Discover Feed, if you have it."
+		]
 	},
 	"full-account-backup": {
 		"version": "1.0.0",
 		"news": ["First version. Saves your playlists and library to a file, and brings them back."]
 	},
 	"wallpaper-studio": {
-		"version": "1.2.2",
-		"news": [
-			"Rainbow Cat has a new pixel cat that really runs along the song bar.",
-			"It also has a moving wallpaper: the cat flying through the stars on its rainbow."
-		]
+		"version": "1.2.3",
+		"news": ["Better genres for your rules by genre, now checked against MusicBrainz and Discogs too."]
 	}
 }

@@ -1,6 +1,6 @@
 // NAME: Discover Feed
 // AUTHOR: Pops
-// VERSION: 1.2.0
+// VERSION: 1.3.0
 // DESCRIPTION: Swipe through songs, look up genres and find similar music.
 
 // Update notice: start (shared by all of our extensions)
@@ -9,7 +9,7 @@
 (function updateNotice() {
 	"use strict";
 
-	const ME = {"id":"discover-feed","name":"Discover Feed","version":"1.2.0","files":["swipeFeed.js"],"icon":"<path d=\"M4.5 1.5h7A1.5 1.5 0 0 1 13 3v7.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 10.500V3a1.5 1.5 0 0 1 1.5-1.5zm0 1.5v7.5h7V3zM5 13.5h6V15H5z\"/><path d=\"M7 4.7v4l3.2-2z\"/>"};
+	const ME = {"id":"discover-feed","name":"Discover Feed","version":"1.3.0","files":["swipeFeed.js"],"icon":"<path d=\"M4.5 1.5h7A1.5 1.5 0 0 1 13 3v7.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 10.500V3a1.5 1.5 0 0 1 1.5-1.5zm0 1.5v7.5h7V3zM5 13.5h6V15H5z\"/><path d=\"M7 4.7v4l3.2-2z\"/>"};
 	const REPO = "LostMorality/spicetify-extensions";
 	const NOTES = [
 		`https://raw.githubusercontent.com/${REPO}/main/versions.json`,
@@ -307,7 +307,16 @@
 	const STORE_HISTORY = "swipe-feed:history";
 	const STORE_REPEAT = "swipe-feed:repeat";
 	const STORE_GENRES = "swipe-feed:genres";
-	const HEARD_KEEP = 2000;
+	const STORE_SETTINGS = "swipe-feed:settings";
+	const STORE_PASSED = "swipe-feed:passed";
+	const STORE_LANGUAGES = "swipe-feed:languages";
+	const STORE_FIXED = "swipe-feed:fixed-languages";
+	const PASSED_KEEP = 40000;
+	const LANGUAGES_KEEP = 6000;
+	const SHORTEST = 1000; // a song that was on screen for less wasn't really looked at
+	const MAX_DRY = 12; // requests in a row that bring nothing to show
+	const MAX_MISSES = 80; // songs in a row in a language that isn't wanted
+	const CHECK_AHEAD = 8;
 	const HISTORY_KEEP = 100;
 	const GENRES_KEEP = 1500;
 	const HISTORY_URI = "swipe-feed:history";
@@ -5616,6 +5625,8 @@ zydecozXOKPtU3pSb
 		repeat:
 			'<path d="M17 2.5 20.5 6 17 9.5M3.5 11.5V9a3 3 0 0 1 3-3h14M7 21.5 3.5 18 7 14.5M20.5 12.5V15a3 3 0 0 1-3 3h-14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
 		play: '<path d="M7 4.2v15.6a.8.8 0 0 0 1.200.7l13-7.8a.8.8 0 0 0 0-1.4l-13-7.8a.8.8 0 0 0-1.200.7z"/>',
+		settings:
+			'<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.8"/><circle cx="9" cy="17" r="2.8"/></g>',
 		up: '<path d="m5 15 7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
 		down: '<path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
 		left: '<path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -5664,8 +5675,10 @@ zydecozXOKPtU3pSb
 video.sf-media{opacity:0;transition:opacity .25s ease}
 video.sf-media.sf-ready{opacity:1}
 .sf-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.5) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 52%,rgba(0,0,0,.72) 100%)}
-.sf-art{position:absolute;left:18.75%;width:62.5%;top:24%;aspect-ratio:1;border-radius:calc(var(--sf-u)*9px);object-fit:cover;pointer-events:none;box-shadow:0 6px 30px rgba(0,0,0,.18)}
-.sf-bars{position:absolute;top:24%;height:calc(var(--sf-w)*.625);width:18.75%;display:flex;align-items:center;justify-content:space-evenly;pointer-events:none}
+.sf-slide{--art:min(var(--sf-w)*.625,var(--sf-h) - var(--sf-u)*286px);--art-top:min(24%,var(--sf-h) - var(--art) - var(--sf-u)*212px)}
+.sf-art{position:absolute;left:calc(50% - var(--art)/2);width:var(--art);top:var(--art-top);aspect-ratio:1;border-radius:calc(var(--sf-u)*9px);object-fit:cover;pointer-events:none;box-shadow:0 6px 30px rgba(0,0,0,.18)}
+.sf-low .sf-art,.sf-low .sf-bars{display:none}
+.sf-bars{position:absolute;top:var(--art-top);height:var(--art);width:calc(50% - var(--art)/2);display:flex;align-items:center;justify-content:space-evenly;pointer-events:none}
 .sf-bars.sf-l{left:0}.sf-bars.sf-r{right:0}
 .sf-bars i{display:block;width:calc(var(--sf-u)*5px);height:calc(var(--sf-u)*64px);border-radius:99px;background:#fff;clip-path:inset(42% 0 round 99px)}
 .sf-info{position:absolute;left:0;right:0;bottom:0;padding:0 calc(var(--sf-u)*8px) calc(var(--sf-u)*5px)}
@@ -5687,6 +5700,8 @@ video.sf-media.sf-ready{opacity:1}
 .sf-taglist{display:flex;flex-wrap:wrap;height:calc(var(--sf-u)*27px);min-width:0;overflow:hidden;gap:0 calc(var(--sf-u)*18px);padding-left:calc(var(--sf-u)*4px)}
 .sf-root .sf-tag{font-size:calc(var(--sf-u)*13.5px);font-weight:700;white-space:nowrap;line-height:2;flex:0 1 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .sf-root .sf-tag:hover{text-decoration:underline}
+.sf-root .sf-tag[hidden]{display:none}
+.sf-root .sf-tag.sf-mood{font-weight:400;font-style:italic;opacity:.7;padding-right:.2em;margin-right:-.2em}
 .sf-card{display:flex;align-items:center;margin-top:calc(var(--sf-u)*8px);padding:calc(var(--sf-u)*8px);padding-right:calc(var(--sf-u)*12px);min-height:calc(var(--sf-u)*76px);border-radius:calc(var(--sf-u)*16px);background:rgba(255,255,255,.14)}
 .sf-root .sf-track{display:flex;align-items:center;flex:1;min-width:0;text-align:left}
 .sf-track img{flex:none;width:calc(var(--sf-u)*58px);height:calc(var(--sf-u)*58px);border-radius:calc(var(--sf-u)*8px);object-fit:cover}
@@ -5720,6 +5735,8 @@ video.sf-media.sf-ready{opacity:1}
 .sf-state p{margin:0;font-weight:700;font-size:17px}
 .sf-state small{font-size:13px;color:#b3b3b3}
 .sf-root .sf-pill{background:#fff;color:#000;font-weight:700;border-radius:99px;padding:10px 22px;font-size:14px}
+.sf-root .sf-pill.sf-quiet{background:rgba(255,255,255,.14);color:#fff}
+.sf-state .sf-choices{display:flex;flex-direction:column;gap:10px;align-items:stretch;min-width:200px}
 .sf-spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:sf-spin .8s linear infinite}
 @keyframes sf-spin{to{transform:rotate(1turn)}}
 .sf-nav{position:absolute;z-index:2;display:flex;gap:10px}
@@ -5733,6 +5750,12 @@ video.sf-media.sf-ready{opacity:1}
 .sf-root .sf-menu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sf-root .sf-menu button:hover,.sf-root .sf-menu button:focus-visible{background:rgba(255,255,255,.12);outline:none}
 .sf-root .sf-menu button.sf-switch{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sf-menu,.sf-list{scrollbar-width:auto;scrollbar-color:auto}
+.sf-menu::-webkit-scrollbar,.sf-list::-webkit-scrollbar{width:10px;background:none}
+.sf-menu::-webkit-scrollbar-button,.sf-list::-webkit-scrollbar-button{display:none}
+.sf-menu::-webkit-scrollbar-track,.sf-list::-webkit-scrollbar-track{background:none}
+.sf-menu::-webkit-scrollbar-thumb,.sf-list::-webkit-scrollbar-thumb{min-height:36px;border:3px solid transparent;border-radius:99px;background:rgba(255,255,255,.3) content-box}
+.sf-menu::-webkit-scrollbar-thumb:hover,.sf-list::-webkit-scrollbar-thumb:hover{background-color:rgba(255,255,255,.5)}
 .sf-line{height:1px;margin:4px 0;background:rgba(255,255,255,.12)}
 .sf-switch i{flex:none;position:relative;width:32px;height:18px;border-radius:99px;background:#7c7c7c;transition:background-color .15s ease}
 .sf-switch i::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s ease}
@@ -5760,6 +5783,33 @@ video.sf-media.sf-ready{opacity:1}
 .sf-past b,.sf-past small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sf-past b{font-size:14.5px;font-weight:700}
 .sf-past small{margin-top:2px;font-size:12.5px;color:#b3b3b3}
+.sf-root .sf-gear{position:absolute;z-index:2;right:16px;top:16px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1)}
+.sf-root .sf-gear:hover{background:rgba(255,255,255,.2)}
+.sf-narrow .sf-gear{display:none}
+.sf-root .sf-menu [hidden]{display:none!important}
+.sf-root .sf-menu .sf-list .sf-choice button:focus-visible,.sf-root .sf-menu .sf-list .sf-field>button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.sf-list h3{margin:0;padding:14px 12px 4px;font-size:13px;line-height:1.4;font-weight:700;color:#b3b3b3}
+.sf-list h3:not(:first-child){margin-top:8px;border-top:1px solid rgba(255,255,255,.12)}
+.sf-root .sf-menu .sf-list .sf-off{opacity:.45}
+.sf-choice{display:flex;gap:2px;margin:4px 12px 8px;padding:2px;border-radius:6px;background:rgba(255,255,255,.07)}
+.sf-root .sf-menu .sf-list .sf-choice button{flex:1;width:auto;min-width:0;padding:7px 4px;border-radius:4px;text-align:center;font-size:13px;color:#b3b3b3}
+.sf-root .sf-menu .sf-list .sf-choice button[aria-checked=true]{background:rgba(255,255,255,.16);color:#fff;font-weight:700}
+.sf-field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 12px}
+.sf-field span{min-width:0;font-size:15px}
+.sf-field .sf-choice{flex:0 1 176px;min-width:130px;margin:0}
+.sf-field:has(.sf-choice)>span{flex:none;white-space:nowrap}
+.sf-root .sf-menu .sf-list .sf-field>button{flex:none;width:auto;padding:5px 12px;border-radius:99px;font-size:13px;font-weight:700;background:rgba(255,255,255,.1)}
+.sf-root .sf-menu .sf-list .sf-field>button[disabled]{opacity:.45;pointer-events:none}
+.sf-root .sf-menu .sf-list button.sf-more{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sf-more i{flex:none;display:grid;margin:0 -4px 0 -6px;color:#b3b3b3}
+.sf-more small{min-width:0;margin-left:auto;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#b3b3b3}
+.sf-root .sf-menu .sf-list button.sf-lang{display:flex;align-items:baseline;gap:8px}
+.sf-lang span,.sf-lang small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-lang span{flex:0 1 auto}
+.sf-lang small{flex:1 1 0;font-size:13px;color:#b3b3b3}
+.sf-lang i{flex:none;align-self:center;width:18px;height:18px;border-radius:4px;border:2px solid #b3b3b3}
+.sf-lang[aria-checked=true] i{border-color:#1ed760;background:#1ed760 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='m2.500 7.300 3 3 6-6.500' fill='none' stroke='%23000' stroke-width='2.200'/%3E%3C/svg%3E") center/14px no-repeat}
+.sf-lang[aria-current=true] i{border:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='m2.500 7.300 3 3 6-6.500' fill='none' stroke='%231ed760' stroke-width='2'/%3E%3C/svg%3E") center/18px no-repeat}
 .sf-toast{position:absolute;z-index:5;left:50%;bottom:24px;max-width:calc(100% - 32px);transform:translate(-50%,12px);padding:12px 20px;border-radius:8px;background:#fff;color:#000;font-size:14px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,.4);opacity:0;transition:.18s ease;pointer-events:none;text-align:center}
 .sf-toast.sf-on{opacity:1;transform:translate(-50%,0)}
 .sf-toast.sf-error{background:#e91429;color:#fff}
@@ -5898,55 +5948,762 @@ ${TILE_CSS}`;
 		return list;
 	}
 
-	// Songs already shown in a feed, oldest first. Spotify sends much the same list each time, so
-	// these are set aside until a feed has nothing new left.
-	const heard = (() => {
-		let ids;
-		try {
-			ids = new Set(JSON.parse(Spicetify.LocalStorage.get(STORE_HEARD) ?? "[]").filter((id) => typeof id === "string"));
-		} catch {
-			ids = new Set();
+	// Language finder: start
+	const languageFinder = (() => {
+		const NO_WORDS = "zxx"; // how libraries write "nobody sings here"
+		const SURE = 0.6;
+		const PART = 0.3; // from this share of the lines on, a language is a main one
+
+		// Code, English name, own name. The most common ones in songs come first.
+		const LIST = `en|English|English
+es|Spanish|español
+pt|Portuguese|português
+fr|French|français
+de|German|Deutsch
+it|Italian|italiano
+ja|Japanese|日本語
+ko|Korean|한국어
+zh|Chinese (Mandarin)|中文
+yue|Cantonese|粵語
+hi|Hindi|हिन्दी
+ru|Russian|русский
+ar|Arabic|العربية
+tr|Turkish|Türkçe
+pl|Polish|polski
+nl|Dutch|Nederlands
+sv|Swedish|svenska
+id|Indonesian|Bahasa Indonesia
+tl|Filipino (Tagalog)|Filipino
+vi|Vietnamese|Tiếng Việt
+th|Thai|ไทย
+uk|Ukrainian|українська
+el|Greek|Ελληνικά
+ro|Romanian|română
+he|Hebrew|עברית
+fa|Persian|فارسی
+pa|Punjabi|ਪੰਜਾਬੀ
+ta|Tamil|தமிழ்
+te|Telugu|తెలుగు
+bn|Bengali|বাংলা
+ur|Urdu|اردو
+no|Norwegian|norsk
+da|Danish|dansk
+fi|Finnish|suomi
+cs|Czech|čeština
+hu|Hungarian|magyar
+af|Afrikaans|Afrikaans
+am|Amharic|አማርኛ
+ay|Aymara|Aymar aru
+az|Azerbaijani|azərbaycan
+ba|Bashkir|башҡорт
+be|Belarusian|беларуская
+bg|Bulgarian|български
+bm|Bambara|bamanakan
+br|Breton|brezhoneg
+bs|Bosnian|bosanski
+ca|Catalan|català
+co|Corsican|Corsu
+cy|Welsh|Cymraeg
+dv|Dhivehi|ދިވެހި
+eo|Esperanto|Esperanto
+et|Estonian|eesti
+eu|Basque|euskara
+fo|Faroese|føroyskt
+fy|Western Frisian|Frysk
+ga|Irish|Gaeilge
+gd|Scottish Gaelic|Gàidhlig
+gl|Galician|galego
+gn|Guarani|Avañe’ẽ
+gu|Gujarati|ગુજરાતી
+ha|Hausa|Hausa
+haw|Hawaiian|ʻŌlelo Hawaiʻi
+hr|Croatian|hrvatski
+ht|Haitian Creole|Kreyòl ayisyen
+hy|Armenian|հայերեն
+ig|Igbo|Igbo
+is|Icelandic|íslenska
+jv|Javanese|Jawa
+ka|Georgian|ქართული
+kk|Kazakh|қазақ тілі
+km|Khmer|ខ្មែរ
+kn|Kannada|ಕನ್ನಡ
+ku|Kurdish|kurdî (kurmancî)
+ky|Kyrgyz|кыргызча
+la|Latin|Latina
+lb|Luxembourgish|Lëtzebuergesch
+lg|Ganda|Luganda
+ln|Lingala|lingála
+lo|Lao|ລາວ
+lt|Lithuanian|lietuvių
+lv|Latvian|latviešu
+mg|Malagasy|Malagasy
+mi|Māori|Māori
+mk|Macedonian|македонски
+ml|Malayalam|മലയാളം
+mn|Mongolian|монгол
+mr|Marathi|मराठी
+ms|Malay|Bahasa Melayu
+mt|Maltese|Malti
+my|Burmese|မြန်မာ
+ne|Nepali|नेपाली
+nso|Northern Sotho|Sesotho sa Leboa
+ny|Chichewa|Chichewa
+oc|Occitan|occitan
+om|Oromo|Oromoo
+or|Odia|ଓଡ଼ିଆ
+ps|Pashto|پښتو
+qu|Quechua|Runasimi
+rm|Romansh|rumantsch
+rn|Rundi|Ikirundi
+rw|Kinyarwanda|Ikinyarwanda
+sa|Sanskrit|संस्कृत भाषा
+sc|Sardinian|sardu
+sd|Sindhi|سنڌي
+se|Northern Sami|davvisámegiella
+si|Sinhala|සිංහල
+sk|Slovak|slovenčina
+sl|Slovenian|slovenščina
+sm|Samoan|Gagana Samoa
+sn|Shona|chiShona
+so|Somali|Soomaali
+sq|Albanian|shqip
+sr|Serbian|српски
+ss|Swati|siSwati
+st|Southern Sotho|Sesotho
+su|Sundanese|Basa Sunda
+sw|Swahili|Kiswahili
+tg|Tajik|тоҷикӣ
+ti|Tigrinya|ትግርኛ
+tk|Turkmen|türkmen dili
+tn|Tswana|Setswana
+to|Tongan|lea fakatonga
+ts|Tsonga|Xitsonga
+tt|Tatar|татар
+ty|Tahitian|Reo Tahiti
+ug|Uyghur|ئۇيغۇرچە
+uz|Uzbek|o‘zbek
+ve|Venda|Tshivenḓa
+wo|Wolof|Wolof
+xh|Xhosa|IsiXhosa
+yi|Yiddish|ייִדיש
+yo|Yoruba|Èdè Yorùbá
+zu|Zulu|isiZulu
+cr|Cree|Cree
+nv|Navajo|Diné bizaad
+iu|Inuktitut|ᐃᓄᒃᑎᑐᑦ
+kl|Greenlandic|Kalaallisut
+kab|Kabyle|Taqbaylit
+ber|Berber|Tamaziɣt
+scn|Sicilian|sicilianu
+nap|Neapolitan|Napulitano
+lld|Ladin|Ladin
+wa|Walloon|Walon
+sco|Scots|Scots
+jam|Jamaican Patois|Patwa
+pcm|Nigerian Pidgin|Naijá
+pap|Papiamento|Papiamentu
+gsw|Swiss German|Schwiizertüütsch
+hak|Hakka|客家話
+nan|Taiwanese Hokkien|臺語`
+			.split("\n")
+			.map((line) => line.split("|"))
+			.map(([code, name, own]) => ({ code, name, own }));
+		const known = new Map(LIST.map((one) => [one.code, one]));
+		const OTHER_CODES = { cmn: "zh", nb: "no", nn: "no", fil: "tl", iw: "he", in: "id", ji: "yi", sh: "sr", prs: "fa", arb: "ar", mo: "ro" };
+
+		// "pt-BR", "por" and "pt" are the same language. "Several" and "not known" are no language.
+		function codeOf(text) {
+			let code = String(text ?? "").trim();
+			try {
+				code = Intl.getCanonicalLocales(code.replace("_", "-"))[0] ?? "";
+			} catch {
+				return "";
+			}
+			code = code.split("-")[0].toLowerCase();
+			code = OTHER_CODES[code] ?? code;
+			return code === NO_WORDS || known.has(code) ? code : "";
+		}
+		const nameOf = (code) => (code === NO_WORDS ? "Instrumental" : known.get(code)?.name ?? "");
+
+		/* From words to a language, on this computer only. The most used short words of each language, made from
+		   the lists of stopwords-iso (MIT). The number in front says how common the words after it are. */
+
+		const WORDS = new Map(
+			`en:8the7and of to6a in5with that it be is by for as on4you from will or which are not if has this your can all one have3our their but some other two been work after they there out more were each|es:8de7y el que la en6los las a un se5con es no para una por del su4muy lo como al ha este3pero tiene ahora mucho puede sus todas son todo esta me2cuando trabajo esto donde nuestro mejor muchas quien hasta|pt:8de7o que a e6com em do para da5não os um por no mais se na é as4muito dos ao mas sua uma tem3também está pela são anos há fazer ainda já foi pelo nos ano2pode num isso pessoas primeiro|fr:8de7la et6à des les le du en5une pour dans sont l sur un est par au qui que il a4avec cette nous ils plus pas d ce3être peut leur même deux vous aux aussi ces fait elle2ainsi comme tout|it:7di il e la6che è per in del a5della non ha un una i le con da si al4sono anche nel più dei delle nella stato alla dal sul ma3gli due dopo questo hanno essere dalla poi2oltre oggi nelle sarà|de:7und der die6von den in5sie auf zu sich für ist mit eine auch nicht ein im das dem4wir wird einer oder einen sind aber einem aus nach werden wie ich3kann über können noch diese zum wenn zur ihre haben hat war|nl:8de7een het van in en6op is5zijn hij door werd voor uit met als was te die dat4bij deze naar eerst niet ze worden ook aan tot haar er3heeft wordt zich zou hebben alleen onder tussen2zij eigen vaak tijdens toen|sv:7och att i6för är till som av en på med det5ett har om kan de den4från inte finns man sig eller3här olika ska när många hur genom skall där även detta jag mycket över andra inom vid hade dessa2också första|da:7at er i og6af til det en på med for der5jeg har de ikke den som kan du et4hvor så men være var mange vi når man om skal3vores meget nogle hvad bliver noget lidt mere nogen blev hvis ud2havde|no:7og i6å for av til er det som på en med5har at ikke vi et kan om den de4etter dette blir fra ved skal vil andre han denne eller også3ble seg hadde mellom inn hva nå kunne2slik opp enn vært|fi:7ja on5että oli4ovat myös voi sekä joka ei ole3mutta noin hän vuoden ollut miten jossa kuin mukaan tämä siten koska nyt aikana niiden kaikki niin siihen lisäksi sillä sen2sitä kuitenkin niitä jälkeen eniten tulee hyvin kanssa jotka aika vaan tässä kautta|pl:7w6się z na i nie do5że jest to o4są już tym dla po roku jak od3tylko jednak będzie być oraz które jego przez tego przed tys czy też można który mają jeśli może został tej2niż sobie przy dobrze także tych|cs:7a6se v na je5k s že o do z4nebo jsou byl pro jako i to ve si po od3jsem při které která bylo být také před pokud proto2jsme který další může není této jejich byla byly svůj zde mezi dále|sk:7a na6v sa je5aj ako s z si do4sú pre čo ktorý že ale to o tak pri som3alebo len ktoré byť vo sme podľa keď medzi ak bola však ste už2všetko môže viac niečo všetky ktorá boli ešte tejto|sl:7je v in6se na za da5tudi pa so ki ne z s4lahko kot če smo bo ali bi sem tako po o do iz ni3ker nekaj kar saj vendar tega zelo več bodo jih prav bil ob2vse naj jaz bomo|hr:7u i je6za se na5koji od su da a s4će kao koje što iz o te ne do sa3nakon nije sve koja biti bio kako ili to bila uz ali2kojima još prije taj vrlo već jer nego1svi nisu koju|ro:8de7a6în şi pentru cu care este si la o in5să din mai pe nu un se au4fost că ca prin sau va sa ce3acest toate cele aceasta poate cel timp fiecare unui cea2bine dupa orice despre după peste foarte|hu:9a7az6hogy és is5egy nem4volt csak mint már meg de3vagy még azt után mert minden így új majd nagyon két nagy ezt pedig lehet való között olyan amely akkor úgy egyik amit én2amikor ott ezek itt első hanem éves ilyen|tr:7ve6bir bu5için olarak ile da4daha olan çok sonra her de en3ilgili göre gibi olmak ilk veya kadar2üzere olduğu ancak iyi önce birlikte sadece kendi olduğunu kez bunun tüm yerine rağmen yapmak ayrıca bütün olması diğer1fakat yok dolayı neden üç|id:7yang6dengan itu dan di5tidak untuk akan dari dalam mereka ini maka ia4telah oleh menjadi tetapi dapat bahwa pada karena adalah lebih ada sudah juga kemudian saya3tahun pun sebagai atau harus segera masih beberapa secara namun tentang jika aku demikian ketika lain|vi:6và có các của là5cho được những trong với không một để người4bạn khi về đó tại sự đã cũng sẽ trên làm chính đến này năm như phải hơn từ ở tôi nhà theo vào việc3lại cao nhiều chỉ còn bị|tl:8ng ang sa na7mga ay at6isang5ito ni o4kanyang hindi siya bilang mula nito may para3kanilang hanggang naging lamang kung isa maaaring niya panahon dahil iba pa2walang bago dito nila mayroon habang lahat tulad kanya saan1pagitan kapag maaari katulad|sw:8ya na7wa kwa6katika mwaka ni za5cha kuwa kama la4yake hii lugha baada kwanza kutoka kwenye hivyo watu wakati zaidi lakini miaka hadi idadi mji pia3pamoja hata nyingi nchini vya ilikuwa alikuwa wakazi ambayo moja eneo kazi kati jina kawaida wasemaji|et:7ja on6kui ei et5või aga see oma ka4ning siis nii pole saab seda mis veel ta3võib kes tuleb juba läbi väga üle eesti kuid midagi meie üks nende jaoks ikka ehk selle teha oleks peaks vaid kogu sest ära kuidas nüüd|lv:7un6ir ar5arī kā vai uz par no ka bet ja4tā pēc lai tikai tad gan jau var3līdz bija būs pie kaut tiks pret tiek jo pa ne2nekā būt esmu starp taču pirms tomēr vien1tāpēc esam esi dēļ tādēļ ap|lt:7ir5kad tik su4kaip savo nuo apie taip kai tai bet ne ar o bei3jis nes kuris prie jei arba pagal pat mes iki per dar be po kas2mus beveik tarp ant nors jeigu jog mane mano kur1toks negu kadangi kada|ca:8de7la i a6els el que per en del les5amb un es no4més dels una al és o ha com3també hi són seva tots fer aquesta aquest fins pel però sobre primer2d'una poden altres què perquè molt aquests això abans|eu:7eta da6zen ziren5izan zuen bat dira ere an4animalia egin generoko zuten bere zituen dute artean ditu ez3udalerria dago edo pertsona bizi hainbat diru lehen udalerri dagoena arabera ondoren egiten baina sortu euskal horiek handia behar baino egun sarrera mediana urteko oso|ga:8an7agus is ar a na i6é le5ag tá go bhí mar sé sin sa4chun seo leis ach atá bhliain féin ann faoi raibh baile iad nó ina suite ba3nua nuair ainm eile féidir ea gur siad chuid mór ón duine|af:8die7en van6wat nie dit te in is het5ek ons hulle ’n hy vir word my dat om met maar as aan op n4jy sy hierdie jou oor 'n deur wees soos maak sal daar ander moet gaan3baie sê hom wil|eo:8la7kaj de en6estas al5estis mi sed ke ne por4pli tiu kiu oni aŭ havas li jam ili nur ni3ĝi ĉi tio ĝis plej unu sian kiun ŝi lia dum post tamen nun inter2unua ĉu eĉ ĝin mem mia ilia|la:7et in6est5cum ad anno qua sunt a per de4epocha solem movebatur quae etiam fuit erat circa dies eius quod autem incolae aut ut ab esse3potest vel atque quam eo nomen saeculo ex verbum annis quoque2multis tempore videtur pars quibus postea|yo:7ni6tí ti n ó ní je o5tele àti àwo awon ati ede aare sí ara4orile ò yìí ń nínú àwọn fún wà èdè lati jẹ́ náà rè pé ninu tó máa wó lè gba jé awọn sì agba won bá3ohun láti|zu:6ukuthi5futhi kodwa noma uma4kakhulu kanye abantu ngoba lokhu ukuba uthe kusho3khona njengoba lapho kahle ngo bese ukuze kufanele abanye ngokuthi njalo umuntu uhlelo kumele ngenxa abaningi zonke kukhona nje2lokho yakho kuphela isimo kanti ujesu amanzi ngayo uthi ngendlela yini konke emuva|so:7oo iyo6waa ah ku ee ka u la5waxaa uu waxay ayaa soo wuxuu ugu badan aad mid lagu kale ay4waxa loo laga tahay dalka dadka magaalada yahay sida ahaan ama kala3leh ahaa wax markii waxaana wadanka inuu dad yihiin ilaa weyn|ru:7и в6не на5что он его это к я как но с а по4из мы они было ее только мне если все о то3здесь были еще ты же где можно вы даже она меня бы время чтобы был лишь тоже которые ему|uk:6і з у на в не5що та до а за4це його від про як але він й є для3її їх із чи вони якщо був або вона цього які року коли лише україни щоб тільки р ж який також має було2людини|bg:8на7да от за и в6се е с5това са че като ще си по не4които през към бъде има те той3трябва във след години който най само му още тези със няма бяха повече всички ако беше време която един каза|ar:7في من6على5أن إلى عن التي أو و4هذا هذه لا ذلك كما الذي ما مع بعض3هو كل الى إن لم عليه كان هل ومن الذين قد بين2جميع هي كانت يمكن أي لها فى عليها وفي عند أكثر فيه منذ حتى ـ|fa:8در7از به و6است می که را این5های با شده ها یک آن4شد برای بود شود ای کرد بر او نیز نام خود3دارد کند باشد یکی اند مورد هر بوده اما کرده تا آنها توسط عنوان استفاده داده روی داشته2بخش|ur:7کے کی ہے6اور5کہ ہیں یہ ایک پر4تو ہی تھے3تھی ہو لئے ہوئے کرتے گئی آئے رہے پھر تک رہی و2ہوں کوئی کئی والے لوگوں ہوتی ضرورت ہوا لوگ آج آئی ہر گے کرتی گئے افراد گی دی1کیلئے کریں ہوئی|hi:7के में है की6से पर हैं को भी और का5ने था इस कि नहीं हो तो एक ही4यह करने कर किया जो वह हुए साथ थी आप लिए गया कुछ अपने थे तक3कहा दिया पहले उस रहे लेकिन सकता कोई जब|mr:6आहे आणि या5नाही ते व हे4आहेत तर काही त्या असे यांनी मी पण होते3हा अशा असते आली केली केला झाले असा काय म्हणून अशी त्यांनी दोन अनेक करून झाली म्हणजे केले तसेच करण्यात त्यामुळे तरी माहिती झाला असून कोटी सर्व एका करण्याची`
+				.split("|")
+				.map((line) => {
+					const [code, list] = [line.slice(0, 2), line.slice(3)];
+					return [code, new Map([...list.matchAll(/(\d)([^\d]+)/g)].flatMap(([, weight, words]) => words.split(" ").map((word) => [word, Number(weight)])))];
+				})
+		);
+		// Letters that only a few languages use.
+		const LETTERS =
+			`ñ¿¡:es|ß:de|ãõ:pt|őű:hu|ğış:tr|łąęśźż:pl|řěů:cs|ľŕĺ:sk|țșă:ro|æø:da no|å:sv da no|äö:sv fi de et|đơưạảấầẩậắằặẹẻẽếềểệỉịọỏốồổộớờởợụủứừửựỳỵỷỹ:vi|ðþ:is|ə:az|ģķļņ:lv|ėįųū:lt|ĉĝĥĵŝŭ:eo|čšž:hr sl cs sk lt lv|ç:fr pt tr ca|êèùœ:fr|ẹọṣ:yo|іїєґ:uk|ўі:be|ыэё:ru be|ђјљњћџ:sr|ѓќѕ:mk|پچژگ:fa ur|ٹڈڑںے:ur|ळ:mr`
+				.split("|")
+				.map((line) => line.split(":"))
+				.map(([letters, codes]) => [new RegExp(`[${letters}]`, "gu"), codes.split(" ")]);
+		const count = (text, pattern) => (text.match(pattern) ?? []).length;
+		const script = (name) => new RegExp(`\\p{Script=${name}}`, "gu");
+		const SCRIPTS = Object.entries({
+			ko: "Hangul", zh: "Han", th: "Thai", el: "Greek", he: "Hebrew", ka: "Georgian", hy: "Armenian", ta: "Tamil", te: "Telugu", bn: "Bengali",
+			pa: "Gurmukhi", gu: "Gujarati", kn: "Kannada", ml: "Malayalam", or: "Oriya", si: "Sinhala", km: "Khmer", lo: "Lao", my: "Myanmar", am: "Ethiopic",
+		}).map(([code, name]) => [code, script(name)]);
+		const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/gu;
+		const FAMILIES = [
+			[script("Cyrillic"), "ru uk bg be sr mk".split(" ")],
+			[script("Arabic"), "ar fa ur".split(" ")],
+			[script("Devanagari"), "hi mr".split(" ")],
+		];
+
+		// The language that only its own letters give away. Japanese also uses Chinese ones.
+		function byScript(text) {
+			const letters = count(text, /\p{L}/gu);
+			if (!letters) return "";
+			if (count(text, KANA) >= Math.max(2, letters * 0.15)) return "ja";
+			return SCRIPTS.find(([, pattern]) => count(text, pattern) >= letters * 0.4)?.[0] ?? "";
+		}
+
+		// "Among" limits it to some languages, for a short line in a song whose languages are known.
+		function guess(text, among) {
+			const plain = text.normalize("NFC").toLowerCase().replaceAll("’", "'");
+			const own = byScript(plain);
+			if (own) return { code: own, sure: 1 };
+			const letters = count(plain, /\p{L}/gu);
+			const family = FAMILIES.find(([pattern]) => count(plain, pattern) > letters / 2)?.[1];
+			const fits = (code) => (!among || among.includes(code)) && (family ? family.includes(code) : !FAMILIES.some(([, codes]) => codes.includes(code)));
+			const scores = new Map();
+			const words = plain.match(/[\p{L}\p{M}']+/gu) ?? [];
+			for (const [code, list] of WORDS) if (fits(code)) scores.set(code, words.reduce((sum, word) => sum + (list.get(word) ?? 0), 0));
+			for (const [pattern, codes] of LETTERS) {
+				const found = Math.min(3, count(plain, pattern));
+				if (found) for (const code of codes) if (fits(code)) scores.set(code, (scores.get(code) ?? 0) + (found * 4) / codes.length);
+			}
+			const [first, second] = [...scores].sort((a, b) => b[1] - a[1]);
+			if (!first?.[1]) return { code: "", sure: 0 };
+			return { code: first[0], sure: ((first[1] - (second?.[1] ?? 0)) / first[1]) * Math.min(1, first[1] / 12) };
+		}
+
+		// Which languages the lines of a song are in, and how big a part each one is. Short lines count for the whole.
+		function sharesOf(lines) {
+			const real = [...new Set(lines.map((line) => String(line ?? "").trim()))].filter((line) => count(line, /\p{L}/gu) > 1);
+			if (!real.length) return [];
+			const whole = guess(real.join("\n")).code;
+			const clear = new Map();
+			for (const line of real) {
+				const { code, sure } = guess(line);
+				if (code && sure >= 0.5) clear.set(code, (clear.get(code) ?? 0) + 1);
+			}
+			// One odd line isn't a second language. A short line belongs to one of those the clear ones are in.
+			const likely = [...clear].filter(([code, often]) => code === whole || often >= Math.max(2, real.length * 0.1)).map(([code]) => code);
+			if (whole && !likely.includes(whole)) likely.push(whole);
+			const sizes = new Map();
+			let all = 0;
+			for (const line of real) {
+				const best = guess(line, likely).code;
+				const size = count(line, /\p{L}/gu) * (/[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(line) ? 2 : 1);
+				if (!best) continue;
+				sizes.set(best, (sizes.get(best) ?? 0) + size);
+				all += size;
+			}
+			return [...sizes].map(([code, size]) => ({ code, share: size / all })).sort((a, b) => b.share - a.share);
+		}
+
+		/* What the hints add up to. One strong hint is enough. A weak one isn't, but two that agree are. */
+
+		function weigh(hints) {
+			const doubts = new Map();
+			for (const { codes, weight } of hints) for (const code of new Set(codes)) doubts.set(code, (doubts.get(code) ?? 1) * (1 - weight));
+			const scores = [...doubts].map(([code, doubt]) => [code, 1 - doubt]).sort((a, b) => b[1] - a[1]);
+			let main = scores.filter(([, score]) => score >= SURE - 1e-9).map(([code]) => code);
+			if (main.length > 1) main = main.filter((code) => code !== NO_WORDS);
+			const minor = [...new Set(hints.flatMap((hint) => hint.minor ?? []))].filter((code) => !main.includes(code));
+			return { main, minor, sure: main.length ? scores[0][1] : 0, maybe: main.length ? "" : (scores[0]?.[0] ?? "") };
+		}
+
+		// Weak: the letters of a title say what the title is written in, not what is sung.
+		function titleHint(title) {
+			const code = byScript(String(title ?? ""));
+			return code ? [{ from: "title", codes: [code], weight: code === "zh" ? 0.3 : 0.5 }] : [];
+		}
+
+		// Weak: some hashtags name a language, such as "spanish-language punk" or "hindi pop". "K-pop" or "french house" name a place.
+		const byName = new Map(LIST.map(({ code, name }) => [name.toLowerCase().replace(/ \(.*/, ""), code]));
+		byName.set("mandarin", "zh").set("tagalog", "tl");
+		const PURE = new Set("hindi|punjabi|tamil|telugu|bengali|urdu|marathi|gujarati|malayalam|kannada|mandarin|cantonese|yiddish|hebrew|quechua|tagalog".split("|"));
+		function tagHints(tags) {
+			const codes = new Set();
+			for (const tag of tags ?? []) {
+				const [first] = String(tag).toLowerCase().split(/[ -]/);
+				if (byName.has(first) && (PURE.has(first) || new RegExp(`^${first}-language\\b`, "i").test(tag))) codes.add(byName.get(first));
+			}
+			return codes.size === 1 ? [{ from: "hashtag", codes: [...codes], weight: 0.5 }] : [];
+		}
+
+		// Short texts in these are easily taken for one another.
+		const CLOSE = ["no da sv", "cs sk", "hr sr bs sl", "id ms jv", "es gl ca pt", "ru uk bg be mk", "nl af", "zh yue", "ur fa ar pa hi"].map((group) => group.split(" "));
+
+		// Strong: Spotify's own lyrics. They are only counted here, never kept and never shown.
+		function lyricsHints(lyrics) {
+			const said = codeOf(lyrics?.language);
+			const shares = sharesOf((lyrics?.lines ?? []).map((line) => line?.words));
+			const main = shares.filter(({ share }) => share >= PART).map(({ code }) => code);
+			const minor = shares.filter(({ share }) => share < PART && share >= 0.03).map(({ code }) => code);
+			if (!said && !main.length) return [];
+			// With two languages in the text, both count, the bigger one first. Spotify's own word beats a close relative.
+			const near = CLOSE.find((group) => group.includes(said)) ?? [];
+			const part = (code) => shares.find((one) => one.code === code)?.share ?? 0;
+			const codes = said ? [said, ...main.filter((code) => code !== said && !near.includes(code))].sort((a, b) => part(b) - part(a)) : main;
+			return [{ from: "lyrics", codes, minor: minor.filter((code) => !codes.includes(code) && !near.includes(code)), weight: said ? 0.9 : 0.75 }];
+		}
+
+		/* Asking around */
+
+		const HEX = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+		const hexOf = (id) => [...id].reduce((sum, letter) => sum * 62n + BigInt(HEX.indexOf(letter)), 0n).toString(16).padStart(32, "0");
+
+		// A source that keeps failing is left alone for a while, and the others go on.
+		function guarded(ask) {
+			let failures = 0;
+			let restUntil = 0;
+			return async (...args) => {
+				if (Date.now() < restUntil) return null;
+				try {
+					const answer = await ask(...args);
+					failures = 0;
+					return { answer };
+				} catch (error) {
+					if (++failures >= 4) {
+						failures = 0;
+						restUntil = Date.now() + 600000;
+						console.warn("[Discover Feed] languages:", error?.message ?? error);
+					}
+					return null;
+				}
+			};
+		}
+		const limited = (request, time = 8000) => {
+			let timer = 0;
+			return Promise.race([request, new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("it took too long")), time)))]).finally(() => clearTimeout(timer));
+		};
+		// "Not found" is an answer. Everything else that isn't the thing itself is a failure.
+		const missing = (answer) => answer?.code === 404 || answer?.status === 404;
+		const failed = (answer) => !answer || typeof answer !== "object" || Number(answer.code ?? answer.status) >= 400;
+		// Spotify can also refuse without saying so. An answer without the part that was asked for is a refusal, not a "no".
+		async function spotify(json, link, part) {
+			const answer = await limited(json(link)).catch((error) => {
+				if (missing(error)) return error;
+				throw error;
+			});
+			if (missing(answer)) return null;
+			if (failed(answer) || !(part in answer)) throw new Error(`Spotify answered ${answer?.code ?? answer?.status ?? "nothing useful"}`);
+			return answer;
+		}
+
+		// Asked quickly one after another, Spotify stops giving lyrics after about 60 songs. So there is a break
+		// between two, and nobody waits in a long line: with three ahead, the song is asked for another time.
+		const LYRICS_BREAK = 2500;
+		let lyricsTurn = 0;
+		async function inTurn(ask) {
+			const wait = Math.max(0, lyricsTurn - Date.now());
+			if (wait > LYRICS_BREAK * 3) return null;
+			lyricsTurn = Date.now() + wait + LYRICS_BREAK;
+			if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+			return ask();
+		}
+
+		const CLIENT = "https://spclient.wg.spotify.com";
+		const trackOf = guarded((json, id) => spotify(json, `${CLIENT}/metadata/4/track/${hexOf(id)}?market=from_token&alt=json`, "name"));
+		const lyricsOf = guarded((json, id) => spotify(json, `${CLIENT}/color-lyrics/v2/track/${id}?format=json&vocalRemoval=false&market=from_token`, "lyrics"));
+		const soundOf = guarded((json, id) => spotify(json, `${CLIENT}/audio-attributes/v1/audio-features/${id}?format=json`, "instrumentalness"));
+
+		let nextTurn = 0;
+		const wikidata = async (question) => {
+			// One after another, with a short break, so it never gets many at once.
+			const wait = Math.max(0, nextTurn - Date.now());
+			nextTurn = Date.now() + wait + 250;
+			await new Promise((resolve) => setTimeout(resolve, wait));
+			const response = await fetch(`https://www.wikidata.org/w/api.php?${new URLSearchParams({ format: "json", origin: "*", ...question })}`, { signal: AbortSignal.timeout(6000) });
+			if (!response.ok) throw new Error(`Wikidata answered ${response.status}`);
+			const answer = await response.json();
+			if (answer?.error) throw new Error(`Wikidata: ${answer.error.info ?? answer.error.code}`);
+			// Too busy to search isn't "nothing found".
+			if (question.list === "search" && !Array.isArray(answer?.query?.search)) throw new Error("Wikidata gave no list");
+			return answer;
+		};
+		// The language of the work, by the song's Spotify ID or its ISRC. No names are sent.
+		const codesOf = new Map();
+		async function codeOfItem(entity) {
+			if (!codesOf.has(entity)) {
+				let code = "";
+				for (const property of ["P218", "P220"]) {
+					code ||= codeOf((await wikidata({ action: "wbgetclaims", property, entity })).claims?.[property]?.[0]?.mainsnak?.datavalue?.value);
+				}
+				codesOf.set(entity, code);
+			}
+			return codesOf.get(entity);
+		}
+		const workOf = guarded(async (id, isrc) => {
+			const srsearch = `haswbstatement:P2207=${id}${/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(isrc) ? `|P1243=${isrc}` : ""}`;
+			const entity = (await wikidata({ action: "query", list: "search", srlimit: 1, srsearch })).query?.search?.[0]?.title;
+			if (!/^Q\d+$/.test(entity ?? "")) return [];
+			const claims = (await wikidata({ action: "wbgetclaims", property: "P407", entity })).claims?.P407 ?? [];
+			const codes = [];
+			for (const claim of claims.filter((one) => one.rank !== "deprecated").slice(0, 4)) {
+				const language = claim.mainsnak?.datavalue?.value?.id;
+				if (language) codes.push(await codeOfItem(language));
+			}
+			return [...new Set(codes.filter(Boolean))];
+		});
+
+		// Strongest first, and no further than needed: most songs take one question.
+		async function look({ uri, name, tags }, json) {
+			const id = /^spotify:track:(\w{22})$/.exec(uri ?? "")?.[1];
+			if (!id) return { ...weigh([]), complete: true };
+			const hints = [...titleHint(name), ...tagHints(tags)];
+			const done = (complete) => ({ ...weigh(hints), complete });
+
+			const track = await trackOf(json, id);
+			const about = track?.answer;
+			const isrc = [about?.external_id ?? about?.externalId ?? []].flat().find((one) => one?.type === "isrc")?.id?.toUpperCase() ?? "";
+			const sung = [...new Set([about?.language_of_performance ?? about?.languageOfPerformance ?? []].flat().map(codeOf).filter(Boolean))];
+			// Spotify also says "English" when it doesn't know. With a title in another language, the lyrics decide.
+			const title = sung.length === 1 && sung[0] === "en" ? guess(String(name ?? "")) : null;
+			if (title?.code && title.code !== "en" && title.sure >= 0.2) {
+				const lyrics = await inTurn(() => lyricsOf(json, id));
+				const read = lyricsHints(lyrics?.answer?.lyrics);
+				if (read.length) hints.push(...read);
+				else if (lyrics && byScript(String(name))) hints.push({ from: "title", codes: [title.code], weight: 0.75 });
+				else {
+					// A few words in the same letters say little: "Voulez-Vous" is sung in English.
+					const work = lyrics && (await workOf(id, isrc));
+					hints.push(work?.answer.length ? { from: "Wikidata", codes: work.answer, weight: 0.9 } : { from: "label", codes: sung, weight: 0.95 });
+					return done(!!work);
+				}
+				return done(true);
+			}
+			if (sung.length === 1) {
+				hints.push({ from: "label", codes: sung, weight: 0.95 });
+				return done(true);
+			}
+			const lyrics = await inTurn(() => lyricsOf(json, id));
+			const read = lyricsHints(lyrics?.answer?.lyrics);
+			hints.push(...read);
+			if (sung.length) hints.push({ from: "label", codes: sung.filter((code) => !read.some((hint) => hint.minor.includes(code))), weight: 0.95 });
+			if (read.length || sung.length) return done(!!lyrics);
+
+			const [work, sound] = await Promise.all([workOf(id, isrc), soundOf(json, id)]);
+			if (work?.answer.length) hints.push({ from: "Wikidata", codes: work.answer, weight: 0.9 });
+			else if (lyrics && !lyrics.answer && sound?.answer?.instrumentalness >= 0.85) hints.push({ from: "sound", codes: [NO_WORDS], weight: 0.7 });
+			return done(!!(track && lyrics && work && sound));
+		}
+
+		return { NO_WORDS, LIST, codeOf, nameOf, guess, sharesOf, weigh, titleHint, tagHints, lyricsHints, look };
+	})();
+	// Language finder: end
+
+	/* ---------- settings ---------- */
+
+	const store = {
+		get: (name) => attempt("reading", () => Spicetify.LocalStorage.get(name)) ?? null,
+		set(name, text) {
+			try {
+				Spicetify.LocalStorage.set(name, text);
+			} catch (error) {
+				console.warn(`[Discover Feed] can't save ${name}:`, error.message);
+			}
+		},
+	};
+
+	const LANGUAGE_MODES = ["all", "hide", "only"];
+	// "unknown" says whether songs show up whose language nobody knows. Hiding a language lets them through,
+	// asking for only some languages doesn't.
+	const settings = { hide: true, after: 2, language: "all", hidden: [], only: [], noInstrumental: false, unknown: { hide: true, only: false } };
+	const loadSettings = () => {
+		const saved = attempt("settings", () => JSON.parse(store.get(STORE_SETTINGS) ?? "null"));
+		if (!saved || typeof saved !== "object") {
+			// Nothing disappears by itself for people who had the feed before. New ones start with it.
+			settings.hide = ![STORE_TAGS, STORE_HEARD, STORE_HISTORY].some((name) => store.get(name) !== null);
+			store.set(STORE_SETTINGS, JSON.stringify(settings));
+			return;
+		}
+		if (typeof saved.hide === "boolean") settings.hide = saved.hide;
+		if (Number.isInteger(saved.after) && saved.after >= 1 && saved.after <= 5) settings.after = saved.after;
+		if (LANGUAGE_MODES.includes(saved.language)) settings.language = saved.language;
+		if (typeof saved.noInstrumental === "boolean") settings.noInstrumental = saved.noInstrumental;
+		for (const list of ["hidden", "only"]) if (Array.isArray(saved[list])) settings[list] = [...new Set(saved[list].map(languageFinder.codeOf).filter(Boolean))];
+		for (const mode of ["hide", "only"]) if (typeof saved.unknown?.[mode] === "boolean") settings.unknown[mode] = saved.unknown[mode];
+	};
+	loadSettings();
+	function change(values) {
+		Object.assign(settings, values);
+		store.set(STORE_SETTINGS, JSON.stringify(settings));
+		view?.sieve(true);
+	}
+
+	// Big lists are written a moment later, all at once, so that swiping never waits for them.
+	const savers = [];
+	function saver(name, text) {
+		let timer = 0;
+		const save = {
+			later: () => (timer ||= setTimeout(save.now, 1500)),
+			now() {
+				if (!timer) return;
+				clearTimeout(timer);
+				timer = 0;
+				store.set(name, text());
+			},
+		};
+		savers.push(save);
+		return save;
+	}
+	const saveAll = () => savers.forEach((save) => save.now());
+	window.addEventListener("pagehide", saveAll);
+	document.addEventListener("visibilitychange", saveAll);
+
+	/* ---------- songs that were passed ---------- */
+
+	// 48 bits in 8 letters. Two of 40,000 songs getting the same ones is about as likely as 1 in 350,000.
+	const LETTERS_64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+	function shortKey(text) {
+		let a = 0xdeadbeef;
+		let b = 0x41c6ce57;
+		for (let i = 0; i < text.length; i++) {
+			const code = text.charCodeAt(i);
+			a = Math.imul(a ^ code, 2654435761);
+			b = Math.imul(b ^ code, 1597334677);
+		}
+		a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+		b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+		let key = "";
+		for (const half of [a, b]) for (let i = 0; i < 4; i++) key += LETTERS_64[(half >>> (i * 6 + 8)) & 63];
+		return key;
+	}
+
+	// The same recording comes back on a single, an album and a deluxe edition. These endings change nothing about it.
+	// Everything else in a title does, such as "Live", "Remix", "Acoustic", "Sped Up" or "Taylor's Version".
+	const SAME_RECORDING = new RegExp(
+		`\\s*(?:\\s[-–—]\\s+|[([])\\s*(?:${[
+			"(?:\\d{4}\\s+)?(?:digital(?:ly)?\\s+)?remaster(?:ed)?(?:\\s+(?:in\\s+)?\\d{4})?(?:\\s+version)?",
+			"(?:single|album|original|lp|main|radio|explicit|clean|mono|stereo)\\s+(?:version|edit|mix)",
+			"mono|stereo|bonus track|explicit|clean|deluxe(?:\\s+(?:edition|version))?",
+			"(?:feat\\.?|ft\\.?|featuring|with)\\s[^()[\\]]*",
+		].join("|")})\\s*[)\\]]?\\s*$`,
+		"iu"
+	);
+	const COMMON_TITLES = new Set("intro|outro|interlude|untitled|skit|prelude|overture|finale|epilogue|prologue|introduction|bonus|theme|main theme|opening|ending".split("|"));
+	const songKeys = new WeakMap();
+	function songKey(item) {
+		let key = songKeys.get(item);
+		if (!key) {
+			let title = String(item.name ?? "").normalize("NFKC").trim();
+			for (let shorter = title.replace(SAME_RECORDING, ""); shorter && shorter !== title; shorter = title.replace(SAME_RECORDING, "")) title = shorter;
+			const plain = title.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+			const artists = (item.artists ?? []).map((artist) => artist.uri).filter(Boolean).sort();
+			if (!plain || !artists.length) key = shortKey(idOf(item.uri));
+			else key = shortKey([plain, ...artists, COMMON_TITLES.has(plain) ? item.album : ""].join("\n"));
+			songKeys.set(item, key);
+		}
+		return key;
+	}
+
+	// How often each song was passed, the ones seen longest ago first. 0 is for songs that were on screen, but not passed.
+	// Saved as one text: 8 letters for the song and one for the number.
+	const passed = (() => {
+		const times = new Map();
+		const read = attempt("passed songs", () => {
+			const saved = store.get(STORE_PASSED);
+			if (saved !== null) {
+				for (let i = 2; i + 9 <= saved.length; i += 9) times.set(saved.slice(i, i + 8), parseInt(saved[i + 8], 36) || 0);
+				return true;
+			}
+			// The list of older versions only knew that a song was heard. That counts as once.
+			for (const id of JSON.parse(store.get(STORE_HEARD) ?? "[]")) if (typeof id === "string") times.set(shortKey(id), 1);
+			return times.size > 0;
+		});
+		const save = saver(STORE_PASSED, () => `1:${[...times].map(([key, count]) => key + Math.min(35, count).toString(36)).join("")}`);
+		if (read && store.get(STORE_PASSED) === null) save.later();
+		const oldKey = (item) => shortKey(idOf(item.uri));
+		const timesOf = (item) => Math.max(times.get(songKey(item)) ?? 0, times.get(oldKey(item)) ?? 0);
+		function put(item, count) {
+			const key = songKey(item);
+			times.delete(oldKey(item));
+			times.delete(key);
+			times.set(key, count);
+			if (times.size > PASSED_KEEP) times.delete(times.keys().next().value);
+			save.later();
 		}
 		return {
-			has: (item) => ids.has(idOf(item.uri)),
-			add(item) {
-				const id = idOf(item.uri);
-				ids.delete(id);
-				ids.add(id);
-				if (ids.size > HEARD_KEEP) ids.delete(ids.values().next().value);
-				try {
-					Spicetify.LocalStorage.set(STORE_HEARD, JSON.stringify([...ids]));
-				} catch (error) {
-					console.warn("[Discover Feed] can't remember this song:", error.message);
-				}
+			has: (item) => times.has(songKey(item)) || times.has(oldKey(item)),
+			times: timesOf,
+			see: (item) => put(item, timesOf(item)),
+			pass: (item) => put(item, timesOf(item) + 1),
+			hiddenCount() {
+				let count = 0;
+				for (const often of times.values()) if (often >= settings.after) count++;
+				return count;
+			},
+			counted: () => [...times.values()].some((often) => often > 0),
+			// The songs stay known as heard, so new ones still come first.
+			reset() {
+				for (const key of times.keys()) times.set(key, 0);
+				save.later();
 			},
 			oldestFirst(items) {
-				const order = new Map([...ids].map((id, i) => [id, i]));
-				const rank = (item) => order.get(idOf(item.uri)) ?? -1;
-				return items.sort((a, b) => rank(a) - rank(b));
+				const order = new Map([...times.keys()].map((key, i) => [key, i]));
+				const place = (item) => order.get(songKey(item)) ?? order.get(oldKey(item)) ?? -1;
+				return items.sort((a, b) => place(a) - place(b));
 			},
 		};
 	})();
 
+	// Which language a song is sung in. Answers and corrections are kept on this computer.
+	const languages = (() => {
+		const known = new Map();
+		const fixed = new Map();
+		attempt("languages", () => {
+			for (const part of (store.get(STORE_LANGUAGES) ?? "").split(";")) {
+				const [, key, main, minor] = /^([\w-]{8})([a-z+]*)\/([a-z+]*)$/.exec(part) ?? [];
+				if (key) known.set(key, { main: main.split("+").filter(Boolean), minor: minor.split("+").filter(Boolean) });
+			}
+		});
+		attempt("languages", () => {
+			for (const [key, code] of Object.entries(JSON.parse(store.get(STORE_FIXED) ?? "{}"))) if (languageFinder.codeOf(code)) fixed.set(key, languageFinder.codeOf(code));
+		});
+		const save = saver(STORE_LANGUAGES, () =>
+			[...known].filter(([, { main, complete }]) => main.length && complete !== false).slice(-LANGUAGES_KEEP).map(([key, { main, minor }]) => `${key}${main.join("+")}/${minor.join("+")}`).join(";")
+		);
+		const asking = new Map();
+		const waiting = [];
+		let busy = 0;
+		const next = () => {
+			while (busy < 2 && waiting.length) {
+				busy++;
+				void waiting.shift()().finally(() => {
+					busy--;
+					next();
+				});
+			}
+		};
+		const answerOf = (item) => {
+			const code = fixed.get(songKey(item));
+			return code ? { main: [code], minor: [], sure: 1, fixed: true } : known.get(songKey(item));
+		};
+		return {
+			// Only asked for when somebody wants songs sorted by language.
+			get wanted() {
+				return settings.noInstrumental || (settings.language !== "all" && settings[settings.language === "hide" ? "hidden" : "only"].length > 0);
+			},
+			known: answerOf,
+			look(item) {
+				const answer = answerOf(item);
+				if (answer) return Promise.resolve(answer);
+				const key = songKey(item);
+				if (!asking.has(key)) {
+					const request = new Promise((resolve) => {
+						waiting.push(async () => {
+							const about = { uri: item.uri, name: item.name, tags: item.tags.map((tag) => tag.title) };
+							const found = await languageFinder.look(about, getJson).catch((error) => {
+								console.warn("[Discover Feed] language:", error?.message ?? error);
+								return { main: [], minor: [], complete: false };
+							});
+							// One that nobody knew is asked again after a restart.
+							known.set(key, found);
+							// Without an answer from everybody, it may be known better a little later. Until then it isn't saved either.
+							if (!found.complete) setTimeout(() => known.get(key) === found && known.delete(key), 300000);
+							if (known.size > LANGUAGES_KEEP) known.delete(known.keys().next().value);
+							asking.delete(key);
+							if (found.main.length) save.later();
+							// It may have been corrected by hand meanwhile.
+							resolve(answerOf(item));
+						});
+					});
+					asking.set(key, request);
+					next();
+				}
+				return asking.get(key);
+			},
+			// "" goes back to what was found.
+			fix(item, code) {
+				if (code) fixed.set(songKey(item), code);
+				else fixed.delete(songKey(item));
+				store.set(STORE_FIXED, JSON.stringify(Object.fromEntries(fixed)));
+			},
+			// Why a song doesn't fit the chosen languages, "checking" when nobody knows yet, or "" when it does.
+			against(item) {
+				if (!this.wanted) return "";
+				const answer = answerOf(item);
+				if (!answer) return "checking";
+				const { main } = answer;
+				if (main.includes(languageFinder.NO_WORDS)) return settings.noInstrumental ? "instrumental" : "";
+				const { language: mode } = settings;
+				const list = mode === "hide" ? settings.hidden : settings.only;
+				if (mode === "all" || !list.length) return "";
+				if (!main.length) return settings.unknown[mode] ? "" : "unknown";
+				return main.some((code) => list.includes(code)) === (mode === "hide") ? "language" : "";
+			},
+			stop: () => waiting.splice(0),
+		};
+	})();
+
+	// Why a song stays out of a feed, or "" when it can be shown.
+	const reasonFor = (item) => (settings.hide && passed.times(item) >= settings.after ? "passed" : languages.against(item));
+	const keptOut = (page, item) => {
+		const reason = page.kind === "history" ? "" : reasonFor(item);
+		if (reason !== "passed" || !page.again) return reason;
+		return languages.against(item);
+	};
+
+	// The first song of a feed that isn't on screen yet, and wasn't.
+	const nextIndex = (page) => (page.current && page.items[page.index] === page.current ? page.index + 1 : Math.min(page.index, page.items.length));
+
+	// Takes out what shouldn't be shown and puts back what may be shown again. The song on screen and those before it stay.
+	function sift(page) {
+		if (page.kind === "history") return false;
+		const from = nextIndex(page);
+		const before = page.items.slice(from);
+		const late = new Set(page.unchecked);
+		const fits = [];
+		const hidden = [];
+		const unchecked = [];
+		for (const item of [...before, ...page.hidden, ...page.unchecked]) {
+			const reason = keptOut(page, item);
+			if (reason === "checking") unchecked.push(item);
+			else if (reason) hidden.push(item);
+			// Heard on an earlier visit: it waits until the new ones run out.
+			else if (late.has(item) && passed.has(item)) page.repeats.push(item);
+			else fits.push(item);
+		}
+		page.hidden = hidden;
+		page.unchecked = unchecked;
+		if (page.done && (page.tired || unchecked.every(passed.has))) fits.push(...passed.oldestFirst(setAside(page, page.repeats.splice(0))));
+		page.items = [...page.items.slice(0, from), ...fits];
+		return fits.length !== before.length || fits.some((item, i) => item !== before[i]);
+	}
+
 	// The last cards that were on screen, newest first, with all it takes to show them again.
 	const history = (() => {
+		const areTags = (tags) => Array.isArray(tags) && tags.every((tag) => typeof tag?.uri === "string" && typeof tag.title === "string");
 		const usable = (item) =>
 			typeof item?.uri === "string" &&
 			typeof item.name === "string" &&
 			/^https:/.test(item.preview) &&
 			Array.isArray(item.artists) &&
 			item.artists.every((artist) => typeof artist?.uri === "string" && typeof artist.name === "string") &&
-			Array.isArray(item.tags) &&
-			item.tags.every((tag) => typeof tag?.uri === "string" && typeof tag.title === "string");
+			areTags(item.tags);
 		let items;
 		try {
-			items = JSON.parse(Spicetify.LocalStorage.get(STORE_HISTORY) ?? "[]").filter(usable).slice(0, HISTORY_KEEP);
+			// Genres are looked up again, so an old answer doesn't stay forever.
+			items = JSON.parse(Spicetify.LocalStorage.get(STORE_HISTORY) ?? "[]")
+				.filter(usable)
+				.slice(0, HISTORY_KEEP)
+				// Older versions put their own guesses in the place of Spotify's tags and kept those as ownTags.
+				.map(({ genres: old, checked, ownTags, ...item }) => (areTags(ownTags) ? { ...item, tags: ownTags } : item));
 		} catch {
 			items = [];
 		}
 		const save = () => {
 			try {
-				Spicetify.LocalStorage.set(STORE_HISTORY, JSON.stringify(items));
+				Spicetify.LocalStorage.set(STORE_HISTORY, JSON.stringify(items.map(({ genres: now, ...item }) => item)));
 			} catch (error) {
 				console.warn("[Discover Feed] can't save the history:", error.message);
 			}
@@ -5996,6 +6753,7 @@ ${TILE_CSS}`;
 	// Genre finder: start (shared by Discover Feed, Song Genres and Wallpaper Studio)
 	const genreFinder = (() => {
 		let stopped = false;
+		const mine = new Set();
 		const idOf = (uri) => String(uri ?? "").split(":")[2] ?? "";
 		const words = (text) => String(text ?? "").replace(/^#/, "").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -6084,6 +6842,8 @@ ${TILE_CSS}`;
 		async function feedOf(uri, offset = 0) {
 			const feed = (await ask({ watchFeedUri: uri, limit: 25, offset })).getWatchFeedForEntity;
 			const songs = (feed?.items ?? []).map((item) => item?.data ?? item?.content?.data).filter((song) => song?.uri);
+			const feeds = (shared.feeds ??= new Map());
+			for (const tag of songs.flatMap((song) => song.discoveryFeedHashtags ?? [])) if (typeof tag?.title === "string" && tag.uri && feeds.size < 500) feeds.set(tag.uri, tag.title.replace(/^#/, "").trim());
 			return {
 				songs: songs.map((song) => ({
 					uri: song.uri,
@@ -6096,44 +6856,47 @@ ${TILE_CSS}`;
 
 		// Spotify tags songs with moods as well ("romcom", "cocktail hour"). These are the ones that name no music.
 		const MOODS = new Set(
-			`academic|acceptance|admiration|advent|adventurecore|affectionate|after hours|aggressive|agitated|alien|aliencore|alone|always single|amazed|ambivalent|
-amped|anemoiacore|angelcore|angry|angst|animal singing|animecore|annoyed|anti-anxiety|anti-depression|apathetic|apocalyptic|appreciation|aquacore|
-art deco|artisan|athleisure|authentic|autumn|avoidant|backwoods|baddie|balletcore|bitter|bittersweet|black cat|bliss|blokecore|
-blood boiling|bold|borscht|boujee|brat autumn|bravado|breakup|broken transmission|brutalism|calm|calm before the storm|calm meditation|campfire|campy|
-cathartic|charming|chatty|cheerful|children's stories|chill|chill dinner|chill guitar|chill instrumental|chill lounge|chill morning|cinnamon roll|
-classic cinema vibes|classy|clean girl|cleancore|cleansing|clowncore|club|coastal cowgirl|coastal grandmother|cocktail hour|cold|combative|comforting|
-coming of age|compassionate|confidence|conquering|contented|corecore|corporate|cottagecore|courageous|coy|cozy|cray cray|creamy|creative|creepypasta|
-cringe|crying|crypto|cubism|cuddlecore|cuddly|curious|cutecore|cutesy|cynical|dadaism|dark|dark academia|de stijl|decora|deep flow|defiant|delightful|
-delulu|desiderium|desperate|determination|devocore|diner|disappointed|distant|dollcore|doomscrolling|dopamine|downtown vibes|drained|dramatic|dreamcore|
-dreamy|drippy|druid|dynamic|dystopian|e-questrian|ecstatic|edgy|eerie|eldritch|emotional|empathy|empowering|energetic|energizing|energy|enigmatic|
-enlightened|entertaining|enthusiastic|epic|epic battle|equestrian|escapism|ethereal|euphoric|evocative|exciting|existential dread|expressionism|
-expressive|fairycore|fancy|fanficore|fantasizing|far out|farmers market|fast|fast fashion|fatigued|fearful|feel good|feel happy|femme fatale|film feels|
-film noir|flannel|flapper|flashcore|flopcore|fogcore|fomo|foodie|forceful|forlorn|freaky|freedom|french cafe|frenetic|friendly|frustrated|frutiger aero|
-frutiger metro|full on|fun|funny|futurism|game night|gamecore|gearhead|geeky|gentle|genuine|ghostly|gloomcore|gloomy|goblin mode|goblincore|golden hour|
-golden oldies|golden retriever|good mood|good vibes|gorpcore|granola vibes|grimdark|grind time|gurokawa|gurokawaii|guttural|gyaru|hacker|hallyu|happy|happy pop|
-happy instrumental|happy monday|happy morning|heartache|heartbroken|hectic|heist|high vibe|hopecore|hopeful|hopeless|hot chocolate|hubris|hype|ikigai|
-impressionism|independence|infatuated|influential|innocence|innovative|inspirational|intense|introspective|irreverent|island vibes|isolated|iykyk|
-jilted|joyful|joyride|kidcore|kindness|kitsch|kogal|lagom|laid back|late night|latkes|lethargic|light|light academia|lighthearted|limerence|liminal|lit|
-lonely|loud|lounging|love|lovecore|lovecraftian|lovesick|low energy|lowkey|lycanthropic|magical|maidcore|main character|make out|manga|manifesting|
-mashed potatoes|mayhem|mcbling|mcbling baddie|melancholy|melatonin|mellow|melodramatic|metalheads|mid-century|mid-century modern|mindful|minimalism|
-misanthropic|modernism|monk|monologue|mood|mood music|moody|mordant|morute|motivation|museum|mushy|muted|mysterious|mystical|nature sounds|nautical|
-nerdy|nervous|neutral|night drive|night music|nightrun|nonchalant|none of your business|northern lights|nostalgia|nostalgiacore|obsessed|odecore|
-old money|old west|oldies|optimistic|otherkin|outsider|over caffeinated|overthinking|paladin|pampering|panicked|party animal|passenger princess|
-passionate|pastel|pastoral|patient|peaceful|pensive|peppy|perseverance|perspective|pessimistic|pet calming|pink pilates princess|pink princess|pirate|
-pixie|plaintive|plastique chic|playful|pleasant|poetic|poptimism|posi|posicore|positive|post-apocalyptic|post-modern|powerful|princesscore|
-procrastinating|profound|prohibition|proud|pump up|pumpkin spice|punchy|puppy love|quiet|rainy day|rebellious|reflective|relaxing|relaxing acoustic|
-relaxing guitar|relaxing instrumental|relaxing lounge|relaxing meditation|relaxing morning|relaxing piano|relaxing rain|relaxing reading|relaxing spa|
-relaxing strings|relaxing violin|relief|reminiscing|restorative|retrofuturism|romantasy|romantic|romanticized|romcom|roots and culture|royalcore|sad|
-sad girl|scenecore|sci-fi|seclusion|secret admirer|sehnsucht|self-sabotaging|sensational|serotonin|shabby chic|shrine|silly|sillycore|sincere|sirencore|
-skatecore|sleep|sleeping in|sleepy weepy|slow|slowed|slushy|small room|smooth|smorgasbord|snowdrop|snowy|soft|softie|soggy|solace|solitude|somber|
-soothing|soppy|sorcerer|soulful|spacious|speakeasy|spiritual|spooky|spring|sticky|stimming|stomping grounds|stressed|suburbia|summer|sunrise|sunset|
-surf crush|surreal|surrealism|suspense|sweater weather|tailspin|tasty|teddy bear|tender|tenebrous|theatrical|thrilled|tiki|time travel|tough|tranquil|
-transcendental|travel|twilight|twinkly|uncanny|unenthused|uninhibited|unrequited love|unsettled|unwinding|upbeat|uplifting|upset|uptown vibes|vampiric|
-van life|velvety|ventcore|venting|vibing|victorian|villain|vintage|vintage hollywood|vlog|voicemail|voidcore|volatile|vulnerable|wanderlust|warlock|
-warm|warm fuzzy feeling|webcore|weightless|weirdcore|whale song|whalecore|whimsical|whimsigoth|wild|wild & free|wild west|winter|wistful|witchcore|
-witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s*/)
+			`1920s|70s movies|academic|acceptance|admiration|advent|adventurecore|affectionate|after hours|aggressive|agitated|alien|aliencore|alone|always single|
+amazed|ambivalent|amped|anemoiacore|angelcore|angry|angst|animal singing|animecore|annoyed|anti-anxiety|anti-depression|apathetic|apocalyptic|appreciation|
+aquacore|art deco|artisan|athleisure|atmospheric|atompunk|authentic|autumn|avoidant|backwoods|baddie|balletcore|bitter|bittersweet|black cat|black comedy|
+black noise|bliss|blokecore|blood boiling|bold|borscht|boujee|brat autumn|bravado|breakup|brutalism|calm|calm before the storm|calm meditation|campfire|
+campy|cathartic|charming|chatty|cheerful|children's stories|chill|chill baile|chill dinner|chill guitar|chill instrumental|chill lounge|chill morning|
+cinnamon roll|classic cinema vibes|classical dinner|classical sleep|classy|clean comedy|clean girl|cleancore|cleansing|clowncore|club|coastal cowgirl|
+coastal grandmother|cocktail hour|cold|combative|comedy|comforting|coming of age|compassionate|confidence|conquering|contented|copium|corecore|corporate|
+cottagecore|cottagegoth|country party|courageous|cowboy|cowboy western|coy|cozy|cray cray|creamy|creative|creepypasta|cringe|crying|crypto|cubism|
+cuddlecore|cuddly|curious|cutecore|cutesy|cybercore|cybergoth|cyberpunk|cynical|czech fairy tales|dadaism|dance party|dark|dark academia|de stijl|decora|
+deep flow|defiant|delightful|delulu|desiderium|desperate|determination|diner|disappointed|distant|dollcore|doomscrolling|dopamine|downtown vibes|draincore|
+drained|dramatic|dreamcore|dreamy|drippy|druid|dynamic|dystopian|e-questrian|ecstatic|edgy|eerie|eldritch|emotional|empathy|empowering|energetic|
+energizing|energy|enigmatic|enlightened|entertaining|enthusiastic|epic|epic battle|equestrian|escapism|ethereal|euphoric|evocative|exciting|
+existential dread|expressionism|expressive|fairycore|fancy|fanficore|fantasizing|far out|farmers market|fast|fast fashion|fatigued|fearful|feel good|
+feel happy|femme fatale|film feels|film noir|flannel|flapper|flopcore|fogcore|fomo|foodie|forceful|forlorn|freaky|freedom|french cafe|frenetic|friendly|
+frustrated|frutiger aero|frutiger metro|fun|funny|futurism|game night|gamecore|gearhead|geeky|gentle|genuine|ghostly|gloomcore|gloomy|goblin mode|
+goblincore|golden hour|golden oldies|golden retriever|good mood|good vibes|gorpcore|granola vibes|grimdark|grind time|gurokawa|gurokawaii|guttural|gyaru|
+hacker|hallyu|happy|happy instrumental|happy monday|happy morning|happy pop|heartache|heartbroken|hectic|heist|high vibe|hopecore|hopeful|hopeless|
+hopeless romantic|hot chocolate|hubris|hugot|hype|ikigai|impressionism|independence|indieheads|infatuated|influential|innocence|innovative|inspirational|
+intense|introspective|irreverent|island vibes|isolated|iykyk|jazzy|jilted|jirai kei|joyful|joyride|kidcore|kindness|kitsch|kogal|kvlt|lagom|laid back|
+late night|latin dinner|latkes|lethargic|light|light academia|lighthearted|limerence|liminal|lit|lonely|loud|lounging|love|lovecore|lovecraftian|lovesick|
+low energy|lowkey|lycanthropic|magical|maidcore|main character|make out|malay|mallgoth|manga|manifesting|mashed potatoes|mayhem|mcbling|mcbling baddie|
+melancholy|melatonin|mellow|melodramatic|metalheads|mid-century|mid-century modern|mindful|misanthropic|modernism|monk|monologue|mood|mood music|
+mood swing|moody|mordant|morning classical|morning jazz|morute|motivation|museum|mushy|muted|mysterious|mystical|nature sounds|nautical|nerdy|nervous|
+neutral|new comedy|night drive|night music|nonchalant|none of your business|northern lights|nostalgia|nostalgiacore|obsessed|odecore|old money|old west|
+oldies|optimistic|otherkin|outsider|over caffeinated|overthinking|paladin|pampering|panicked|party animal|passenger princess|passionate|pastel|pastoral|
+patient|peaceful|pensive|peppy|perseverance|perspective|pessimistic|pet calming|pink pilates princess|pink princess|pirate|pixie|plaintive|plastique chic|
+playful|pleasant|poetic|poptimism|posi|posicore|positive|post-apocalyptic|post-modern|power duo|power trio|powerful|princesscore|procrastinating|profound|
+prohibition|protest songs|proud|pump up|pumpkin spice|punchy|puppy love|quiet|radio drama|rainy day|rebellious|reflective|relaxing|relaxing acoustic|
+relaxing ambient|relaxing classical|relaxing electronic|relaxing guitar|relaxing indian|relaxing instrumental|relaxing jazz|relaxing lounge|
+relaxing meditation|relaxing morning|relaxing piano|relaxing pop|relaxing rain|relaxing reading|relaxing spa|relaxing strings|relaxing violin|relief|
+reminiscing|restorative|retrofuturism|rivethead|rock legend|romantasy|romantic|romanticized|romcom|royalcore|sad|sad girl|scene|sci-fi|seclusion|
+secret admirer|sehnsucht|self-sabotaging|sensational|serotonin|shabby chic|shrine|silly|sillycore|sincere|sirencore|skatecore|sleep|sleeping in|
+sleepy weepy|slow|slowed|slushy|small room|smooth|smorgasbord|snowdrop|snowy|social media pop|soft|softie|soggy|solace|solarpunk|solitude|somber|soothing|
+soppy|sorcerer|soulful|spacious|speakeasy|spiritual|spooky|spring|steampunk|sticky|stimming|stomping grounds|stressed|suburbia|summer|sunday morning jazz|
+sunrise|sunset|surf crush|surreal|surrealism|suspense|sweater weather|tailspin|tasty|teddy bear|tender|tenebrous|terror|theatrical|theme songs|thrilled|
+tiki|time travel|tough|tranquil|transcendental|travel|twilight|twinkly|uncanny|unenthused|uninhibited|unrequited love|unsettled|unwinding|upbeat|uplifting|
+upset|uptown vibes|vampiric|van life|vegan straight edge|velvety|ventcore|venting|vibing|victorian|viking|villain|vintage|vintage hollywood|
+vintage western|vlog|voicemail|voidcore|volatile|vulnerable|wanderlust|warlock|warm|warm fuzzy feeling|webcore|weightless|weirdcore|whale song|whalecore|
+whimsical|whimsigoth|wild|wild & free|wild west|winter|winter classical|wistful|witchcore|witchy|wizardcore|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s*/)
 		);
-		const genresIn = (tags) => tags.filter((tag) => !MOODS.has(tag));
+		const genresIn = (tags) => tags.filter((tag) => !MOODS.has(tag) && !saysNothing(placeless(keyOf(tag))));
 
 		function mostCommon(songs) {
 			const counts = new Map();
@@ -6141,8 +6904,10 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag]) => tag);
 		}
 
-		// The song's own tags, or else the ones of its album or artist.
-		async function tagsOf({ uri, title, album, artist }) {
+		// The song's own tags, or else the ones of its album or artist. Whoever has the tags already can bring them.
+		async function tagsOf({ uri, title, album, artist, tags: brought }) {
+			const given = (brought ?? []).map(words).filter(Boolean);
+			if (given.length && genresIn(given).length === given.length) return { tags: given, own: true };
 			// This part of Spicetify can be ready later than the rest.
 			for (let i = 0; i < 100 && !stopped && !canAsk(); i++) await new Promise((resolve) => setTimeout(resolve, 100));
 			if (idOf(album)) {
@@ -6150,8 +6915,17 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 				const all = [];
 				let song = null;
 				let page = 0;
+				let missed = false;
 				for (let offset = 0, i = 0; i < 4 && song?.uri !== uri; i++) {
-					const { songs, next } = await feedOf(from, offset);
+					const part = await feedOf(from, offset).catch((error) => {
+						if (!all.length && !genresIn(given).length) throw error;
+					});
+					// What came before still counts, and the rest is asked for again later.
+					if (!part) {
+						missed = true;
+						break;
+					}
+					const { songs, next } = part;
 					all.push(...songs);
 					// An album can have two songs of the same name, so the name only counts when the song itself isn't there.
 					const found = songs.find((one) => one.uri === uri) ?? (song ? null : songs.find((one) => one.name === title));
@@ -6167,28 +6941,48 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 						const again = await feedOf(from, page).catch(() => null);
 						tags = [...new Set([...tags, ...genresIn(again?.songs.find((one) => one.uri === song.uri)?.tags ?? [])])];
 					}
-					if (tags.length) return { tags, own: true };
+					tags = [...new Set([...genresIn(given), ...tags])];
+					if (tags.length) return { tags, own: true, missed };
 				}
+				if (genresIn(given).length) return { tags: genresIn(given), own: true, missed };
 				const near = mostCommon(all);
-				if (near.length) return { tags: near, own: false };
+				if (near.length) return { tags: near, own: false, missed };
+				if (missed) throw new Error("a part of the album is missing");
 			}
+			if (genresIn(given).length) return { tags: genresIn(given), own: true };
 			return { tags: idOf(artist) ? mostCommon((await feedOf(`spotify:watch-feed:artist:${idOf(artist)}`)).songs) : [], own: false };
 		}
 
 		/* Wikidata: the free database behind Wikipedia. It knows Spotify's ids, so nothing is matched by name. */
 
+		// Its search is often too busy. Then it gets a break, a longer one each time, and the songs asked for
+		// meanwhile go on without it. That is a failure, not "nothing found", so they are asked again later.
 		const wikidata = async (question) => {
+			const rest = (shared.rest ??= { until: 0, times: 0 });
+			if (Date.now() < rest.until) throw new Error("Wikidata is busy");
 			const url = `https://www.wikidata.org/w/api.php?${new URLSearchParams({ format: "json", origin: "*", ...question })}`;
 			const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
-			if (!response.ok) throw new Error(`Wikidata answered ${response.status}`);
-			const answer = await response.json();
-			if (answer?.error) throw new Error(`Wikidata: ${answer.error.info ?? answer.error.code}`);
+			const answer = await response.json().catch(() => null);
+			const { code = "", info = code } = answer?.error ?? {};
+			if ([429, 503].includes(response.status) || /busy|maxlag|ratelimit/i.test(`${code} ${info}`)) {
+				// Either a number of seconds or a date.
+				const later = response.headers?.get?.("retry-after") ?? "";
+				const asked = Number(later) * 1000 || Date.parse(later) - Date.now() || 0;
+				// Several questions run at once. A shorter wait never cuts a longer one short.
+				rest.until = Math.max(rest.until, Date.now() + Math.min(900000, Math.max(asked, 30000 * 2 ** Math.min(rest.times++, 5))));
+				throw new Error("Wikidata is busy");
+			}
+			if (!response.ok || !answer) throw new Error(`Wikidata answered ${response.status}`);
+			if (answer.error) throw new Error(`Wikidata: ${info}`);
+			if (question.list === "search") rest.times = 0;
 			return answer;
 		};
 
 		const factsOf = remembering(async (key) => {
 			const found = await wikidata({ action: "query", list: "search", srlimit: 1, srsearch: `haswbstatement:${key}` });
-			const entity = found.query?.search?.[0]?.title;
+			// An answer without a list isn't "nothing found".
+			if (!Array.isArray(found.query?.search)) throw new Error("Wikidata gave no list");
+			const entity = found.query.search[0]?.title;
 			if (!/^Q\d+$/.test(entity ?? "")) return [];
 			const claims = (await wikidata({ action: "wbgetclaims", property: "P136", entity })).claims?.P136 ?? [];
 			const rank = (claim) => (claim.rank === "preferred" ? 0 : 1);
@@ -6203,6 +6997,58 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			return ids.map((id) => words(entities?.[id]?.labels?.en?.value)).filter(Boolean);
 		}, 200);
 
+		/* MusicBrainz: what its users call the artists. Its server is too slow to be asked for every song, so
+		   build-artists.mjs makes one small file out of its data. Only that file is loaded, no names or ids are sent.
+		   The file has its own license (CC BY-NC-SA 3.0), see the README next to it. */
+
+		const ARTISTS_URL = "https://cdn.jsdelivr.net/gh/LostMorality/spicetify-extensions@main/genre-data/artists.txt";
+		const ID_PART = 8;
+		const LETTERS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+		// The first line names the genres. Every other one is an artist: the start of the Spotify id, then three
+		// letters for each genre, two for which and one for how many say so. The lines are sorted.
+		function readArtists(text) {
+			const end = text.indexOf("\n");
+			const [mark, ...list] = text.slice(0, end).split("|");
+			if (mark !== "artists 1") throw new Error("the artist file has another format");
+			return (id) => {
+				const wanted = id.slice(0, ID_PART);
+				let [low, high] = [end + 1, text.length];
+				while (low < high) {
+					const start = text.lastIndexOf("\n", (low + high) >> 1) + 1;
+					const line = Math.max(start, low);
+					const stop = text.indexOf("\n", line) < 0 ? text.length : text.indexOf("\n", line);
+					const key = text.slice(line, line + ID_PART);
+					if (key === wanted) {
+						const codes = text.slice(line + ID_PART, stop).match(/.{3}/g) ?? [];
+						return codes.map((code) => ({ name: words(list[LETTERS.indexOf(code[0]) * LETTERS.length + LETTERS.indexOf(code[1])]), share: Number(code[2]) / 9 })).filter(({ name }) => name);
+					}
+					if (key < wanted) low = stop + 1;
+					else high = line;
+				}
+				return [];
+			};
+		}
+
+		// One copy for all extensions, loaded when the first song needs it. No file there is an answer as well.
+		function artistFile() {
+			shared.artists ??= (async () => {
+				const response = await fetch(ARTISTS_URL, { signal: AbortSignal.timeout(20000) });
+				if (response.status === 404) return () => [];
+				if (!response.ok) throw new Error(`the artist file answered ${response.status}`);
+				return readArtists(await response.text());
+			})().catch((error) => {
+				console.warn("[Genres]", error?.message ?? error);
+				setTimeout(() => (shared.artists = null), 300000);
+				throw error;
+			});
+			return shared.artists;
+		}
+		async function listedFor(artist) {
+			const id = /^spotify:artist:(\w{22})$/.exec(artist ?? "")?.[1];
+			return id ? (await artistFile())(id) : [];
+		}
+
 		// The property for the Spotify id of a song, an album and an artist.
 		async function facts({ uri, album, artist }) {
 			// Only real ids: the address of a local file has names in it.
@@ -6210,67 +7056,130 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 				const id = new RegExp(`^spotify:${kind}:(\\w+)$`).exec(from ?? "")?.[1];
 				return id ? factsOf(`${property}=${id}`) : [];
 			};
-			const answers = await Promise.allSettled([about("P2207", "track", uri), about("P2205", "album", album), about("P1902", "artist", artist)]);
-			const [song, record, person] = answers.map((answer) => answer.value ?? []);
-			return { song, album: record, artist: person, complete: answers.every((answer) => answer.status === "fulfilled") };
+			// A slow one doesn't hold up what the others know.
+			const inTime = (request) => timed(Promise.resolve(request), 4500);
+			const answers = await Promise.allSettled([about("P2207", "track", uri), about("P2205", "album", album), about("P1902", "artist", artist), listedFor(artist)].map(inTime));
+			const [song, record, person, listed] = answers.map((answer) => answer.value ?? []);
+			return { song, album: record, artist: person, listed, complete: answers.every((answer) => answer.status === "fulfilled") };
 		}
 
 		/* Both together. A genre that several of them name counts more than one that only a single one does. */
 
-		const SAME = { "rhythm and blues": "r&b", rnb: "r&b", "korean pop": "k pop", "japanese pop": "j pop", "electronic dance": "edm", "intelligent dance": "idm", "jazzy pop": "jazz pop", "heavy metal": "metal", "african popular": "afropop", hiphop: "hip hop" };
-		const BROAD = "pop|rock|hip hop|rap|trap|drill|house|metal|punk|indie|r&b|country|soul|folk|jazz|electronic|dance|alternative|edm|reggae";
-		// "00s pop" is pop, and Spotify calls songs from all over the world "english hip hop".
-		const PLACED = new RegExp(`^(?:\\d0s|american|english|british|canadian|australian) (?=(?:${BROAD})$)`);
-		const NO_GENRE = new Set(["", "popular", "vocal", "music", "singing", "song", "album"]);
+		const SAME = { "synth pop": "synthpop", "electro pop": "electropop", dnb: "drum and bass", "drum n bass": "drum and bass", "gangsta rap": "gangster rap", "corrido tumbado": "corridos tumbados", "contemporary r&b": "r&b", "contemporary rhythm and blues": "r&b", "korean hip hop": "k rap", "k hip hop": "k rap", "korean rock": "k rock", "japanese rock": "j rock", "anime song": "anime", anisong: "anime", "funk brasileiro": "brazilian funk", "regional mexican": "musica mexicana", "psychedelic trance": "psytrance", "goa trance": "goa psytrance", "euro disco": "eurodisco", "rock & roll": "rock and roll", "rock n roll": "rock and roll", "doowop": "doo wop", "hiphop rap": "hip hop", "baile funk": "brazilian funk", "funk carioca": "brazilian funk", "favela funk": "brazilian funk", "rhythm and blues": "r&b", rnb: "r&b", "korean pop": "k pop", "japanese pop": "j pop", "electronic dance": "edm", "intelligent dance": "idm", "jazzy pop": "jazz pop", "heavy metal": "metal", "african popular": "afropop", hiphop: "hip hop", alternative: "alternative rock", "punk rock": "punk", "traditional heavy metal": "metal", happycore: "happy hardcore", "indian film": "filmi", "stage and screen": "soundtrack", "film soundtrack": "soundtrack", "movie soundtrack": "soundtrack", "television soundtrack": "soundtrack", musical: "musicals", "show tune": "show tunes", nederhop: "dutch hip hop", minimalist: "minimalism", rapping: "rap", "ethiopian jazz": "ethio jazz", "musica popular brasileira": "mpb", "western classical": "classical", "classical chillout": "classical", "trap latino": "latin trap", schlagerparty: "party schlager", "punk international": "punk", "elevator music": "elevator" };
+		// "00s pop" is pop, "relaxing jazz" is jazz, "uk post-punk" is post-punk, and Spotify calls songs from all
+		// over the world "english hip hop". Some of these are genres of their own, though.
+		const PLACED = /^(?:\d0s|american|english|british|canadian|australian|uk|classic|early|old school|modern|vintage|underground|relaxing|relax|chill|calm|happy|sad|slow) (?=.)/;
+		const OWN_KIND = new Set(["classic rock", "modern rock", "american folk", "uk drill", "uk hip hop", "uk grime", "uk hardcore", "uk dance", "uk house"]);
+		// These say something only together with the word in front of them.
+		const VAGUE = new Set(["wave", "core", "group", "band", "era", "step", "club", "style", "bass", "beats", "beat", "hardcore", "classics", "oldies", "worship", "gaze", "boy group", "girl group", "gen k pop", "espanol", "nova", "up", "piano", "guitar"]);
+		// Where somebody is from or what they sing in is no kind of music by itself. "French house" still is one.
+		const FROM = "american|arabic|argentinian|australian|austrian|belgian|brazilian|british|canadian|chilean|chinese|colombian|croatian|czech|danish|dutch|english|estonian|filipino|finnish|french|german|greek|hebrew|hindi|hungarian|icelandic|indian|indonesian|irish|israeli|italian|japanese|korean|malay|mexican|norwegian|persian|polish|portuguese|romanian|russian|scottish|serbian|slovak|spanish|swedish|swiss|taiwanese|tamil|telugu|thai|turkish|uk|ukrainian|usa|vietnamese|welsh";
+		const NO_GENRE = new Set(["", "popular", "vocal", "music", "singing", "song", "album", "world", "roots", "groove", "hauntology", ...FROM.split("|")]);
 		const NAMES = { "k pop": "k-pop", "j pop": "j-pop" };
 		const spelled = (genre) => genre.replace(/(?<=.) music$/, "").replace("hip-hop", "hip hop").trim();
 		function keyOf(genre) {
-			const plain = spelled(genre).replace(/[-‐‑–]/g, " ");
+			const plain = spelled(genre).normalize("NFD").replace(/\p{M}/gu, "").replace(/[-‐‑–]/g, " ").replace(/\bdnb$/, "drum and bass");
 			return Object.hasOwn(SAME, plain) ? SAME[plain] : plain;
 		}
-		const partOf = (small, big) => big.length > small.length && big.endsWith(` ${small}`);
+		// Which genre belongs to which, for those whose name doesn't say it. "Thrash metal" ends with "metal", so it isn't here.
+		const PARENTS = new Map(
+			`tekk<hardtekk|hard techno<hardtekk,tekk,tekno,schranz,freetekno,hardtek,tribecore|techno<hard techno,minimal,acid techno,detroit techno,bleep|hard dance<hardstyle,jumpstyle,hands up,donk,makina|hardstyle<rawstyle,gym hardstyle,euphoric hardstyle,reverse bass|
+hardcore techno<gabber,happy hardcore,speedcore,frenchcore,uptempo hardcore,terrorcore,mainstream hardcore,industrial hardcore,early hardcore|gabber<hardcore techno|electronic<techno,house,trance,edm,ambient,idm,electro,electronica,drum and bass,dubstep,breakbeat,downtempo,trip hop,hard dance,uk garage,bass,synthwave,breakcore,footwork,vaporwave,hyperpop,chiptune,glitch,witch house,future bass,indietronica,synthpop,dance,eurodance,electroclash,club|
+edm<big room,electro house,brostep,moombahton,complextro,future bass,slap house,future house,bass house,midtempo bass|drum and bass<jungle,neurofunk,liquid funk,jump up,dnb,techstep,breakcore,sambass|dubstep<brostep,riddim,riddim dubstep,melodic dubstep,deathstep,future garage|uk garage<2 step,speed garage,future garage,uk bass,bassline,grime,uk funky|house<garage house,big room,french touch,amapiano,gqom,kwaito,afro house,uk funky,balearic,jersey club|trance<goa,psy trance,psytrance,dream trance|
+ambient<drone,dark ambient,new age,space|breakbeat<big beat,nu skool breaks,breakbeat hardcore|synthwave<outrun,darksynth,retrowave,vapor synth|chillwave<vaporwave|vaporwave<mallsoft,future funk,vaporwave trap|dance<disco,house,eurodance,edm,club,hi nrg,freestyle|disco<italo disco,hi nrg,nu disco,eurodisco,euro disco|eurodance<italo dance,bubblegum dance,hands up,eurobeat|
+hip hop<rap,trap,drill,boom bap,gangster rap,gangsta rap,g funk,crunk,grime,phonk,memphis rap,horrorcore,plugg,rage,hyphy,east coast hip hop,west coast hip hop,conscious hip hop,cloud rap,emo rap,trip hop,lo fi beats,lo fi hip hop,chillhop,snap,bounce,turntablism|trap<rage,plugg,drill,mumble rap,trap soul,latin trap|chill beats<lo fi beats,lo fi hip hop,lofi,lo fi,chillhop|phonk<drift phonk,brazilian phonk,gym phonk,phonk brasileiro,house phonk|lo fi beats<chillhop,lo fi hip hop,lofi|rap<gangster rap,gangsta rap,melodic rap,mumble rap,drill|
+r&b<soul,new jack swing,quiet storm,trap soul,doo wop,funk,motown|soul<motown,neo soul,quiet storm,northern soul,philly soul|funk<p funk,go go,boogie,disco,brazilian funk|brazilian funk<funk mtg,funk mandelao,mandelao,funk automotivo,funk ostentacao,funk de bh|jazz<bebop,hard bop,swing,big band,bossa nova,ragtime,dixieland,fusion,crooner,gypsy jazz,vocal jazz,ethio jazz|swing<big band,electro swing|blues<boogie woogie,delta blues,jump blues,doo wop|
+rock<grunge,punk,metal,shoegaze,britpop,rockabilly,rock and roll,emo,krautrock,new wave,alternative,indie,post punk,surf,visual kei,aor,math rock,goth|rock and roll<rockabilly,surf rock,doo wop|alternative rock<grunge,britpop,shoegaze,indie rock,alternative,emo|punk<hardcore,oi,emo,ska punk,post punk,pop punk,crust,riot grrrl,screamo,no wave|post hardcore<screamo,emo,metalcore|emo<midwest emo,screamo,emo rap|post punk<cold wave,gothic rock,darkwave,new wave,goth|new wave<synthpop,neue deutsche welle,new romantic|cold wave<minimal wave|
+metal<metalcore,deathcore,djent,grindcore,nwobhm,mathcore,doom,sludge,nu metal,kawaii metal|metalcore<deathcore,mathcore|progressive metal<djent|death metal<deathcore,grindcore,goregrind|industrial<ebm,aggrotech,neue deutsche harte,electro industrial,industrial metal|industrial metal<neue deutsche harte|
+pop<k pop,j pop,c pop,mandopop,cantopop,synthpop,city pop,hyperpop,schlager,chanson,europop,afropop,bubblegum,teen pop,dance pop,electropop,latin pop,singer songwriter,turkish pop,arabesque,v pop,p pop,opm,ccm,girl group,boy band,a pop,t pop,i pop,q pop,mpb|k pop<k pop boy group,k pop girl group,korean ost,1st gen k pop,2nd gen k pop,3rd gen k pop,4th gen k pop,5th gen k pop|j pop<anime,j idol,city pop,vocaloid,shibuya kei,kayokyoku,enka,visual kei,anisong|j rock<visual kei|c pop<mandopop,cantopop,taiwanese pop|synthpop<electropop,futurepop,synthwave|electropop<hyperpop,indietronica|hyperpop<digicore,bubblegum bass,glitchcore|europop<eurodance|anime<anisong,anime rap,vocaloid|
+folk<singer songwriter,bluegrass,americana,fado,klezmer,neofolk,celtic,celtic folk,sea shanties,flamenco,nueva cancion,joropo,balkan brass,throat singing,mongolian folk,polka|country<bluegrass,americana,honky tonk,outlaw country,nashville sound,western swing,red dirt,cowboy western,bro country|americana<bluegrass,alt country|
+latin pop<latin|latin<salsa,bachata,merengue,cumbia,reggaeton,latin pop,urbano latino,bolero,son cubano,mariachi,ranchera,regional mexican,tango,vallenato,musica mexicana,tejano,latin trap,mambo,timba,corrido,norteno,banda,latin rock,bossa nova,samba,rock en espanol|urbano latino<reggaeton,latin trap,dembow,neoperreo|reggaeton<neoperreo,dembow,perreo|musica mexicana<corrido,corridos tumbados,norteno,banda,ranchera,mariachi,sierreno,regional mexican,tejano,corridos belicos|corrido<corridos tumbados,narcocorrido,corridos belicos|ranchera<mariachi|mariachi<ranchera|salsa<timba,boogaloo,salsa romantica|son cubano<mambo,trova|
+brazilian pop<brazilian|brazilian<samba,bossa nova,mpb,sertanejo,forro,pagode,axe,brazilian funk,tropicalia,brega,piseiro,choro|sertanejo<sertanejo universitario,agronejo|samba<pagode,samba rock,bossa nova|reggae<ska,dub,dancehall,rocksteady,roots reggae,lovers rock,ragga|dancehall<ragga,soca|afrobeats<afro pop,alte,afroswing,afro r&b|afropop<afrobeats,highlife,makossa,soukous,juju,mbalax,bongo flava,benga|afro house<amapiano,gqom|afropop<african|african<afrobeats,afrobeat,highlife,makossa,soukous,mbalax,benga,mbaqanga,bongo flava,isicathamiya,kwaito,amapiano|funk<afrobeat|
+classical<opera,baroque,romantic era,impressionist,contemporary classical,neoclassical,minimalism,chamber,choral,orchestral,solo piano,orchestra,early romantic era,late romantic era,symphony,string quartet,concerto,modern classical,20th century classical,medieval,renaissance|contemporary classical<minimalism,holy minimalism,compositional ambient,neoclassical,modern classical|neoclassical<modern classical|soundtrack<film score,score,video game,vgm,anime score,musicals,show tunes,movie tunes,disney,cinematic,epic|video game<chiptune,vgm,8 bit|vgm<chiptune,video game|musicals<show tunes,disney|
+indian folk<indian|bollywood<filmi,modern bollywood|indian<bollywood,filmi,bhangra,tollywood,kollywood,carnatic,hindustani classical,ghazal,punjabi pop,desi pop,indian pop,sufi,mollywood,tamil pop,telugu pop|bollywood<hindi pop|punjabi<bhangra,punjabi pop,punjabi hip hop|arabic pop<arabic|arabic<rai,khaleeji,dabke,shaabi,mahraganat,tarab|gospel<ccm,worship,spirituals|easy listening<lounge,exotica,crooner,elevator|schlager<volksmusik,discofox,party schlager,levenslied`
+				.split(/\|\s*/)
+				.flatMap((line) => {
+					const [parent, children] = line.split("<");
+					return children.split(",").map((child) => [child, parent]);
+				})
+				.reduce((all, [child, parent]) => all.set(child, [...(all.get(child) ?? []), parent]), new Map())
+		);
 
-		function rank({ tags = [], own = true, song = [], album = [], artist = [] }) {
+		// The wider genres around one, closest first: "melodic death metal", then "death metal", "metal", "rock".
+		function broader(key) {
+			const found = [];
+			let near = [key];
+			while (near.length && found.length < 30) {
+				const next = [];
+				for (const one of near) {
+					const parts = one.split(" ");
+					next.push(...parts.slice(1).map((_, i) => parts.slice(i + 1).join(" ")).filter((part) => part.length > 2 && !NO_GENRE.has(part) && !VAGUE.has(part)), ...(PARENTS.get(one) ?? []));
+				}
+				near = [...new Set(next)].filter((one) => one !== key && !found.includes(one));
+				found.push(...near);
+			}
+			return found;
+		}
+
+		const partOf = (small, big) => big.length > small.length && big.endsWith(` ${small}`);
+		// These say so little that a narrower genre goes first when they are close.
+		const WIDE = new Set("pop|rock|electronic|dance|edm|alternative rock|indie|folk|jazz|latin|hip hop|rap|r&b|metal|electronica|classical|soundtrack|singer songwriter|ballad|experimental|african|brazilian|indian|arabic|pop rock|indie pop|dance pop|indie rock".split("|"));
+		const widerOnes = new Map();
+		function belongsTo(small, big) {
+			if (!widerOnes.has(small)) {
+				widerOnes.set(small, new Set(broader(small)));
+				if (widerOnes.size > 1000) widerOnes.delete(widerOnes.keys().next().value);
+			}
+			return partOf(big, small) || widerOnes.get(small)?.has(big) === true;
+		}
+		let parentNames = null;
+		const isKnown = (key) => PARENTS.has(key) || WIDE.has(key) || (parentNames ??= new Set([...PARENTS.values()].flat())).has(key);
+		function placeless(key) {
+			if (OWN_KIND.has(key) || isKnown(key)) return key;
+			const rest = keyOf(key.replace(PLACED, ""));
+			return rest !== key && isKnown(rest) ? rest : key;
+		}
+
+		const saysNothing = (key) => NO_GENRE.has(key) || /^(?:music )?of |^(?:\d\d)?\d0s$/.test(key);
+
+		// How much each source counts was measured with real songs, see scoring/score.mjs. The numbers can be off
+		// by a third without changing much.
+		function rank({ tags = [], own = true, song = [], album = [], artist = [], listed = [] }) {
+			// A long list says little about one song, and its later genres a little less.
+			const spread = (list, weight) => list.map((genre, i) => [genre, weight * Math.min(1, 3 / list.length) * 0.95 ** i]);
 			const sources = [
-				[song, 4],
-				[tags, own ? 2 : 1],
-				// A long list says little about one song.
-				[album, 2.5 * Math.min(1, 3 / (album.length || 1))],
-				[artist, 1],
+				tags.map((tag) => [tag, own ? 2 : 1]),
+				spread(song, 5),
+				spread(album, 2.5),
+				spread(artist, 2),
+				listed.slice(0, 6).map(({ name, share }) => [name, 3 * share ** 0.7]),
 			];
 			const names = new Map();
-			const votes = sources.map(([list, weight], which) => {
+			const votes = sources.map((list, which) => {
 				const vote = new Map();
-				for (const genre of list.map(words)) {
+				for (const [text, weight] of list) {
+					const genre = words(text);
 					const full = keyOf(genre);
-					const key = which === 1 ? full.replace(PLACED, "") : full;
-					if (NO_GENRE.has(key) || MOODS.has(genre) || vote.has(key)) continue;
+					const key = which ? full : placeless(full);
+					// Only Spotify mixes moods in. Elsewhere "minimalism" or "club" is meant as music.
+					if (saysNothing(key) || (!which && MOODS.has(genre)) || vote.has(key)) continue;
 					vote.set(key, weight);
-					// Spotify's own spelling finds the most playlists.
-					if (!names.has(key) || which === 1) names.set(key, key === spelled(genre).replace(/[-‐‑–]/g, " ") ? spelled(genre) : NAMES[key] ?? key);
+					// Spotify's own spelling finds the most playlists, so the hashtags come first here.
+					if (!names.has(key)) names.set(key, key === spelled(genre).replace(/[-‐‑–]/g, " ") ? spelled(genre) : NAMES[key] ?? key);
 				}
 				return vote;
 			});
-			const checkable = song.length + album.length + artist.length > 1;
-			return [...names]
-				.map(([key, name], place) => {
+			const keys = [...names.keys()];
+			return keys
+				.map((key, place) => {
 					let score = 0;
-					let from = 0;
 					for (const vote of votes) {
-						if (vote.has(key)) {
-							score += vote.get(key);
-							from++;
-							continue;
-						}
-						// "Thrash metal" and "metal" back each other up.
-						const near = [...vote].filter(([other]) => partOf(other, key) || partOf(key, other)).map(([, weight]) => weight / 2);
-						if (near.length) {
-							score += Math.min(1, Math.max(...near));
-							from++;
-						}
+						// "Thrash metal" backs up "metal", and "metal" backs up "thrash metal" a little.
+						const near = [...vote].map(([other, weight]) => (other === key ? 0 : belongsTo(key, other) ? weight * 0.4 : belongsTo(other, key) ? weight * 0.25 : 0));
+						score += vote.get(key) ?? Math.max(0, ...near);
 					}
-					if (from < 2 && checkable && votes[1].has(key)) score *= 0.6;
-					return { name, score, place };
+					if (WIDE.has(key) && keys.some((other) => other !== key && belongsTo(other, key))) score *= 0.85;
+					return { name: names.get(key), score, place };
 				})
 				.sort((a, b) => b.score - a.score || a.place - b.place)
 				.filter((one, i, all) => i < 2 || one.score >= all[0].score * 0.3)
@@ -6278,42 +7187,117 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 				.map(({ name }) => name);
 		}
 
-		const known = new Map();
+		/* The answers are shared. Two extensions that ask for the same song get the same genres, in the same
+		   order, whichever asked first. The number goes up when this part changes, so two versions don't mix. */
+
+		const EDITION = 3;
+		const shared = ((globalThis.__lostMoralityGenres ??= {})[EDITION] ??= { answers: new Map(), watchers: new Set() });
+		const known = shared.answers;
+		function announce(uri, genres) {
+			for (const watcher of [...shared.watchers]) {
+				try {
+					watcher(uri, [...genres]);
+				} catch (error) {
+					console.warn("[Genres]", error);
+				}
+			}
+		}
+
 		async function lookUp(about) {
 			const [spotify, wiki] = await Promise.allSettled([tagsOf(about), timed(facts(about), 5000)]);
 			const more = wiki.value ?? { complete: false };
 			const genres = rank({ ...spotify.value, ...more });
-			const complete = spotify.status === "fulfilled" && more.complete === true;
-			// Nothing found is only an answer when everybody was asked.
-			if (!genres.length && !complete) throw spotify.reason ?? wiki.reason ?? new Error("not everything could be looked up");
+			// "90s rock" is shown as rock, and "punk rock" as punk. Who looks for the longer name can still find it.
+			const placed = (spotify.value?.tags ?? []).filter((tag) => {
+				const wide = placeless(keyOf(tag));
+				return genres.some((genre) => keyOf(words(genre)) === wide && words(genre) !== tag);
+			});
 			// Spotify can name the album and the artist a little after the song.
 			const identified = !/^spotify:track:/.test(about.uri) || (!!about.album && !!about.artist);
-			return { genres, complete: complete && identified };
+			const complete = identified && spotify.status === "fulfilled" && !spotify.value.missed && more.complete === true;
+			// Nothing found is only an answer when everybody was asked.
+			if (!genres.length && !complete) throw spotify.reason ?? wiki.reason ?? new Error("not everything could be looked up");
+			return { genres, placed, tags: spotify.value?.tags ?? [], complete, own: genres.length > 0 && spotify.value?.own === true };
 		}
 
 		return {
 			// The genres of a song, best first. An answer that misses a part isn't kept, so the next time asks again.
 			genresOf(about) {
 				let answer = known.get(about.uri);
+				// Whoever asks now may bring tags of the song. An answer without one of them, also one still on its way, isn't the last word then.
+				const brought = genresIn((about.tags ?? []).map(words).filter(Boolean));
+				// The song's own tags also count more than the same ones guessed from its album or artist.
+				const covers = (one) => !brought.length || (brought.every((tag) => one.tags.has(tag)) && (one.brought || one.weak === false));
+				if (answer && !covers(answer)) {
+					const early = answer;
+					const more = () => ({ ...about, tags: [...new Set([...about.tags.map(words), ...(early.weak === false ? early.tags : [])])] });
+					if (early.weak === undefined) return early.then((genres) => (covers(early) ? genres : this.genresOf(more())), () => this.genresOf(about));
+					about = more();
+					answer = null;
+				}
 				if (!answer) {
 					const forget = () => known.get(about.uri) === answer && known.delete(about.uri);
 					const asked = lookUp(about);
 					answer = asked.then(({ genres }) => genres);
+					answer.tags = new Set(brought);
+					answer.brought = brought.length > 0;
 					known.set(about.uri, answer);
-					asked.then(({ complete }) => complete || forget(), forget);
+					asked.then(({ genres, placed, tags, complete, own }) => {
+						if (!complete) forget();
+						answer.placed = placed;
+						for (const tag of tags) answer.tags.add(tag);
+						// Half an answer isn't kept, but its song is on now and its names are needed.
+						shared.latest = { uri: about.uri, placed };
+						answer.weak = !own;
+						announce(about.uri, genres);
+					}, forget);
 					if (known.size > 200) known.delete(known.keys().next().value);
 				}
 				return answer;
 			},
 			// Whether everybody answered. If not, there may be better genres a little later.
-			finished: (uri) => known.has(uri),
+			finished: (uri) => typeof known.get(uri)?.weak === "boolean",
+			// Spotify's names with a time or place in front, such as "90s rock", as far as they fit the genres.
+			placedOf: (uri) => known.get(uri)?.placed ?? (shared.latest?.uri === uri ? shared.latest.placed : []),
+			// The feeds that came along with the songs, for whoever opens feeds by their genre.
+			feeds: () => [...(shared.feeds ?? [])].map(([uri, title]) => ({ uri, title })),
 			facts,
 			rank,
 			keyOf: (genre) => keyOf(words(genre)),
-			stop: () => (stopped = true),
+			// Calls back with every new answer, also one that another extension asked for.
+			watch(handler) {
+				mine.add(handler);
+				shared.watchers.add(handler);
+			},
+			isMood: (tag) => MOODS.has(words(tag)),
+			broader: (genre) => broader(keyOf(words(genre))),
+			stop() {
+				stopped = true;
+				for (const handler of mine) shared.watchers.delete(handler);
+				mine.clear();
+				if (!shared.watchers.size) shared.artists = null;
+			},
 		};
 	})();
 	// Genre finder: end
+
+	// Languages by their English or own name. People who type "latin" mostly mean Latin music, which isn't sung in Latin.
+	const COMMON_LANGUAGES = 36;
+	function findLanguages(text) {
+		const wanted = simplify(text);
+		if (!wanted) return { groups: [] };
+		const names = ({ code, name, own }) => [simplify(name), simplify(own), code];
+		const rank = (one) => {
+			const [name, own, code] = names(one);
+			if ([name, own, code].includes(wanted)) return 0;
+			if (name.startsWith(wanted) || own.startsWith(wanted)) return 1;
+			return ` ${name} ${own}`.includes(` ${wanted}`) ? 2 : name.includes(wanted) || own.includes(wanted) ? 3 : Infinity;
+		};
+		const found = languageFinder.LIST.map((one) => [one, rank(one)]).filter(([, score]) => score < Infinity).sort((a, b) => a[1] - b[1]).map(([one]) => one);
+		if (!/^latin[oax]?( music| pop)?$/.test(wanted)) return { groups: found.length ? [["", found]] : [] };
+		const by = (codes) => languageFinder.LIST.filter(({ code }) => codes.includes(code));
+		return { groups: [["Latin music is mostly sung in", by(["es", "pt"])], ["The old language of Rome", by(["la"])]] };
+	}
 
 	const genres = (() => {
 		const known = new Map();
@@ -6362,6 +7346,16 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 					for (const genre of this.all) if (!byKey.has(genreFinder.keyOf(genre.title))) byKey.set(genreFinder.keyOf(genre.title), genre);
 				}
 				return byKey.get(genreFinder.keyOf(name));
+			},
+			// The feed of a genre, or else the one of the closest wider genre that has one.
+			nearest(name) {
+				const own = this.named(name);
+				if (own) return { genre: own, exact: true };
+				for (const wider of genreFinder.broader(name)) {
+					const genre = this.named(wider);
+					if (genre && !genreFinder.isMood(genre.title)) return { genre, exact: false };
+				}
+				return null;
 			},
 			search(text) {
 				// Thousands of names, so they are only prepared once somebody searches.
@@ -6507,6 +7501,15 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		items: [],
 		found: [], // every song in the order it came, shown or not
 		repeats: [], // songs from earlier visits, kept for when the new ones run out
+		hidden: [], // songs that were passed too often, or in a language nobody wants
+		unchecked: [], // songs that only show up once their language is known
+		current: null, // the song on its screen, as soon as there was one
+		again: false, // whether passed songs are shown again, just in this feed
+		passed: new Set(), // the ones that count for this visit
+		dry: 0,
+		misses: 0,
+		tired: false, // gave up looking because next to nothing fits
+		more: false, // gave up before, but shows passed songs since
 		visited: false,
 		seen: new Set(),
 		index: 0,
@@ -6523,8 +7526,11 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 
 	// Spotify repeats a hashtag's songs once its short list runs out. When a request brings
 	// nothing new, the page carries on with the hashtags its own songs mention most.
+	// Hidden and unchecked songs don't use up a feed, but there is an end to looking for others.
+	const isFull = (page) => page.found.length - page.hidden.length - page.unchecked.length >= MAX_PAGE_ITEMS || page.found.length >= MAX_PAGE_ITEMS * 3;
+
 	function nextSource(page) {
-		if (page.found.length >= MAX_PAGE_ITEMS) return false;
+		if (isFull(page)) return false;
 		const [next] = [...page.related.values()]
 			.filter((t) => !page.usedSources.has(t.uri))
 			.sort((a, b) => b.count - a.count);
@@ -6536,7 +7542,7 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 
 	// One radio has about 20 songs. After that the page goes on with the radio of its own songs, closest first.
 	function nextSeed(page) {
-		if (page.found.length >= MAX_PAGE_ITEMS || page.barren >= MAX_BARREN) return false;
+		if (isFull(page) || page.barren >= MAX_BARREN) return false;
 		const next = page.found.find((item) => !page.usedSources.has(item.uri));
 		if (!next) return false;
 		page.usedSources.add(next.uri);
@@ -6551,16 +7557,30 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		return source ? fetchTag(source, 0, []) : fetchTag(page.uri, page.offset, page.found.map((i) => i.uri));
 	}
 
+	// Whether there is nothing more to wait for.
+	const isOver = (page) => !!page.error || (page.done && (page.tired || !page.unchecked.length));
+
+	// Moves the songs that can't be shown, or not yet, to where they belong. Returns the others.
+	function setAside(page, items) {
+		return items.filter((item) => {
+			const reason = keptOut(page, item);
+			if (reason) (reason === "checking" ? page.unchecked : page.hidden).push(item);
+			return !reason;
+		});
+	}
+
 	function addRepeats(page, count) {
-		page.items.push(...heard.oldestFirst(page.repeats).splice(0, count));
+		page.repeats = setAside(page, page.repeats);
+		page.items.push(...passed.oldestFirst(page.repeats).splice(0, count));
 	}
 
 	// A feed loaded ahead of time can hold songs that another feed has shown since.
 	function setAsideRepeats(page) {
-		const known = page.items.filter(heard.has);
+		sift(page);
+		const known = page.items.filter(passed.has);
 		if (!known.length || known.length === page.items.length) return;
 		page.items = page.items.filter((item) => !known.includes(item));
-		if (page.done) page.items.push(...heard.oldestFirst(known));
+		if (page.done) page.items.push(...passed.oldestFirst(known));
 		else page.repeats.push(...known);
 	}
 
@@ -6577,10 +7597,13 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 					let fresh = 0;
 					const unheard = [];
 					for (const item of result.items) {
-						if (page.seen.has(item.uri) || page.skip?.(item)) continue;
-						page.seen.add(item.uri);
+						const key = songKey(item);
+						if (page.seen.has(item.uri) || page.seen.has(key) || page.skip?.(item)) continue;
+						page.seen.add(item.uri).add(key);
 						page.found.push(item);
-						(heard.has(item) ? page.repeats : unheard).push(item);
+						const reason = keptOut(page, item);
+						if (reason && reason !== "checking") page.hidden.push(item);
+						else (passed.has(item) ? page.repeats : unheard).push(item);
 						fresh++;
 						for (const tag of item.tags) {
 							const known = page.related.get(tag.uri);
@@ -6588,7 +7611,8 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 						}
 					}
 					genres.learn(result.items.flatMap((item) => item.tags));
-					page.items.push(...shuffle(unheard));
+					page.dry = unheard.length || page.repeats.length ? 0 : page.dry + 1;
+					page.items.push(...setAside(page, shuffle(unheard)));
 					added += unheard.length;
 					const more = result.next > page.offset;
 					page.offset = result.next ?? 0;
@@ -6598,6 +7622,14 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 						page.barren = fresh ? 0 : page.barren + 1;
 						page.done = !nextSeed(page);
 					} else if ((source || !result.next || fresh < 5) && !nextSource(page)) page.done = true;
+					// It can also have given up while this request was on its way.
+					if (page.tired || (page.dry >= MAX_DRY && !page.done)) page.done = page.tired = true;
+				}
+				// Loading happens ahead of time, so a short look at the languages here doesn't hold up anybody.
+				if (added && languages.wanted) {
+					const first = page.unchecked.slice(0, 4);
+					await timed("languages", Promise.all(first.map((item) => languages.look(item))), 2500).catch(() => {});
+					sift(page);
 				}
 			} catch (error) {
 				console.error("[Discover Feed]", error);
@@ -6606,8 +7638,10 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 				else if (page.sources.length) nextSource(page);
 				page.error = error;
 			} finally {
-				if (page.done) addRepeats(page, Infinity);
-				else if (!added) addRepeats(page, REPEATS);
+				if (page.done) {
+					page.repeats = setAside(page, page.repeats);
+					sift(page);
+				} else if (!added) addRepeats(page, REPEATS);
 				page.loading = null;
 			}
 		})();
@@ -6648,106 +7682,46 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 
 	const tagPage = (tag) => makePage("tag", tag.uri, tag.title);
 
-	function commonTags(items) {
-		const counts = new Map();
-		for (const tag of items.flatMap((item) => item.tags)) {
-			const known = counts.get(tag.uri);
-			counts.set(tag.uri, { tag, count: (known?.count ?? 0) + 1 });
-		}
-		return [...counts.values()]
-			.sort((a, b) => b.count - a.count)
-			.slice(0, 3)
-			.map(({ tag }) => tag);
+	// The genres of a song by name, best first. Song Genres asks the same way, so both show the same ones in the same
+	// order. Spotify's own hashtags are only a hint for that, and never shown as genres by themselves.
+	function songGenres(song) {
+		const { uri, name, album, artist, tags } = song;
+		return genreFinder.genresOf({ uri, title: name, album, artist: artist.uri, tags: tags?.map((tag) => tag.title) });
 	}
 
-	// A song's hashtags only come with a feed that has the song in it, which its album's feed does.
-	async function spotifyTags({ uri, name, artist, album, tags }) {
-		if (tags?.length) return { tags, own: true };
-		const songs = [];
-		if (/^spotify:album:\w+$/.test(album ?? "")) {
-			let namesake = null;
-			let found = false;
-			let failed = null;
-			for (let offset = 0, i = 0; i < 4; i++) {
-				const part = await fetchEntity(`spotify:watch-feed:album:${idOf(album)}`, offset).catch((error) => void (failed = error));
-				if (!part) break;
-				songs.push(...part.items);
-				const song = part.items.find((item) => item.uri === uri);
-				if (song?.tags.length) return { tags: song.tags, own: true };
-				found ||= !!song;
-				namesake ??= part.items.find((item) => item.name === name && item.tags.length);
-				if (!(part.next > offset)) break;
-				offset = part.next;
-			}
-			// The same song under another address. When the song itself is there, it is another one with that name.
-			if (namesake && !found) return { tags: namesake.tags, own: true, partial: !!failed };
-			if (failed) {
-				// What came before is better than nothing, and the next time asks again.
-				const some = commonTags(songs);
-				if (!some.length) throw failed;
-				return { tags: some, own: false, partial: true };
-			}
-		}
-		const near = commonTags(songs);
-		return { tags: near.length ? near : commonTags((await fetchEntity(`spotify:watch-feed:artist:${idOf(artist.uri)}`, 0)).items), own: false };
-	}
+	// The feeds that go with some genres. Two of them can share the feed of a wider one.
+	const feedsOf = (names) => [...new Map((names ?? []).map((name) => genres.nearest(name)?.genre).filter(Boolean).map((genre) => [genre.uri, genre])).values()];
 
-	// Spotify's hashtags alone are often off, so they get checked. The genres come first, then the moods.
-	async function findTags(song) {
-		const [spotify, checked] = await Promise.allSettled([
-			spotifyTags(song),
-			timed("genres", genreFinder.facts({ uri: song.uri, album: song.album, artist: song.artist.uri }), 5000),
-		]);
-		const { tags, own } = spotify.value ?? { tags: [], own: false };
-		const best = genreFinder.rank({ ...checked.value, tags: tags.map((tag) => tag.title), own });
-		const feeds = best.map((name) => tags.find((tag) => genreFinder.keyOf(tag.title) === genreFinder.keyOf(name)) ?? genres.named(name)).filter(Boolean);
-		const all = new Map([...feeds.slice(0, 4), ...tags].map(({ title, uri }) => [uri, { title, uri }]));
-		if (!all.size && spotify.status === "rejected") throw spotify.reason;
-		return { tags: [...all.values()].slice(0, 6), complete: spotify.status === "fulfilled" && !spotify.value.partial && checked.value?.complete === true && !!song.album };
+	// What a click on a genre does, for its tooltip.
+	function genreHint(name) {
+		const match = genres.nearest(name);
+		if (!match) return `#${name}: opens playlists`;
+		return match.exact ? `#${name}` : `#${name}: opens #${match.genre.title}`;
 	}
-
-	const songTagCache = new Map();
-	function songTags(song) {
-		if (song.checked) return Promise.resolve(song.tags);
-		// The same song can come with its own hashtags or its album here and without them there. Those are different questions.
-		const tags = song.ownTags ?? song.tags ?? [];
-		const key = [song.uri, song.album, ...tags.map((tag) => tag.uri)].join(" ");
-		let request = songTagCache.get(key);
-		if (!request) {
-			const forget = () => songTagCache.get(key) === request && songTagCache.delete(key);
-			// An answer that misses a part is shown, but the next time asks again.
-			request = findTags({ ...song, tags }).then((found) => {
-				genres.learn(found.tags);
-				if (!found.complete) forget();
-				return found;
-			});
-			request.catch((error) => {
-				console.warn("[Discover Feed] genres:", error.message);
-				forget();
-			});
-			songTagCache.set(key, request);
-			if (songTagCache.size > 100) songTagCache.delete(songTagCache.keys().next().value);
-		}
-		return request.then(({ tags, complete }) => {
-			song.ownTags ??= song.tags ?? [];
-			song.checked = complete;
-			return (song.tags = tags);
-		});
-	}
+	const openPlaylistsFor = (name) => P.History.push(`/search/${encodeURIComponent(name)}/playlists`);
 
 	// The song's own #genres, under its "Explore" tiles.
+	function fillGenres(row, names, onPick) {
+		row.dataset.genres = names.join("\n");
+		row.replaceChildren(
+			...names.map((name) => {
+				const button = h("button", "sf-genre", { type: "button", textContent: `#${name}`, title: genreHint(name) });
+				button.addEventListener("click", () => onPick(name));
+				return button;
+			})
+		);
+	}
+	// Better genres can come while the row is open. It never changes under the mouse or the keyboard.
+	function updateGenres(row, names, onPick) {
+		const busy = row.dataset.genres !== undefined && row.dataset.genres !== names.join("\n") && row.matches(":hover, :focus-within");
+		row.onpointerleave = row.onfocusout = busy ? () => setTimeout(() => updateGenres(row, names, onPick)) : null;
+		if (!busy && row.dataset.genres !== names.join("\n")) fillGenres(row, names, onPick);
+	}
 	function genreRow(song, onPick) {
 		const row = h("div", "sf-genres");
-		songTags(song)
-			.then((tags) => {
-				for (const tag of tags) {
-					const label = `#${tag.title}`;
-					const button = h("button", "sf-genre", { type: "button", textContent: label, title: label });
-					button.addEventListener("click", () => onPick(tag));
-					row.append(button);
-				}
-			})
-			.catch(() => {});
+		songGenres(song)
+			.then((names) => updateGenres(row, names, onPick))
+			.catch((error) => console.warn("[Discover Feed] genres:", error.message));
 		return row;
 	}
 
@@ -6771,7 +7745,7 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			const loaded = page.items.length ? null : loadMore(page);
 			before = before.then(async () => {
 				await loaded;
-				if (!page.items.length) return void (tile.hidden = page.done);
+				if (!page.items.length) return void (tile.hidden = isOver(page));
 				// Similar feeds often begin with the same song. Each tile leads with one of its own.
 				if (!view?.pages.includes(page)) {
 					const own = page.items.findIndex((item) => !shown.has(pictureOf(item)));
@@ -7028,6 +8002,11 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		constructor(pages, resumeMusic = false, start = 0) {
 			this.pages = pages;
 			this.pageIndex = start;
+			// A feed can be loaded a while before it opens, or come back from the view before this one. Songs can be passed meanwhile.
+			for (const page of pages) {
+				page.current = null;
+				sift(page);
+			}
 			this.slides = new Map();
 			this.columns = new Map();
 			this.saved = new Map();
@@ -7119,7 +8098,9 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 
 			this.toastBox = h("div", "sf-toast");
 			this.toastBox.setAttribute("role", "status");
-			this.root.append(this.style, this.backdrop, left, this.stage, vertical, right, this.toastBox);
+			this.settingsButton = this.button("sf-gear", "settings", "Settings", () => this.openSettings());
+			this.settingsButton.setAttribute("aria-haspopup", "dialog");
+			this.root.append(this.style, this.backdrop, left, this.stage, vertical, right, this.settingsButton, this.toastBox);
 			document.body.append(this.root);
 			this.updateMute();
 
@@ -7134,7 +8115,9 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			this.listen(this.root, "contextmenu", (e) => e.preventDefault());
 			this.listen(window, "keydown", (e) => this.key(e), true);
 			this.listen(window, "keyup", (e) => this.keyUp(e), true);
-			this.listen(document, "visibilitychange", () => this.syncPlayback());
+			this.listen(document, "visibilitychange", () => {
+				this.syncPlayback();
+			});
 			this.listen(this.preview.audio, "error", () => this.previewFailed());
 			this.listen(this.preview.audio, "ended", () => this.previewEnded());
 
@@ -7169,6 +8152,8 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			this.preview.volume = clamp(Spicetify.Player.getVolume?.() ?? 1, 0, 1);
 
 			this.resizeObserver = new ResizeObserver(() => this.layout());
+			// Spotify's page stops shrinking at some point, the window doesn't.
+			this.listen(window, "resize", () => this.layout());
 			for (const element of [
 				document.documentElement,
 				document.querySelector(".Root__now-playing-bar"),
@@ -7189,7 +8174,7 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			const nav = document.querySelector(".Root__globalNav")?.getBoundingClientRect();
 			const bar = document.querySelector(".Root__now-playing-bar")?.getBoundingClientRect();
 			const top = nav && nav.height < innerHeight * 0.3 ? Math.max(0, nav.bottom) : 0;
-			const bottom = bar && bar.top > innerHeight * 0.5 ? innerHeight - bar.top : 0;
+			const bottom = bar && bar.top > innerHeight * 0.5 ? Math.max(0, innerHeight - bar.top) : 0;
 			Object.assign(this.root.style, { top: `${top}px`, bottom: `${bottom}px`, left: "8px", right: "8px" });
 			const height = innerHeight - top - bottom;
 			const peek = clamp(height * 0.05, 18, 44);
@@ -7197,10 +8182,15 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			this.width = Math.round(Math.min(clamp(this.cardHeight * 0.56, 300, 520), innerWidth - 24));
 			this.root.style.setProperty("--sf-w", `${this.width}px`);
 			this.root.style.setProperty("--sf-h", `${this.cardHeight}px`);
-			const scale = Math.min(this.width / 390, this.cardHeight / 640);
-			this.root.style.setProperty("--sf-u", clamp(scale, 0.72, 1.35).toFixed(4));
+			const scale = clamp(Math.min(this.width / 390, this.cardHeight / 640), 0.72, 1.35);
+			this.root.style.setProperty("--sf-u", scale.toFixed(4));
+			// Zoomed in a lot, nothing is left between the title and the song for a cover. The small one next to the song stays.
+			this.root.classList.toggle("sf-low", this.cardHeight - scale * 286 < 48);
 			this.root.classList.toggle("sf-narrow", innerWidth < this.width + 290);
-			for (const [key, slide] of this.slides) slide.element.style.top = `${Number(key.split("|")[1]) * (this.cardHeight + GAP)}px`;
+			for (const [key, slide] of this.slides) {
+				slide.element.style.top = `${Number(key.split("|")[1]) * (this.cardHeight + GAP)}px`;
+				this.fitTags(slide.tagList);
+			}
 			this.columns.forEach((column, page) => {
 				column.style.left = `${this.pages.indexOf(page) * (this.width + GAP)}px`;
 				column.style.transition = "none";
@@ -7287,18 +8277,114 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 					h("small", "", { textContent: "Check your connection and try again." }),
 					h("button", "sf-pill", { type: "button", textContent: "Try again", onclick: () => this.fill(page, true) })
 				);
-			} else if (page.done) {
-				const last = this.pageIndex >= this.pages.length - 1;
-				box.append(
-					h("p", "", { textContent: page.items.length ? "That's everything here" : "No songs here yet" }),
-					h("button", "sf-pill", {
-						type: "button",
-						textContent: last ? "Close" : "Next feed",
-						onclick: () => (last ? this.close() : this.turn(1)),
-					})
-				);
-			} else box.append(h("div", "sf-spin"));
+			} else if (isOver(page)) box.append(...this.endCard(page));
+			else {
+				box.append(h("div", "sf-spin"));
+				if (page.unchecked.length) box.append(h("small", "", { textContent: "Checking song languages" }));
+			}
 			column.append(box);
+		}
+
+		// Says why there is nothing more, and what can be done about it.
+		endCard(page) {
+			const count = { passed: 0, language: 0, instrumental: 0, unknown: 0 };
+			for (const item of page.hidden) count[keptOut(page, item)]++;
+			const { passed: seen, language, instrumental, unknown } = count;
+			const languageOff = language + instrumental + unknown;
+			const many = (number, one, more) => `${number.toLocaleString("en-US")} ${number === 1 ? one : more}`;
+			const reasons = [
+				seen && `${many(seen, "song", "songs")} you passed before`,
+				language && many(language, "song in another language", "songs in other languages"),
+				instrumental && many(instrumental, "instrumental", "instrumentals"),
+				unknown && many(unknown, "song in an unknown language", "songs in an unknown language"),
+			].filter(Boolean);
+			const title = (page.tired || page.more) && languageOff > seen ? "Few songs here in your languages" : reasons.length && !page.items.length ? "Nothing new here" : page.items.length ? "That's everything here" : "No songs here yet";
+			const last = this.pageIndex >= this.pages.length - 1;
+			const choice = (label, onclick, main) => h("button", main ? "sf-pill" : "sf-pill sf-quiet", { type: "button", textContent: label, onclick });
+			const choices = h("div", "sf-choices");
+			choices.append(last ? choice("Close", () => this.close(), true) : choice("Next feed", () => this.turn(1), true));
+			if (last && reasons.length) choices.append(choice("Find another genre", () => this.openGenres()));
+			if (seen) choices.append(choice("Show passed songs", () => this.showAgain(page)));
+			if (languageOff) choices.append(choice("Change languages", () => this.openSettings("language")));
+			if (page.tired || page.more) choices.append(choice("Keep looking", () => this.keepLooking(page)));
+			return [h("p", "", { textContent: title }), ...(reasons.length ? [h("small", "", { textContent: `Hidden: ${reasons.join(", ")}.` })] : []), choices];
+		}
+
+		// Just this feed and just this once. The next visit hides them again.
+		showAgain(page) {
+			page.again = true;
+			// The songs that show up now may need a check first, and looking for others stays possible.
+			page.more ||= page.tired;
+			page.tired = false;
+			page.misses = 0;
+			sift(page);
+			this.render();
+			this.showArrived(page);
+			void this.checkAhead(page);
+		}
+
+		keepLooking(page) {
+			Object.assign(page, { tired: false, more: false, done: false, dry: 0, misses: 0 });
+			this.render();
+			void this.fill(page, true);
+			void this.checkAhead(page);
+		}
+
+		// After a setting changed or a song got hidden. The song on screen stays where it is.
+		sieve(changed) {
+			if (this.closed) return;
+			for (const page of this.pages) {
+				if (changed && (page.tired || page.more)) Object.assign(page, { tired: false, more: false, done: false, dry: 0, misses: 0 });
+				sift(page);
+			}
+			this.render();
+			this.showArrived(this.page);
+			if (this.page.items.length - this.page.index <= PREFETCH_AT) void this.fill(this.page);
+			void this.checkAhead(this.page);
+		}
+
+		// Finds out the languages of the next songs while the current one plays. A song shows up once its language is known,
+		// so whoever swipes faster than this waits a moment.
+		async checkAhead(page) {
+			if (page.checking === this || !languages.wanted || page.kind === "history") return;
+			// A page can come back in a new view while the closed one is still waiting for an answer.
+			page.checking = this;
+			// A lookup that failed is only remembered for a while. Then the song has to be checked again.
+			if ([...page.items.slice(nextIndex(page)), ...page.hidden].some((item) => keptOut(page, item) === "checking") && sift(page)) this.render();
+			try {
+				while (!this.closed && page === this.page && languages.wanted && !page.tired) {
+					if (page.items.length - nextIndex(page) >= CHECK_AHEAD) return;
+					const some = page.unchecked.slice(0, 3);
+					if (!some.length) {
+						if (page.done || page.error) break;
+						const before = page.found.length;
+						await this.fill(page);
+						if (page.found.length === before && !page.done) return;
+						continue;
+					}
+					await Promise.all(some.map((item) => languages.look(item)));
+					page.misses = some.some((item) => !languages.against(item)) ? 0 : page.misses + some.length;
+					// Next to nothing fits. Going on like this could take forever.
+					if (page.misses >= MAX_MISSES && (!page.done || page.more)) page.done = page.tired = true;
+					// Not under someone's finger.
+					while (this.drag && !this.closed) await new Promise((resolve) => setTimeout(resolve, 100));
+					if (this.closed) return;
+					sift(page);
+					this.render();
+					this.showArrived(page);
+				}
+			} finally {
+				if (page.checking === this) page.checking = null;
+			}
+			this.goOnAlone(page);
+		}
+
+		// In the background nobody is there to swipe on from a feed that ended, unless it should stay anyway.
+		goOnAlone(page) {
+			if (this.closed || page !== this.page || this.item || !isOver(page)) return;
+			// Nothing is left anywhere. The card says why and waits for someone.
+			if (this.pages.every((one) => isOver(one) && !one.items.length)) return;
+			if (document.hidden && this.background && !this.repeat && !this.paused) this.nextPlayable();
 		}
 
 		renderHead() {
@@ -7420,27 +8506,67 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			slide.repeat.title = this.repeat ? "Repeat is on" : "Repeat is off";
 		}
 
-		paintTags({ item, page, tagList, found }) {
-			const tags = (item.genres ?? found ?? item.tags).filter((tag) => tag.uri !== page.uri).slice(0, 3);
-			tagList.replaceChildren(
-				...tags.map((tag) => {
-					const button = h("button", "sf-tag", { type: "button", textContent: `#${tag.title}`, title: `#${tag.title}` });
-					button.addEventListener("click", () => this.openTag(tag));
-					return button;
-				})
-			);
+		// The checked genres, in the order Song Genres has them. Spotify's moods come after them and look different.
+		paintTags(slide) {
+			const { item, page, tagList } = slide;
+			slide.painted = String(item.genres);
+			const names = (item.genres ?? []).slice(0, 3);
+			const moods = item.tags.filter((tag) => genreFinder.isMood(tag.title) && tag.uri !== page.uri).slice(0, 2);
+			const buttons = names.map((name) => {
+				const button = h("button", "sf-tag", { type: "button", textContent: `#${name}`, title: genreHint(name) });
+				button.addEventListener("click", () => this.openGenre(name));
+				return button;
+			});
+			for (const mood of moods) {
+				const button = h("button", "sf-tag sf-mood", { type: "button", textContent: mood.title, title: `Mood: ${mood.title}` });
+				button.setAttribute("aria-label", button.title);
+				button.addEventListener("click", () => this.openTag(mood));
+				buttons.push(button);
+			}
+			tagList.replaceChildren(...buttons);
+			this.fitTags(tagList);
 		}
 
-		// Spotify's hashtags show at once, the checked genres take their place.
-		async checkTags(slide) {
+		// The ones that no longer fit in the line can't be reached with the keyboard either.
+		fitTags(tagList) {
+			const buttons = [...tagList.children];
+			for (const button of buttons) button.hidden = false;
+			const top = buttons[0]?.offsetTop;
+			for (const button of buttons) button.hidden = button.offsetTop > top;
+		}
+
+		// Until the genres are checked, only the moods show. If a part of the answer was missing, it asks again a little later.
+		async checkTags(slide, tries = 0) {
 			const song = slide && songOf(slide.item);
-			if (!song || slide.item.genres) return;
-			const tags = await songTags(song).catch(() => null);
-			if (!tags?.length || this.closed) return;
-			if (song.checked) slide.item.genres = tags;
-			slide.found = tags;
-			slide.late = true;
-			this.paintLate(slide);
+			if (!song || this.closed) return;
+			const names = await songGenres(song).catch(() => null);
+			if (this.closed) return;
+			if (names) this.showGenres(song.uri, names);
+			if (genreFinder.finished(song.uri) || tries >= 3) return;
+			setTimeout(() => slide === this.slide && void this.checkTags(slide, tries + 1), 30000 * 2 ** tries);
+		}
+
+		// Every new answer comes by here, also one that Song Genres asked for.
+		showGenres(uri, names) {
+			this.menu?.newGenres?.(uri, names);
+			for (const slide of this.slides.values()) {
+				if (slide.item.uri !== uri) continue;
+				slide.item.genres = [...names];
+				// The history and a feed can both have a card of the same song.
+				if (slide.painted === String(names)) continue;
+				slide.late = true;
+				this.paintLate(slide);
+			}
+		}
+
+		// A genre without a feed opens the closest wider one and says so. If there is none, its playlists open.
+		openGenre(name) {
+			const match = genres.nearest(name);
+			if (!match) return void attempt("playlists", () => openPlaylistsFor(name));
+			const { genre, exact } = match;
+			if (genre.uri !== this.page.uri) this.openTag(genre);
+			else if (exact) return notify(`This is #${genre.title}`);
+			if (!exact) notify(`#${name} has no feed. This is #${genre.title}`);
 		}
 
 		// Not while someone is about to click one. Then it waits until the mouse or the keyboard moves on.
@@ -7459,12 +8585,19 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		}
 
 		/* Runs each time a different card becomes the current one. */
-		activate(paused = false) {
+		activate(paused = false, keepMenu = false) {
 			const visit = ++this.visit;
 			const { page, item, slide } = this;
-			this.closeMenu();
+			if (!keepMenu) this.closeMenu();
 			this.paused = paused;
-			this.shown = item;
+			this.shown = page.current = item ?? null;
+			// Once a feed is left, its song is one of the next ones again. If it should be hidden, it's gone on the way back.
+			// The card itself still slides out as it was, and the next render changes it.
+			if (this.active && this.active !== page) {
+				this.active.current = null;
+				sift(this.active);
+			}
+			this.active = page;
 			if (item && !paused) this.takeOver();
 			for (const other of this.slides.values()) {
 				other.element.classList.toggle("sf-active", other === slide);
@@ -7477,7 +8610,11 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			}
 			if (item) {
 				page.visited = true;
-				heard.add(item);
+				if (this.seen !== item) passed.see(item);
+				this.seen = item;
+				this.shownAt = performance.now();
+				if (this.awaySince != null) this.awaySince = this.shownAt;
+				if (slide) this.fitTags(slide.tagList);
 				if (page.kind !== "history") history.add(item);
 				this.backdrop.style.backgroundColor = item.colour;
 				this.preview.load(item.preview);
@@ -7497,6 +8634,7 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			if (page.items.length - page.index <= PREFETCH_AT) this.fill(page);
 			const neighbour = this.pages[this.pageIndex + 1];
 			if (neighbour && !neighbour.items.length) this.fill(neighbour);
+			void this.checkAhead(page);
 		}
 
 		// The loading or error card on screen may have just become a song.
@@ -7504,12 +8642,15 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			if (page !== this.page || !this.item || this.item === this.shown) return false;
 			this.render();
 			this.place(false);
-			this.activate(this.paused);
+			// Someone who is changing the settings isn't interrupted by the song this brings.
+			this.activate(this.paused, !!this.menu && ["settings", "languages"].includes(this.menuKind));
 			return true;
 		}
 
 		async fill(page, force) {
 			if (force && this.showArrived(page)) return;
+			// Enough is waiting to be checked.
+			if (page.unchecked.length >= CHECK_AHEAD * 2 && !force) return void this.checkAhead(page);
 			if (page.done || this.filling.has(page) || (page.error && !force && page.items.length)) return;
 			this.filling.add(page);
 			const request = loadMore(page); // an "Explore" tile may already be loading it
@@ -7518,11 +8659,11 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			this.filling.delete(page);
 			if (this.closed || !this.pages.includes(page)) return;
 			this.render();
+			void this.checkAhead(page);
 			if (this.showArrived(page) || page !== this.page || this.item) return;
 			// Several requests in a row can bring only known songs. Someone waiting here needs the next ones.
-			if (!page.error && !page.done) return this.fill(page);
-			// Nothing came. In the background nobody is there to swipe on, unless it should stay anyway.
-			if (document.hidden && this.background && !this.repeat && !this.paused) this.nextPlayable();
+			if (!isOver(page)) return page.unchecked.length ? undefined : this.fill(page);
+			this.goOnAlone(page);
 		}
 
 		// A preview never plays over the music.
@@ -7535,6 +8676,12 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		syncPlayback() {
 			const { item, slide } = this;
 			const { hidden } = document;
+			// Minimized and silent, nobody sees or hears the song. That time doesn't count as looking at it.
+			if (hidden && (this.paused || !this.background)) this.awaySince ??= performance.now();
+			else if (this.awaySince != null) {
+				this.shownAt += performance.now() - this.awaySince;
+				this.awaySince = null;
+			}
 			const shouldPlay = !!slide && item === this.shown && !this.paused && !(hidden && !this.background) && !this.closed;
 			this.preview.audio.loop = this.repeat;
 			slide?.element.classList.toggle("sf-is-paused", this.paused);
@@ -7563,16 +8710,29 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			// Not while someone is using this card. The same song starts over instead.
 			if (this.repeat || (!document.hidden && (this.menu || this.drag))) return this.syncPlayback();
 			const { page } = this;
-			if (page.index < page.items.length - 1 || !(page.done || page.error)) this.step(1);
-			else this.nextPlayable();
+			if (page.index < page.items.length - 1 || !isOver(page)) this.step(1);
+			else {
+				this.countPassed();
+				this.nextPlayable();
+			}
 		}
 
 		// Goes on with the next feed that has songs, or may have. After the last feed comes the first.
 		nextPlayable() {
 			const order = [...this.pages.slice(this.pageIndex + 1), ...this.pages.slice(0, this.pageIndex + 1)];
-			const next = order.find((page) => page.items.length || !(page.done || page.error));
-			if (!next) return;
-			if (next === this.page || next.index >= next.items.length) next.index = 0;
+			// One that starts over leaves out what was passed too often by now.
+			const next = order.find((page) => {
+				if (page === this.page || page.index >= page.items.length) {
+					page.items = setAside(page, page.items);
+					page.index = 0;
+				}
+				return page.items.length || !isOver(page);
+			});
+			if (!next) {
+				this.render();
+				this.place(false);
+				return this.activate();
+			}
 			const near = this.pages.indexOf(next) === this.pageIndex + 1;
 			this.pageIndex = this.pages.indexOf(next);
 			this.render();
@@ -7585,10 +8745,10 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			if (this.closed || !item || !this.preview.audio.error) return;
 			// Skip a broken preview, but never run away through a whole feed while offline.
 			this.failures = (this.failures ?? 0) + 1;
-			if (this.failures <= 3 && navigator.onLine) this.step(1);
+			if (this.failures <= 3 && navigator.onLine) this.step(1, false);
 			else {
 				this.paused = true;
-				this.slide?.element.classList.add("sf-is-paused");
+				this.syncPlayback();
 				notify("Can't play previews right now", true);
 			}
 		}
@@ -7690,8 +8850,22 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 
 		/* ---------- moving around ---------- */
 
-		step(direction) {
+		// A song is passed when it was on screen for at least a second and the next one, or the end of the feed, took its
+		// place, by hand or by itself.
+		// Going back, changing or closing the feed and songs from the history don't count, and each song counts once per visit.
+		countPassed() {
+			const { page, item } = this;
+			if (!item || item !== this.shown || page.kind === "history" || performance.now() - this.shownAt < SHORTEST) return;
+			const key = songKey(item);
+			if (page.passed.has(key)) return;
+			page.passed.add(key);
+			passed.pass(item);
+			if (this.pages.some((one) => keptOut(one, item))) for (const other of this.pages) sift(other);
+		}
+
+		step(direction, counts = true) {
 			const { page } = this;
+			if (direction > 0 && counts) this.countPassed();
 			const target = page.index + direction;
 			if (target < 0 || target > page.items.length) return this.place(true);
 			page.index = target;
@@ -7935,6 +9109,7 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 				g: () => this.openGenres(),
 				h: () => this.openHistory(),
 				r: () => this.toggleRepeat(),
+				s: () => this.openSettings(),
 				Escape: () => (this.menu ? this.closeMenu(true) : this.close()),
 			};
 			// On keyboards with another alphabet the letters go by their place.
@@ -7964,17 +9139,17 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 
 		toggleMute() {
 			this.preview.muted = !this.preview.muted;
-			Spicetify.LocalStorage.set(STORE_MUTED, String(this.preview.muted));
+			store.set(STORE_MUTED, String(this.preview.muted));
 			this.preview.applyLevel();
 			this.updateMute();
 		}
 
-		toggleRepeat() {
+		toggleRepeat(quiet) {
 			this.repeat = !this.repeat;
-			Spicetify.LocalStorage.set(STORE_REPEAT, String(this.repeat));
+			store.set(STORE_REPEAT, String(this.repeat));
 			this.paintAll();
 			this.syncPlayback();
-			notify(this.repeat ? "Repeats this song until you swipe" : "Goes to the next song by itself");
+			if (!quiet) notify(this.repeat ? "Repeats this song until you swipe" : "Goes to the next song by itself");
 		}
 
 		async setSaved(uris, value, done) {
@@ -8107,10 +9282,12 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 				this.openPage(page);
 			});
 			for (const tile of tiles.children) tile.setAttribute("role", "menuitem");
-			const row = genreRow(song, (tag) => {
+			const pick = (name) => {
 				this.closeMenu(true);
-				this.openTag(tag);
-			});
+				this.openGenre(name);
+			};
+			const row = genreRow(song, pick);
+			menu.newGenres = (uri, names) => uri === song.uri && updateGenres(row, names, pick);
 			menu.append(h("h2", "", { textContent: `Explore ${song.artist.name}` }), tiles, row);
 			tiles.firstChild.focus({ preventScroll: true });
 		}
@@ -8170,7 +9347,7 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 				const found = genres.search(field.value).map(row);
 				if (field.value.trim()) return this.fillList(list, found.length ? found : [heading("No genre with that name")]);
 				const sections = [
-					["This song", this.item?.genres ?? this.item?.tags ?? []],
+					["This song", feedsOf(this.item?.genres)],
 					["For you", readTags().slice(0, 8)],
 				];
 				this.fillList(list, [
@@ -8220,9 +9397,233 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 
 		toggleBackground(button) {
 			this.background = !this.background;
-			Spicetify.LocalStorage.set(STORE_BACKGROUND, String(this.background));
+			store.set(STORE_BACKGROUND, String(this.background));
 			button.setAttribute("aria-checked", String(this.background));
 			this.syncPlayback();
+		}
+
+		// A row with a switch, a row of choices, and a title over a few of them.
+		switchRow(label, hint, isOn, flip) {
+			const button = h("button", "sf-switch", { type: "button", title: hint });
+			button.setAttribute("role", "switch");
+			const paint = () => button.setAttribute("aria-checked", String(isOn()));
+			button.append(h("span", "", { textContent: label }), h("i"));
+			button.addEventListener("click", () => {
+				flip();
+				this.paintSettings?.();
+			});
+			return { node: button, paint };
+		}
+
+		choiceRow(label, options, chosen, choose) {
+			const group = h("div", "sf-choice");
+			group.setAttribute("role", "radiogroup");
+			group.setAttribute("aria-label", label);
+			for (const [value, text, hint] of options) {
+				const button = h("button", "", { type: "button", textContent: text, title: hint });
+				button.setAttribute("role", "radio");
+				button.dataset.value = value;
+				button.addEventListener("click", () => {
+					choose(value);
+					this.paintSettings?.();
+				});
+				group.append(button);
+			}
+			const paint = () => {
+				for (const button of group.children) button.setAttribute("aria-checked", String(button.dataset.value === String(chosen())));
+			};
+			return { node: group, paint };
+		}
+
+		openSettings(section) {
+			// From the end of a feed or from the language list it opens again instead of closing.
+			if (section) this.menuKind = "";
+			if (!this.startMenu("settings")) return;
+			const { panel } = this.openPanel("Settings");
+			const list = h("div", "sf-list");
+			panel.append(list);
+			const heading = (text) => h("h3", "", { textContent: text });
+			const field = (label, hint, ...inside) => {
+				const row = h("div", "sf-field", { title: hint });
+				row.append(h("span", "", { textContent: label }), ...inside);
+				return row;
+			};
+
+			const repeat = this.switchRow("Repeat songs", "Plays a preview again until you swipe", () => this.repeat, () => this.toggleRepeat(true));
+			const background = this.switchRow("Play in background", "Keeps the feed playing while Spotify is minimized", () => this.background, () => this.toggleBackground(background.node));
+
+			const hide = this.switchRow("Hide passed songs", "Leaves out songs you swiped past before", () => settings.hide, () => change({ hide: !settings.hide }));
+			const after = this.choiceRow("Hide after", [1, 2, 3, 4, 5].map((times) => [times, String(times), times === 1 ? "After the first time" : `After ${times} times`]), () => settings.after, (times) => change({ after: times }));
+			const afterRow = field("Hide after", "How often you swipe past a song before it stays away", after.node);
+			const count = h("span");
+			const reset = h("button", "", { type: "button", title: "Shows them all again and starts counting from zero" });
+			reset.addEventListener("click", () => {
+				if (reset.textContent === "Reset") return void (reset.textContent = "Reset all?");
+				passed.reset();
+				change({});
+				reset.textContent = "Reset";
+				paint();
+				notify("All passed songs can show up again");
+			});
+			reset.addEventListener("blur", () => (reset.textContent = "Reset"));
+			const countRow = h("div", "sf-field");
+			countRow.append(count, reset);
+
+			const mode = this.choiceRow(
+				"Song languages",
+				[["all", "All", "Songs in every language"], ["hide", "Hide some", "Leaves out songs in the languages you pick"], ["only", "Only some", "Only songs in the languages you pick"]],
+				() => settings.language,
+				(language) => change({ language })
+			);
+			const pick = h("button", "sf-more", { type: "button" });
+			const picked = h("small");
+			const arrow = h("i", "", { innerHTML: svg("right", 16) });
+			pick.append(h("span", "", { textContent: "Pick languages" }), picked, arrow);
+			pick.addEventListener("click", () => this.openLanguages());
+			const unknown = this.switchRow(
+				"Show if unknown",
+				"Songs whose language couldn't be found out",
+				() => settings.unknown[settings.language] === true,
+				() => change({ unknown: { ...settings.unknown, [settings.language]: !settings.unknown[settings.language] } })
+			);
+			const instrumental = this.switchRow("Hide instrumentals", "Leaves out songs without singing", () => settings.noInstrumental, () => change({ noInstrumental: !settings.noInstrumental }));
+
+			const paint = () => {
+				for (const row of [repeat, background, hide, after, mode, unknown, instrumental]) row.paint();
+				const hidden = passed.hiddenCount();
+				afterRow.classList.toggle("sf-off", !settings.hide);
+				const often = settings.after > 1 ? ` ${settings.after}+ times` : "";
+				const songs = hidden === 1 ? "song" : "songs";
+				count.textContent = `${hidden ? hidden.toLocaleString("en-US") : often && !settings.hide ? "None" : "No"} ${settings.hide ? `${songs} hidden` : often ? `passed${often}` : `${songs} passed`}`;
+				reset.disabled = !passed.counted();
+				reset.textContent ||= "Reset";
+				const chosen = this.pickedLanguages();
+				pick.hidden = settings.language === "all";
+				// Without a language nothing is filtered, so there is nothing for it to change either.
+				unknown.node.hidden = pick.hidden || !chosen.length;
+				picked.textContent = picked.title = chosen.length ? chosen.map(languageFinder.nameOf).join(", ") : "None yet";
+				pick.title = settings.language === "hide" ? "Songs in these stay out" : "Only songs in these show up";
+			};
+			this.paintSettings = paint;
+			const languageTitle = heading("Song languages");
+			languageTitle.title = "The language that is sung. It is right most of the time, not always.";
+			list.append(
+				heading("Passed songs"), hide.node, afterRow, countRow,
+				languageTitle, mode.node, pick, unknown.node, instrumental.node,
+				heading("Playing"), repeat.node, background.node
+			);
+			paint();
+			if (section === "language") languageTitle.scrollIntoView?.({ block: "start" });
+			(section === "language" ? mode.node.querySelector("[aria-checked=true]") : hide.node).focus({ preventScroll: true });
+		}
+
+		pickedLanguages() {
+			return settings.language === "hide" ? settings.hidden : settings.only;
+		}
+
+		// The list for picking languages, and for saying which one a song is really in.
+		languagePanel(title, back, { first, isPicked, pick, many }) {
+			const { panel, top } = this.openPanel(title);
+			const done = h("button", "", { type: "button", textContent: many ? "Done" : "Cancel" });
+			done.addEventListener("click", back);
+			top.append(done);
+			const box = h("div", "sf-search", { innerHTML: svg("search") });
+			const field = h("input", "", { type: "text", placeholder: "Search languages", maxLength: 40, spellcheck: false, autocomplete: "off" });
+			field.setAttribute("aria-label", "Search languages");
+			box.append(field);
+			const list = h("div", "sf-list");
+			panel.append(box, list);
+			const heading = (text) => () => h("p", "", { textContent: text });
+			const row = ({ code, name, own }) => () => {
+				const button = h("button", "sf-lang", { type: "button", title: own && own !== name ? `${name}, ${own}` : name });
+				button.append(h("span", "", { textContent: name }), h("small", "", { textContent: own && own !== name ? own : "", lang: code }));
+				if (many) {
+					button.setAttribute("role", "checkbox");
+					button.setAttribute("aria-checked", String(isPicked(code)));
+					button.append(h("i"));
+				} else if (isPicked(code)) {
+					button.setAttribute("aria-current", "true");
+					button.append(h("i"));
+				}
+				button.addEventListener("click", () => {
+					pick(code);
+					if (many) button.setAttribute("aria-checked", String(isPicked(code)));
+				});
+				return button;
+			};
+			const update = () => {
+				const text = field.value.trim();
+				if (text) {
+					const { groups } = findLanguages(text);
+					return this.fillList(list, groups.length ? groups.flatMap(([name, found]) => [...(name ? [heading(name)] : []), ...found.map(row)]) : [heading("No language with that name")]);
+				}
+				const all = languageFinder.LIST;
+				const chosen = all.filter(({ code }) => isPicked(code) && !first.some((one) => one.code === code));
+				this.fillList(list, [
+					...first.map(row),
+					...(chosen.length ? [heading("Picked"), ...chosen.map(row)] : []),
+					heading("Common"),
+					...all.slice(0, COMMON_LANGUAGES).filter((one) => !chosen.includes(one)).map(row),
+					heading("All others"),
+					...all.slice(COMMON_LANGUAGES).filter((one) => !chosen.includes(one)).sort((a, b) => a.name.localeCompare(b.name, "en")).map(row),
+				]);
+			};
+			field.addEventListener("input", update);
+			update();
+			field.focus({ preventScroll: true });
+		}
+
+		openLanguages() {
+			const key = settings.language === "hide" ? "hidden" : "only";
+			this.menuKind = "languages";
+			this.languagePanel(key === "hidden" ? "Hide languages" : "Only these languages", () => this.openSettings("language"), {
+				first: [],
+				many: true,
+				isPicked: (code) => settings[key].includes(code),
+				pick: (code) => change({ [key]: settings[key].includes(code) ? settings[key].filter((one) => one !== code) : [...settings[key], code] }),
+			});
+		}
+
+		openLanguageFix(item) {
+			this.menuKind = "languages";
+			const answer = languages.known(item);
+			const now = answer?.fixed ? answer.main[0] : "";
+			this.languagePanel("Song language", () => this.closeMenu(true), {
+				first: [
+					{ code: "", name: "Automatic", own: answer && !answer.fixed ? answer.main.map(languageFinder.nameOf).join(", ") : "" },
+					{ code: languageFinder.NO_WORDS, name: "Instrumental", own: "" },
+				],
+				many: false,
+				isPicked: (code) => code === now,
+				pick: (code) => {
+					languages.fix(item, code);
+					this.closeMenu(true);
+					this.sieve(true);
+					notify(code ? `Saved as ${languageFinder.nameOf(code)}` : "Back to automatic");
+				},
+			});
+		}
+
+		sungIn({ main, maybe }) {
+			if (main.includes(languageFinder.NO_WORDS)) return "Instrumental";
+			if (main.length) return `Sung in ${main.map(languageFinder.nameOf).join(" and ")}`;
+			return maybe ? `Maybe in ${languageFinder.nameOf(maybe)}` : "Language not known";
+		}
+
+		// The song on screen stays, the ones after it change.
+		async hideLanguage(item) {
+			const { main } = await languages.look(item);
+			if (!main.length) return notify("The language of this song isn't known. You can pick it with Fix the language");
+			if (main.includes(languageFinder.NO_WORDS)) {
+				change({ noInstrumental: true });
+				return notify("Instrumentals stay out from now on");
+			}
+			const [code] = main;
+			const rest = settings.only.filter((one) => !main.includes(one));
+			// Someone who only wants some languages gets one fewer. With none left, hiding just this one is what is meant.
+			if (settings.language === "only" && rest.length) change({ only: rest });
+			else change({ language: "hide", hidden: [...new Set([...settings.hidden, code])] });
+			notify(`Songs in ${languageFinder.nameOf(code)} stay out from now on`);
 		}
 
 		openMenu(item) {
@@ -8246,7 +9647,17 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			toggle.setAttribute("role", "menuitemcheckbox");
 			toggle.setAttribute("aria-checked", String(this.background));
 			toggle.append(h("span", "", { textContent: "Play in background" }), h("i"));
-			this.menu.append(h("div", "sf-line"), toggle);
+			const entry = (label, hint, action) => {
+				const button = h("button", "", { type: "button", textContent: label, title: hint, onclick: action });
+				button.setAttribute("role", "menuitem");
+				return button;
+			};
+			const sung = h("p", "", { textContent: "Looking up the language" });
+			const hide = entry("Hide this language", "Leaves out songs in the language of this one", then(() => this.hideLanguage(item)));
+			const fix = entry("Fix the language", "Pick the right one if this is wrong", () => this.openLanguageFix(item));
+			const { menu } = this;
+			languages.look(item).then((answer) => menu === this.menu && (sung.textContent = this.sungIn(answer)));
+			menu.append(h("div", "sf-line"), sung, hide, fix, h("div", "sf-line"), toggle, entry("Settings", "Passed songs, languages and playing", () => this.openSettings()));
 		}
 
 		async openPlaylists(item) {
@@ -8294,7 +9705,7 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		closeMenu(returnFocus) {
 			if (!this.menu) return;
 			this.menu.remove();
-			this.menu = null;
+			this.menu = this.paintSettings = null;
 			if (returnFocus) (this.opener?.isConnected ? this.opener : this.root).focus({ preventScroll: true });
 		}
 
@@ -8382,16 +9793,32 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		openView(pages, resumeMusic, start);
 	}
 
-	// Three feeds around the song, then one for each of its own hashtags.
+	// Three feeds around the song, then one for each of its genres.
 	function openExplore(song, first) {
 		opens++;
-		const pages = [...explorePages(song), ...(song.tags ?? []).map(tagPage)];
+		const own = genres.all.find((genre) => genre.uri === first);
+		const pages = [...explorePages(song), ...(own ? [tagPage(own)] : [])];
 		replaceView(pages, Math.max(0, pages.findIndex((page) => page.uri === first)));
-		if (song.checked) return;
 		const opened = view;
-		songTags(song)
-			.then((tags) => opened && opened === view && opened.addPages(tags.map(tagPage)))
+		songGenres(song)
+			.then((names) => opened && opened === view && opened.addPages(feedsOf(names).map(tagPage)))
 			.catch(() => {});
+	}
+
+	// For other extensions, and the same as a click on a genre here. False when nothing fits, so they can do something else.
+	function openGenre(name) {
+		const match = genres.nearest(name);
+		if (!match) return false;
+		opens++;
+		setBusy(false);
+		if (view) {
+			view.openGenre(name);
+			return true;
+		}
+		const others = pickTags(readTags().filter((tag) => tag.uri !== match.genre.uri)).slice(0, MAX_HOME_TAGS - 1);
+		openView([match.genre, ...others].map(tagPage));
+		if (view && !match.exact) notify(`#${name} has no feed. This is #${match.genre.title}`);
+		return !!view;
 	}
 
 	async function openSong(uri) {
@@ -8418,10 +9845,11 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		const page = makePage("entity", `spotify:watch-feed:${type}:${id}`, "");
 		await loadMore(page);
 		if (turn !== opens) return;
-		if (page.error && !page.items.length) return notify("Couldn't load the feed, try again", true);
-		if (!page.items.length) return notify("No feed for this one");
-		const [first] = page.items;
-		if (type === "artist") page.title = page.items.flatMap((i) => i.artists).find((a) => a.uri === uri)?.name ?? "";
+		// Songs that are hidden or still being checked count too. The feed then says why it shows none.
+		if (page.error && !page.found.length) return notify("Couldn't load the feed, try again", true);
+		if (!page.found.length) return notify("No feed for this one");
+		const [first] = page.found;
+		if (type === "artist") page.title = page.found.flatMap((i) => i.artists).find((a) => a.uri === uri)?.name ?? "";
 		else if (type === "album") page.title = first.albumName;
 		else {
 			const details = await Promise.resolve()
@@ -8431,7 +9859,7 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		}
 		if (turn !== opens) return;
 		page.title ||= "Discover Feed";
-		const tags = new Map(page.items.flatMap((i) => i.tags).map((t) => [t.uri, t]));
+		const tags = new Map(page.found.flatMap((i) => i.tags).map((t) => [t.uri, t]));
 		replaceView([page, ...[...tags.values()].slice(0, 6).map(tagPage)], 0);
 	}
 
@@ -8511,8 +9939,20 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			const { song } = this;
 			if (!song || !this.ready || this.filled || !this.visible || document.hidden) return;
 			this.filled = true;
-			const open = ({ uri }) => openExplore(song, uri);
-			this.show(exploreTiles(explorePages(song), open), genreRow(song, open));
+			this.show(exploreTiles(explorePages(song), ({ uri }) => openExplore(song, uri)), genreRow(song, (name) => this.openGenre(name)));
+		}
+
+		openGenre(name) {
+			const match = genres.nearest(name);
+			if (!match) return void attempt("playlists", () => openPlaylistsFor(name));
+			openExplore(this.song, match.genre.uri);
+			if (!match.exact) notify(`#${name} has no feed. This is #${match.genre.title}`);
+		}
+
+		// Better genres came in, from here or from Song Genres.
+		showGenres(uri, names) {
+			if (!this.filled || uri !== this.song?.uri) return;
+			updateGenres(this.genres, names, (name) => this.openGenre(name));
 		}
 
 		show(tiles, row) {
@@ -8554,10 +9994,23 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		return item;
 	});
 	const nowPlayingCard = attempt("now playing card", () => new NowPlayingCard());
+	genres.learn(genreFinder.feeds());
+	genreFinder.watch((uri, names) => {
+		genres.learn(genreFinder.feeds());
+		view?.showGenres(uri, names);
+		nowPlayingCard?.showGenres(uri, names);
+	});
 
-	globalThis.__swipeFeed = {
+	const api = {
 		open: openHome,
 		openEntity: (uri) => openEntity([uri]),
+		// Which feed a genre opens: { title, exact }, or null when nothing fits. It isn't exact when a wider genre steps in.
+		feedOf(genre) {
+			const match = genres.nearest(String(genre));
+			return match && { title: match.genre.title, exact: match.exact };
+		},
+		// Opens it, also over a feed that is open already. True when it worked.
+		openGenre: (genre) => openGenre(String(genre)),
 		get view() {
 			return view;
 		},
@@ -8579,9 +10032,14 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 		},
 		destroy() {
 			opens++;
+			if (globalThis.__swipeFeed === api) delete globalThis.__swipeFeed;
 			genreFinder.stop();
+			languages.stop();
 			nowPlayingCard?.destroy();
 			view?.close();
+			saveAll();
+			window.removeEventListener("pagehide", saveAll);
+			document.removeEventListener("visibilitychange", saveAll);
 			menuItem?.deregister();
 			stopListening();
 			if (!topbarButton) return;
@@ -8592,4 +10050,5 @@ witchy|wizardcore|xtra raw|yami kawaii|yearning|yeeted|yuletide|zen`.split(/\|\s
 			topbarButton.element.remove();
 		},
 	};
+	globalThis.__swipeFeed = api;
 })();
